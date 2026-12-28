@@ -1,8 +1,1048 @@
-const SEQ_META = {
-  5: { name: "秘偶大師", kSeq: 1.60, pReq: 80, warnS: 25, ritualKey: "puppetWins" },
-  4: { name: "詭法師",   kSeq: 1.95, pReq: 85, warnS: 30, ritualKey: "bloodMoonShow" },
-  3: { name: "古代學者", kSeq: 2.25, pReq: 88, warnS: 35, ritualKey: "offlineCycles12h" },
-  2: { name: "奇蹟師",   kSeq: 2.60, pReq: 92, warnS: 40, ritualKey: "miracleSaves" },
-  1: { name: "詭秘侍者", kSeq: 3.00, pReq: 95, warnS: 45, ritualKey: "kingdomTrials" },
-  0: { name: "愚者",     kSeq: 3.50, pReq: 100, warnS: 50, ritualKey: "foolTimeRitual" }
-};
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>源堡終端：序列養成計劃 (原型)</title>
+  <style>
+    :root {
+      --bg: #0f1215;
+      --shell: #1d2228;
+      --brass: #b8954c;
+      --brass-dim: #7b6230;
+      --text: #e6e2d8;
+      --muted: #9da4a8;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #1d252c, var(--bg) 70%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      padding: 16px;
+    }
+
+    .device {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(160deg, #283038, var(--shell));
+      border: 2px solid var(--brass);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 0 2px #0c0f12;
+      touch-action: manipulation;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--brass);
+      letter-spacing: 0.06em;
+    }
+
+    .screen-wrap {
+      position: relative;
+      border-radius: 14px;
+      padding: 10px;
+      background: #101417;
+      border: 2px solid var(--brass-dim);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      image-rendering: pixelated;
+    }
+
+    .stats {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .stat {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(184,149,76,0.25);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .stat-label { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
+    .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: var(--brass); transition: width 0.2s; }
+
+    .controls {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    button.key {
+      appearance: none;
+      border: 1px solid var(--brass);
+      background: linear-gradient(180deg, #3b3324, #221d14);
+      color: #f3e5c2;
+      padding: 11px 8px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button.key:active { transform: translateY(1px); filter: brightness(0.92); }
+
+    .actions {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    button.act {
+      appearance: none;
+      border: 1px solid rgba(184,149,76,0.45);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      padding: 7px 6px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button.act:hover { border-color: var(--brass); }
+    button.act.primary { border-color: var(--brass); background: rgba(184,149,76,0.16); color: #f6e7c5; }
+
+    .sim-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(184,149,76,0.3);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .log {
+      margin-top: 10px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #cfd5d8;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+
+    .log > div { word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="header">
+      <span>SEFIRAH TERMINAL</span>
+      <span id="seqBadge">SEQ 9 · 占卜家</span>
+      <span id="fsmBadge">IDLE_ALIVE</span>
+    </div>
+
+    <div class="screen-wrap">
+      <canvas id="lcd" width="240" height="140"></canvas>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label"><span>消化度 D</span><span id="vD">0%</span></div>
+        <div class="bar"><i id="bD" style="width:0%"></i></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span>理智 S</span><span id="vS">100%</span></div>
+        <div class="bar"><i id="bS" style="width:100%"></i></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span>污染 C</span><span id="vC">0%</span></div>
+        <div class="bar"><i id="bC" style="width:0%"></i></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span>扮演度 P</span><span id="vP">0%</span></div>
+        <div class="bar"><i id="bP" style="width:0%"></i></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="key" id="btnA">[A] 選單/切位</button>
+      <button class="key" id="btnB">[B] 確認/出招</button>
+      <button class="key" id="btnC">[C] 靈視/退出</button>
+    </div>
+
+    <div class="actions">
+      <button class="act" data-cmd="feed">黑麵包 (+D/+S)</button>
+      <button class="act" data-cmd="clean">淨化 (-C)</button>
+      <button class="act" data-cmd="act">微調扮演 (+P)</button>
+      <button class="act primary" data-cmd="minigame">專屬小遊戲</button>
+      <button class="act" data-cmd="mask">扮演換臉</button>
+      <button class="act" data-cmd="fool">愚弄時間</button>
+    </div>
+
+    <div class="actions" style="grid-template-columns: 1fr 1fr 1fr;">
+      <button class="act" data-cmd="meditate">冥想 (+S)</button>
+      <button class="act" data-cmd="promote">晉升儀式</button>
+      <button class="act" data-cmd="rescue">鎮靜搶救</button>
+    </div>
+
+    <div class="sim-bar">
+      <span>存檔：</span>
+      <button class="act" id="exportSave">匯出 JSON</button>
+      <button class="act" id="importSave">匯入 JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+
+    <div class="sim-bar">
+      <span>測試工具：</span>
+      <button class="act" id="sim12h">+12h 離線結算</button>
+      <button class="act" id="simBack">模擬調錶倒退</button>
+      <button class="act" id="simMoon">切換血月模式</button>
+      <button class="act" id="simReset">重置存檔</button>
+    </div>
+
+    <div class="log" id="log"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "sefirah_terminal_proto_v1";
+    const MAX_IMPORT_BYTES = 256 * 1024;
+    const DELTA_MAX_MIN = 720; // 12 小時上限
+    const PARAMS = { rC: 1.5, cTh: 50, alpha: 0.08, rS: 1.2, rD: 3.0 };
+    const VALID_FSM = new Set([
+      "IDLE_ALIVE",
+      "WARN_CORRUPTION",
+      "MUTATING_OUT_OF_CONTROL",
+      "FALLEN_HERITAGE"
+    ]);
+
+    const SEQ_META = {
+      9: { name: "占卜家",   kSeq: 1.00, pReq: 60,  warnS: 25, game: "猜愚者牌",   pHit: 16, dHit: 14, cHit: 4,  pMiss: 4, dMiss: 3, cMiss: 7,  sMiss: 4 },
+      8: { name: "小丑",     kSeq: 1.15, pReq: 65,  warnS: 25, game: "接飛刀",     pHit: 20, dHit: 18, cHit: 6,  pMiss: 5, dMiss: 4, cMiss: 9,  sMiss: 8 },
+      7: { name: "魔術師",   kSeq: 1.30, pReq: 75,  warnS: 25, game: "紙牌替身",   pHit: 24, dHit: 22, cHit: 8,  pMiss: 6, dMiss: 5, cMiss: 11, sMiss: 10 },
+      6: { name: "無面人",   kSeq: 1.45, pReq: 80,  warnS: 25, game: "無面共鳴",   pHit: 25, dHit: 23, cHit: 9,  pMiss: 6, dMiss: 5, cMiss: 12, sMiss: 11 },
+      5: { name: "秘偶大師", kSeq: 1.60, pReq: 85,  warnS: 25, game: "靈體之線",   pHit: 26, dHit: 24, cHit: 10, pMiss: 7, dMiss: 5, cMiss: 13, sMiss: 12 },
+      4: { name: "詭法師",   kSeq: 1.95, pReq: 88,  warnS: 30, game: "靈之蟲演繹", pHit: 28, dHit: 25, cHit: 11, pMiss: 7, dMiss: 6, cMiss: 14, sMiss: 13 },
+      3: { name: "古代學者", kSeq: 2.25, pReq: 92,  warnS: 35, game: "歷史殘影",   pHit: 29, dHit: 26, cHit: 12, pMiss: 8, dMiss: 6, cMiss: 15, sMiss: 14 },
+      2: { name: "奇蹟師",   kSeq: 2.60, pReq: 95,  warnS: 40, game: "許願星辰",   pHit: 30, dHit: 28, cHit: 13, pMiss: 8, dMiss: 6, cMiss: 16, sMiss: 15 },
+      1: { name: "詭秘侍者", kSeq: 3.00, pReq: 100, warnS: 45, game: "灰霧國度",   pHit: 32, dHit: 30, cHit: 14, pMiss: 9, dMiss: 7, cMiss: 17, sMiss: 16 },
+      0: { name: "愚者",     kSeq: 3.50, pReq: 100, warnS: 50, game: "源堡共鳴",   pHit: 34, dHit: 32, cHit: 15, pMiss: 9, dMiss: 7, cMiss: 18, sMiss: 18 }
+    };
+
+    function clamp(v, lo, hi) {
+      if (!Number.isFinite(v)) return lo;
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function safeNum(v, fallback) {
+      return Number.isFinite(v) ? v : fallback;
+    }
+
+    function defaultState(heritage = null) {
+      const now = Date.now();
+      const residual = heritage ? clamp(safeNum(heritage.residualPollution, 0) * 0.5, 0, 25) : 0;
+      const traits = Array.isArray(heritage?.characteristics)
+        ? heritage.characteristics.filter(t => typeof t === "string").slice(-20)
+        : [];
+      return {
+        version: 3,
+        fsm: "IDLE_ALIVE",
+        view: "VIEW_HOME",
+        menuIdx: 0,
+        bloodMoon: false,
+        visionActive: false,
+        sequence: 9,
+        stats: {
+          digestion: heritage ? 15 : 10,
+          sanity: clamp(92 - residual, 20, 100),
+          corruption: clamp(8 + residual, 0, 100),
+          acting: heritage ? 20 : 15
+        },
+        ritual: {
+          seq7GamesCompleted: 0,
+          maskTrickDone: false,
+          puppetWins: 0,
+          bloodMoonShow: 0,
+          offlineCycles12h: 0,
+          miracleSaves: 0,
+          kingdomTrials: 0,
+          foolTimeRitual: false,
+          rescueUsedInCycle: false
+        },
+        rescueDeadlineMs: 0,
+        heritage: { characteristics: traits, residualPollution: residual },
+        clock: { lastWallMs: now, anomaly: false, sawAnomalyLock: false },
+        logs: ["源堡終端啟動，序列 9 占卜家已就緒。"]
+      };
+    }
+
+    function sanitizeState(rawObj) {
+      const base = defaultState();
+      if (!rawObj || typeof rawObj !== "object" || Array.isArray(rawObj)) return null;
+      const rawStats = rawObj.stats && typeof rawObj.stats === "object" ? rawObj.stats : {};
+      const rawRitual = rawObj.ritual && typeof rawObj.ritual === "object" ? rawObj.ritual : {};
+      const rawHeritage = rawObj.heritage && typeof rawObj.heritage === "object" ? rawObj.heritage : {};
+      const rawClock = rawObj.clock && typeof rawObj.clock === "object" ? rawObj.clock : {};
+      const seq = Object.prototype.hasOwnProperty.call(SEQ_META, rawObj.sequence) ? rawObj.sequence : 9;
+      const fsm = VALID_FSM.has(rawObj.fsm) ? rawObj.fsm : "IDLE_ALIVE";
+      const menuIdx = Number.isInteger(rawObj.menuIdx) ? ((rawObj.menuIdx % 9) + 9) % 9 : 0;
+      const logs = Array.isArray(rawObj.logs)
+        ? rawObj.logs.filter(x => typeof x === "string").map(x => x.slice(0, 160)).slice(0, 30)
+        : base.logs;
+
+      const traits = Array.isArray(rawHeritage.characteristics)
+        ? rawHeritage.characteristics.filter(t => typeof t === "string").map(t => t.slice(0, 60)).slice(-20)
+        : [];
+
+      const now = Date.now();
+      const rawWall = safeNum(rawClock.lastWallMs, now);
+      const lastWallMs = clamp(rawWall, now - 30 * 24 * 3600 * 1000, now + 24 * 3600 * 1000);
+
+      return {
+        version: 3,
+        fsm,
+        view: typeof rawObj.view === "string" ? rawObj.view.slice(0, 32) : "VIEW_HOME",
+        menuIdx,
+        bloodMoon: Boolean(rawObj.bloodMoon),
+        visionActive: Boolean(rawObj.visionActive),
+        sequence: seq,
+        stats: {
+          digestion: clamp(safeNum(rawStats.digestion, 10), 0, 100),
+          sanity: clamp(safeNum(rawStats.sanity, 92), 0, 100),
+          corruption: clamp(safeNum(rawStats.corruption, 8), 0, 100),
+          acting: clamp(safeNum(rawStats.acting, 15), 0, 100)
+        },
+        ritual: {
+          seq7GamesCompleted: Math.floor(clamp(safeNum(rawRitual.seq7GamesCompleted, 0), 0, 999)),
+          maskTrickDone: Boolean(rawRitual.maskTrickDone),
+          puppetWins: Math.floor(clamp(safeNum(rawRitual.puppetWins, 0), 0, 999)),
+          bloodMoonShow: Math.floor(clamp(safeNum(rawRitual.bloodMoonShow, 0), 0, 999)),
+          offlineCycles12h: Math.floor(clamp(safeNum(rawRitual.offlineCycles12h, 0), 0, 999)),
+          miracleSaves: Math.floor(clamp(safeNum(rawRitual.miracleSaves, 0), 0, 999)),
+          kingdomTrials: Math.floor(clamp(safeNum(rawRitual.kingdomTrials, 0), 0, 999)),
+          foolTimeRitual: Boolean(rawRitual.foolTimeRitual),
+          rescueUsedInCycle: Boolean(rawRitual.rescueUsedInCycle)
+        },
+        rescueDeadlineMs: clamp(safeNum(rawClock.rescueDeadlineMs ?? rawObj.rescueDeadlineMs, 0), 0, now + 3600 * 1000),
+        heritage: {
+          characteristics: traits,
+          residualPollution: clamp(safeNum(rawHeritage.residualPollution, 0), 0, 50)
+        },
+        clock: {
+          lastWallMs,
+          anomaly: Boolean(rawClock.anomaly),
+          sawAnomalyLock: Boolean(rawClock.sawAnomalyLock)
+        },
+        logs: logs.length ? logs : base.logs
+      };
+    }
+
+    let state = loadAndSettle();
+
+    let game = {
+      active: false,
+      mode: null,
+      round: 1,
+      maxRounds: 3,
+      score: 0,
+      cursor: 0,
+      targetIdx: 0,
+      knifeY: 0,
+      knifeCaught: false,
+      deadlineMs: 0,
+      hint: ""
+    };
+
+    function pushLog(msg) {
+      const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      state.logs.unshift(`[${t}] ${msg}`);
+      state.logs = state.logs.slice(0, 30);
+    }
+
+    function seqMultiplier(seq) {
+      return SEQ_META[seq]?.kSeq ?? 1;
+    }
+
+    function save() {
+      state.clock.lastWallMs = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        pushLog("存檔寫入失敗（儲存空間受限）。");
+      }
+    }
+
+    function exportSaveJson() {
+      save();
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sefirah-save-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      pushLog("已匯出 JSON 存檔。");
+      render();
+    }
+
+    async function importSaveFile(file) {
+      if (!file) return;
+      if (file.size > MAX_IMPORT_BYTES) {
+        pushLog("匯入失敗：JSON 檔案超過 256 KB 上限。");
+        render();
+        return;
+      }
+      try {
+        const text = await file.text();
+        const sanitized = sanitizeState(JSON.parse(text));
+        if (!sanitized) {
+          pushLog("匯入失敗：存檔結構不合法。");
+          render();
+          return;
+        }
+        game.active = false;
+        state = sanitized;
+        settleOffline(state, Date.now());
+        evaluateFsm(Date.now());
+        save();
+        pushLog(`已匯入並校驗存檔（序列 ${state.sequence}・${SEQ_META[state.sequence].name}）。`);
+        render();
+      } catch {
+        pushLog("匯入失敗：無法解析 JSON 檔案。");
+        render();
+      }
+    }
+
+    function settleOffline(s, nowWallMs) {
+      const prevWall = safeNum(s.clock?.lastWallMs, nowWallMs);
+      if (nowWallMs < prevWall - 1000) {
+        s.clock.anomaly = true;
+        s.clock.sawAnomalyLock = true;
+        pushLog("偵測到時鐘倒退：離線消化與獎勵已凍結。");
+        return;
+      }
+      const rawMin = Math.max(0, (nowWallMs - prevWall) / 60000);
+      if (rawMin < 0.05) return;
+      const dt = Math.min(rawMin, DELTA_MAX_MIN);
+      if (s.clock.anomaly) {
+        s.clock.lastWallMs = nowWallMs;
+        pushLog("時鐘異常鎖定中，略過離線結算。");
+        return;
+      }
+      if (dt >= DELTA_MAX_MIN) {
+        s.ritual.offlineCycles12h += 1;
+        if (!s.ritual.rescueUsedInCycle) {
+          pushLog("完成 12h 離線結算（無搶救紀錄，古代學者儀式進度 +1）。");
+        }
+      }
+      const st = s.stats;
+      const kSeq = seqMultiplier(s.sequence);
+      st.corruption = clamp(st.corruption + PARAMS.rC * kSeq * (dt / 60), 0, 100);
+      const excessC = Math.max(0, st.corruption - PARAMS.cTh);
+      st.sanity = clamp(st.sanity - (PARAMS.rS + excessC * PARAMS.alpha) * (dt / 60), 0, 100);
+      const canDigest = st.sanity > 30 ? 1 : 0;
+      st.digestion = clamp(
+        st.digestion + PARAMS.rD * (0.5 + 0.5 * (st.acting / 100)) * canDigest * (dt / 60),
+        0,
+        100
+      );
+      s.clock.lastWallMs = nowWallMs;
+      pushLog(`離線結算 ${dt.toFixed(0)} 分鐘（上限 12h）：D ${st.digestion.toFixed(0)} / S ${st.sanity.toFixed(0)} / C ${st.corruption.toFixed(0)}`);
+      evaluateFsm(nowWallMs);
+    }
+
+    function triggerFallen() {
+      if (state.fsm === "FALLEN_HERITAGE") return;
+      game.active = false;
+      state.view = "VIEW_HOME";
+      state.fsm = "FALLEN_HERITAGE";
+      state.rescueDeadlineMs = 0;
+      const trait = `SEQ${state.sequence}_${SEQ_META[state.sequence].name}特性`;
+      state.heritage.characteristics.push(trait);
+      state.heritage.residualPollution = clamp(state.stats.corruption * 0.6, 10, 50);
+      pushLog(`徹底失控！留下了「${trait}」，按 [B] 繼承開局。`);
+      save();
+    }
+
+    function evaluateFsm(nowMs = Date.now()) {
+      if (state.fsm === "FALLEN_HERITAGE") return false;
+      const { sanity, corruption } = state.stats;
+      const warnS = SEQ_META[state.sequence]?.warnS ?? 25;
+      let changed = false;
+
+      if (sanity <= 0) {
+        if (state.fsm !== "MUTATING_OUT_OF_CONTROL") {
+          game.active = false;
+          state.view = "VIEW_HOME";
+          state.fsm = "MUTATING_OUT_OF_CONTROL";
+          state.rescueDeadlineMs = nowMs + 120_000;
+          pushLog("理智歸零！進入失控緩衝（120秒內按「鎮靜搶救」可保命）。");
+          changed = true;
+        } else if (nowMs >= state.rescueDeadlineMs) {
+          triggerFallen();
+          return true;
+        }
+        return changed;
+      }
+
+      if (state.fsm === "MUTATING_OUT_OF_CONTROL" && sanity > 10) {
+        state.fsm = "IDLE_ALIVE";
+        state.rescueDeadlineMs = 0;
+        state.ritual.miracleSaves += 1;
+        pushLog(`死裡逃生！靈性穩固（奇蹟搶救累計 ${state.ritual.miracleSaves} 次）。`);
+        changed = true;
+      }
+
+      if (corruption >= 70 || sanity <= warnS) {
+        if (state.fsm !== "WARN_CORRUPTION") {
+          state.fsm = "WARN_CORRUPTION";
+          changed = true;
+        }
+      } else if (state.fsm === "WARN_CORRUPTION") {
+        state.fsm = "IDLE_ALIVE";
+        changed = true;
+      }
+      return changed;
+    }
+
+    function loadAndSettle() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const sanitized = sanitizeState(JSON.parse(raw));
+        if (!sanitized) return defaultState();
+        settleOffline(sanitized, Date.now());
+        return sanitized;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function startMinigame() {
+      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") {
+        pushLog("目前狀態無法進行扮演小遊戲。");
+        return;
+      }
+      const seq = state.sequence;
+      const cfg = SEQ_META[seq];
+      game.active = true;
+      game.round = 1;
+      game.score = 0;
+      game.cursor = 0;
+      game.knifeCaught = false;
+
+      if (seq === 9) {
+        game.mode = "TAROT";
+        game.maxRounds = 3;
+        game.targetIdx = Math.floor(Math.random() * 3);
+        game.hint = "A切牌 / B翻愚者";
+        state.view = "GAME_TAROT";
+      } else if (seq === 8) {
+        game.mode = "KNIFE";
+        game.maxRounds = 4;
+        game.knifeY = 26;
+        game.deadlineMs = Date.now() + 2200;
+        game.hint = "飛刀近身時按 B 接住";
+        state.view = "GAME_KNIFE";
+      } else {
+        game.mode = "TRICK";
+        game.maxRounds = 4;
+        game.targetIdx = Math.floor(Math.random() * 3);
+        game.deadlineMs = Date.now() + 1800;
+        game.hint = "A對齊替身 / B切牌";
+        state.view = "GAME_TRICK";
+      }
+      pushLog(`開啟序列 ${seq} 專屬小遊戲：${cfg.game}。`);
+      render();
+    }
+
+    function finishMinigame() {
+      const seq = state.sequence;
+      const cfg = SEQ_META[seq];
+      const st = state.stats;
+      const ratio = game.score / game.maxRounds;
+      const isGood = ratio >= 0.5;
+
+      const dGain = isGood ? cfg.dHit * (0.65 + 0.35 * ratio) : cfg.dMiss;
+      const pGain = isGood ? cfg.pHit * (0.65 + 0.35 * ratio) : cfg.pMiss;
+      const cGain = (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55;
+      const sLoss = isGood ? 0 : cfg.sMiss;
+
+      st.digestion = clamp(st.digestion + dGain, 0, 100);
+      st.acting = clamp(st.acting + pGain, 0, 100);
+      st.corruption = clamp(st.corruption + cGain, 0, 100);
+      st.sanity = clamp(st.sanity - sLoss, 0, 100);
+
+      if (seq === 7 && isGood) state.ritual.seq7GamesCompleted += 1;
+      if (seq === 5 && game.score >= game.maxRounds - 1) state.ritual.puppetWins += 1;
+      if (seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
+      if (seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
+
+      pushLog(
+        `${cfg.game}結算（${game.score}/${game.maxRounds}）：D +${dGain.toFixed(0)}、P +${pGain.toFixed(0)}、C +${cGain.toFixed(0)}${sLoss ? `、S -${sLoss}` : ""}。`
+      );
+
+      game.active = false;
+      state.view = "VIEW_HOME";
+      evaluateFsm(Date.now());
+      save();
+      render();
+    }
+
+    function handleGameA() {
+      if (game.mode === "TAROT" || game.mode === "TRICK") {
+        game.cursor = (game.cursor + 1) % 3;
+        render();
+      }
+    }
+
+    function handleGameB() {
+      if (game.mode === "TAROT") {
+        if (game.cursor === game.targetIdx) game.score += 1;
+        if (game.round >= game.maxRounds) return finishMinigame();
+        game.round += 1;
+        game.targetIdx = Math.floor(Math.random() * 3);
+        render();
+      } else if (game.mode === "KNIFE") {
+        const inZone = game.knifeY >= 52 && game.knifeY <= 78;
+        if (inZone && !game.knifeCaught) {
+          game.knifeCaught = true;
+          game.score += 1;
+        }
+        if (game.round >= game.maxRounds) return finishMinigame();
+        game.round += 1;
+        game.knifeY = 26;
+        game.knifeCaught = false;
+        game.deadlineMs = Date.now() + 2100;
+        render();
+      } else if (game.mode === "TRICK") {
+        if (game.cursor === game.targetIdx && Date.now() <= game.deadlineMs) game.score += 1;
+        if (game.round >= game.maxRounds) return finishMinigame();
+        game.round += 1;
+        game.cursor = 0;
+        game.targetIdx = Math.floor(Math.random() * 3);
+        game.deadlineMs = Date.now() + 1700;
+        render();
+      }
+    }
+
+    function runCommand(cmd) {
+      if (cmd === "minigame") return startMinigame();
+      const st = state.stats;
+
+      if (state.fsm === "FALLEN_HERITAGE") {
+        if (cmd === "promote" || cmd === "rescue") {
+          const nextHeritage = {
+            characteristics: [...state.heritage.characteristics],
+            residualPollution: state.heritage.residualPollution
+          };
+          state = defaultState(nextHeritage);
+          pushLog("已繼承非凡特性開啟新輪迴（附帶前代殘留污染）。");
+          save();
+          render();
+        }
+        return;
+      }
+
+      if (cmd === "feed") {
+        st.digestion = clamp(st.digestion + 6, 0, 100);
+        st.sanity = clamp(st.sanity + 5, 0, 100);
+        st.corruption = clamp(st.corruption + 3, 0, 100);
+        pushLog("食用黑麵包：D +6、S +5、C +3。");
+      } else if (cmd === "clean") {
+        st.corruption = clamp(st.corruption - 22, 0, 100);
+        pushLog("進行靈性淨化：C -22。");
+      } else if (cmd === "act") {
+        st.acting = clamp(st.acting + 6, 0, 100);
+        st.digestion = clamp(st.digestion + 4, 0, 100);
+        st.corruption = clamp(st.corruption + 4, 0, 100);
+        pushLog("日常微調扮演：P +6、D +4、C +4。");
+      } else if (cmd === "mask") {
+        if (state.sequence > 7) {
+          pushLog("需達序列 7（魔術師）以上才能進行「換臉」儀式扮演。");
+        } else {
+          state.ritual.maskTrickDone = true;
+          st.acting = clamp(st.acting + 8, 0, 100);
+          st.corruption = clamp(st.corruption + 9, 0, 100);
+          st.sanity = clamp(st.sanity - 4, 0, 100);
+          pushLog("完成換臉模仿（無面人儀式條件已達成）。");
+        }
+      } else if (cmd === "fool") {
+        if (state.sequence > 1) {
+          pushLog("需達序列 1（詭秘侍者）才能嘗試「愚弄時間」終局儀式。");
+        } else if (state.bloodMoon && state.visionActive && st.sanity >= 90 && st.corruption <= 15) {
+          state.ritual.foolTimeRitual = true;
+          pushLog("愚弄時間共鳴成功！已滿足序列 0 愚者登神條件。");
+        } else {
+          st.corruption = clamp(st.corruption + 8, 0, 100);
+          pushLog("愚弄時間未共鳴：需血月+靈視+S>=90+C<=15（C +8）。");
+        }
+      } else if (cmd === "meditate") {
+        st.sanity = clamp(st.sanity + 14, 0, 100);
+        st.corruption = clamp(st.corruption - 6, 0, 100);
+        state.clock.anomaly = false;
+        pushLog("冥想穩固靈性：S +14、C -6。");
+      } else if (cmd === "rescue") {
+        st.sanity = clamp(st.sanity + 30, 0, 100);
+        st.corruption = clamp(st.corruption - 15, 0, 100);
+        state.ritual.rescueUsedInCycle = true;
+        pushLog("注入鎮靜劑：S +30、C -15。");
+      } else if (cmd === "promote") {
+        const seq = state.sequence;
+        if (seq === 0) {
+          pushLog("已登臨序列 0・愚者（灰霧之上、變化與詭異的象徵）。");
+        } else if (st.digestion < 100) {
+          pushLog(`晉升未達標：消化度還差 ${(100 - st.digestion).toFixed(0)}%。`);
+        } else {
+          const meta = SEQ_META[seq];
+          const nextSeq = seq - 1;
+          const missing = [];
+          if (st.acting < meta.pReq) missing.push(`扮演度需 ${meta.pReq}（現 ${st.acting.toFixed(0)}）`);
+
+          if (seq === 7) {
+            if (state.ritual.seq7GamesCompleted < 2) missing.push(`魔術師小遊戲 ${state.ritual.seq7GamesCompleted}/2`);
+            if (!state.ritual.maskTrickDone) missing.push("未完成換臉");
+          } else if (seq === 5) {
+            if (state.ritual.puppetWins < 1) missing.push("未完成秘偶之線操控");
+          } else if (seq === 4) {
+            if (!(state.bloodMoon && state.visionActive && state.ritual.bloodMoonShow >= 2)) {
+              missing.push(`需血月+靈視+血月演出 ${state.ritual.bloodMoonShow}/2`);
+            }
+          } else if (seq === 3) {
+            if (state.ritual.offlineCycles12h < 1) missing.push("需完成至少 1 次 12h 離線結算");
+          } else if (seq === 2) {
+            const miracleCount = state.heritage.characteristics.length + state.ritual.miracleSaves;
+            if (miracleCount < 1 && state.ritual.kingdomTrials < 3) {
+              missing.push(`需遺產/搶救或國度試煉 ${state.ritual.kingdomTrials}/3`);
+            }
+          } else if (seq === 1) {
+            if (!state.ritual.foolTimeRitual) missing.push("未完成「愚弄時間」儀式");
+          }
+
+          if (missing.length) {
+            pushLog(`晉升序列 ${nextSeq} 未齊：${missing.join("、")}。`);
+          } else {
+            state.sequence = nextSeq;
+            st.digestion = 0;
+            state.ritual.rescueUsedInCycle = false;
+            st.corruption = clamp(st.corruption + (nextSeq === 0 ? 10 : 18), 0, 100);
+            st.sanity = clamp(st.sanity - (nextSeq === 0 ? 0 : 8), 0, 100);
+            pushLog(`晉升成功！成為序列 ${nextSeq}・${SEQ_META[nextSeq].name}。`);
+          }
+        }
+      }
+
+      evaluateFsm(Date.now());
+      save();
+      render();
+    }
+
+    const canvas = document.getElementById("lcd");
+    const ctx = canvas.getContext("2d");
+
+    function drawSprite(x, y, ink, stateTag) {
+      const seq = state.sequence;
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = ink;
+
+      // 序列 0 愚者：官方象徵（無瞳之眼/交錯線條 + 灰霧環繞）
+      if (seq === 0) {
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 16, y - 14, 56, 58);
+        // 交錯扭曲線條
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y - 10);
+        ctx.lineTo(x + 36, y + 40);
+        ctx.moveTo(x + 36, y - 10);
+        ctx.lineTo(x - 12, y + 40);
+        ctx.stroke();
+        // 無瞳之眼輪廓
+        ctx.strokeRect(x + 2, y + 6, 20, 12);
+        // 四向星芒
+        ctx.fillRect(x + 11, y - 18, 2, 6);
+        ctx.fillRect(x + 11, y + 42, 2, 6);
+        ctx.fillRect(x - 22, y + 11, 6, 2);
+        ctx.fillRect(x + 40, y + 11, 6, 2);
+        return;
+      }
+
+      // 身體與腿
+      ctx.fillRect(x + 6, y + 9, 12, 12);
+      ctx.fillRect(x + 6, y + 22, 4, 7);
+      ctx.fillRect(x + 14, y + 22, 4, 7);
+
+      if (seq === 6 || seq === 5) {
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 7, y, 10, 8);
+      } else {
+        ctx.fillRect(x + 8, y, 8, 8);
+        if (seq === 7) ctx.fillRect(x + 5, y - 2, 14, 2);
+      }
+
+      if (seq <= 8) {
+        ctx.fillRect(x + 2, y + 10, 3, 6);
+        ctx.fillRect(x + 19, y + 10, 3, 6);
+      }
+      if (seq <= 5) {
+        // 秘偶／靈體之線與跟班
+        ctx.fillRect(x - 10, y + 14, 4, 6);
+        ctx.fillRect(x + 30, y + 14, 4, 6);
+      }
+      if (seq <= 4) {
+        // 靈之蟲星點
+        ctx.fillRect(x + 11, y - 6, 2, 2);
+        ctx.fillRect(x + 11, y + 32, 2, 2);
+      }
+      if (seq <= 3) {
+        // 歷史殘影框
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 4, y - 10, 16, 8);
+      }
+      if (seq <= 2) {
+        // 奇蹟許願星
+        ctx.fillRect(x - 4, y + 2, 2, 2);
+        ctx.fillRect(x + 26, y + 2, 2, 2);
+      }
+      if (seq === 1) {
+        // 詭秘侍者灰霧環
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - 8, y - 12, 40, 46);
+      }
+
+      if (stateTag === "WARN_CORRUPTION" || stateTag === "MUTATING_OUT_OF_CONTROL") {
+        ctx.fillRect(x - 6, y + 12, 8, 2);
+        ctx.fillRect(x + 22, y + 6, 8, 2);
+      }
+    }
+
+    function renderMinigame(ink) {
+      const cfg = SEQ_META[state.sequence];
+      ctx.fillText(`[${cfg.game}] R${game.round}/${game.maxRounds} 得分:${game.score}`, 10, 18);
+      ctx.fillText(game.hint, 10, 130);
+
+      if (game.mode === "TAROT") {
+        for (let i = 0; i < 3; i++) {
+          const x = 36 + i * 62;
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = i === game.cursor ? 3 : 1;
+          ctx.strokeRect(x, 38, 44, 62);
+          ctx.fillText(i === game.cursor ? "▼" : "?", x + 18, 34);
+          ctx.fillText(`牌${i + 1}`, x + 12, 74);
+        }
+      } else if (game.mode === "KNIFE") {
+        ctx.strokeStyle = ink;
+        ctx.strokeRect(96, 52, 48, 26);
+        ctx.fillText("接刀區", 102, 114);
+        ctx.fillRect(118, game.knifeY, 4, 16);
+        ctx.fillRect(114, game.knifeY + 12, 12, 3);
+      } else if (game.mode === "TRICK") {
+        const rem = Math.max(0, (game.deadlineMs - Date.now()) / 1000).toFixed(1);
+        ctx.fillText(`目標槽 ${game.targetIdx + 1} | 剩餘 ${rem}s`, 10, 34);
+        for (let i = 0; i < 3; i++) {
+          const x = 36 + i * 62;
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = i === game.cursor ? 3 : 1;
+          ctx.strokeRect(x, 48, 44, 46);
+          ctx.fillText(i === game.targetIdx ? "★" : "·", x + 18, 76);
+        }
+      }
+    }
+
+    function renderLogs() {
+      const container = document.getElementById("log");
+      const frag = document.createDocumentFragment();
+      for (const line of state.logs) {
+        const div = document.createElement("div");
+        div.textContent = line;
+        frag.appendChild(div);
+      }
+      container.replaceChildren(frag);
+    }
+
+    function render() {
+      const isCrimson = state.bloodMoon || state.fsm === "MUTATING_OUT_OF_CONTROL";
+      const bg = state.sequence === 0 && !isCrimson ? "#1c2224" : (isCrimson ? "#2a0d12" : "#aeb8b0");
+      const ink = state.sequence === 0 && !isCrimson ? "#e8d59a" : (isCrimson ? "#f0a5ad" : "#1a211d");
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = isCrimson ? "rgba(255,140,150,0.06)" : "rgba(0,0,0,0.06)";
+      for (let y = 0; y < canvas.height; y += 4) ctx.fillRect(0, y, canvas.width, 1);
+
+      ctx.fillStyle = ink;
+      ctx.font = "11px monospace";
+
+      const meta = SEQ_META[state.sequence];
+      if (game.active) {
+        renderMinigame(ink);
+      } else {
+        ctx.fillText(`PATH: SEER SEQ ${state.sequence} (${meta.name})`, 10, 18);
+        if (state.clock.anomaly) ctx.fillText("! CLOCK ANOMALY LOCK", 118, 18);
+        drawSprite(108, 44, ink, state.fsm);
+
+        if (state.fsm === "MUTATING_OUT_OF_CONTROL") {
+          const rem = Math.max(0, Math.ceil((state.rescueDeadlineMs - Date.now()) / 1000));
+          ctx.fillText(`失控搶救倒數：${rem}s`, 10, 114);
+        } else if (state.fsm === "FALLEN_HERITAGE") {
+          ctx.fillText("它留下了非凡特性。按 [B] 繼承", 10, 114);
+        } else if (state.visionActive) {
+          ctx.fillText(`倍率 ${meta.kSeq.toFixed(2)}x | 12h輪:${state.ritual.offlineCycles12h} 愚弄:${state.ritual.foolTimeRitual ? "✓" : "×"}`, 10, 114);
+        } else {
+          ctx.fillText(`狀態：${state.fsm} | 12h 結算封頂`, 10, 114);
+        }
+        ctx.fillText(`VIEW: ${state.view}`, 10, 130);
+      }
+
+      const D = clamp(state.stats.digestion, 0, 100);
+      const S = clamp(state.stats.sanity, 0, 100);
+      const C = clamp(state.stats.corruption, 0, 100);
+      const P = clamp(state.stats.acting, 0, 100);
+
+      document.getElementById("vD").textContent = `${D.toFixed(0)}%`;
+      document.getElementById("vS").textContent = `${S.toFixed(0)}%`;
+      document.getElementById("vC").textContent = `${C.toFixed(0)}%`;
+      document.getElementById("vP").textContent = `${P.toFixed(0)}%`;
+      document.getElementById("bD").style.width = `${D}%`;
+      document.getElementById("bS").style.width = `${S}%`;
+      document.getElementById("bC").style.width = `${C}%`;
+      document.getElementById("bP").style.width = `${P}%`;
+
+      document.getElementById("seqBadge").textContent = `SEQ ${state.sequence} · ${meta.name}`;
+      document.getElementById("fsmBadge").textContent = state.fsm;
+      renderLogs();
+    }
+
+    const MENU_CMDS = ["feed", "clean", "act", "minigame", "mask", "fool", "meditate", "promote", "rescue"];
+    document.getElementById("btnA").onclick = () => {
+      if (game.active) return handleGameA();
+      state.menuIdx = (state.menuIdx + 1) % MENU_CMDS.length;
+      state.view = `MENU:${MENU_CMDS[state.menuIdx].toUpperCase()}`;
+      save();
+      render();
+    };
+    document.getElementById("btnB").onclick = () => {
+      if (game.active) return handleGameB();
+      if (state.fsm === "FALLEN_HERITAGE") return runCommand("promote");
+      runCommand(MENU_CMDS[state.menuIdx]);
+    };
+    document.getElementById("btnC").onclick = () => {
+      if (game.active) {
+        game.active = false;
+        state.view = "VIEW_HOME";
+        pushLog("提前結束小遊戲（未結算獎勵）。");
+        render();
+        return;
+      }
+      state.visionActive = !state.visionActive;
+      state.view = state.visionActive ? "VIEW_SPIRIT_VISION" : "VIEW_HOME";
+      save();
+      render();
+    };
+
+    document.querySelectorAll("button.act[data-cmd]").forEach(btn => {
+      btn.onclick = () => runCommand(btn.dataset.cmd);
+    });
+
+    const importFileInput = document.getElementById("importFile");
+    document.getElementById("exportSave").onclick = exportSaveJson;
+    document.getElementById("importSave").onclick = () => {
+      importFileInput.value = "";
+      importFileInput.click();
+    };
+    importFileInput.onchange = () => {
+      const file = importFileInput.files?.[0];
+      if (file) importSaveFile(file);
+    };
+
+    document.getElementById("sim12h").onclick = () => {
+      state.clock.lastWallMs = Date.now() - 12 * 3600 * 1000;
+      settleOffline(state, Date.now());
+      save();
+      render();
+    };
+    document.getElementById("simBack").onclick = () => {
+      state.clock.lastWallMs = Date.now() + 60 * 60 * 1000;
+      settleOffline(state, Date.now());
+      save();
+      render();
+    };
+    document.getElementById("simMoon").onclick = () => {
+      state.bloodMoon = !state.bloodMoon;
+      save();
+      render();
+    };
+    document.getElementById("simReset").onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      game.active = false;
+      state = defaultState();
+      save();
+      render();
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        settleOffline(state, Date.now());
+        save();
+        render();
+      } else {
+        save();
+      }
+    });
+
+    setInterval(() => {
+      const now = Date.now();
+      if (game.active) {
+        if (game.mode === "KNIFE") {
+          game.knifeY += 12;
+          if (game.knifeY > 96) {
+            if (game.round >= game.maxRounds) return finishMinigame();
+            game.round += 1;
+            game.knifeY = 26;
+            game.knifeCaught = false;
+            game.deadlineMs = now + 2100;
+          }
+        } else if (game.mode === "TRICK" && now > game.deadlineMs) {
+          if (game.round >= game.maxRounds) return finishMinigame();
+          game.round += 1;
+          game.cursor = 0;
+          game.targetIdx = Math.floor(Math.random() * 3);
+          game.deadlineMs = now + 1700;
+        }
+      } else {
+        const changed = evaluateFsm(now);
+        if (changed) save();
+      }
+      render();
+    }, 180);
+
+    save();
+    render();
+  </script>
+</body>
+</html>
