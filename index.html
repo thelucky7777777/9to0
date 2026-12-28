@@ -284,6 +284,7 @@
     }
 
     .log > div { word-break: break-word; }
+    #prologueOptions button.act { min-height: 52px; font-size: 14px; justify-content: center; }
     #pathSelect { width: 100%; margin-bottom: 8px; padding: 8px; font: inherit; font-size: 13px; background: #14181c; color: #f3e5c2; border: 1px solid var(--brass-dim); border-radius: 8px; }
     summary.section-title { cursor: pointer; padding: 6px 0; }
     body { display: block; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
@@ -294,6 +295,15 @@
   </style>
 </head>
 <body>
+  <div id="prologue" style="display:none; position:fixed; inset:0; z-index:20; overflow-y:auto; background:#101417; padding:calc(28px + env(safe-area-inset-top, 0px)) 18px 28px;">
+    <div style="max-width:440px; margin:0 auto; display:grid; gap:14px; line-height:1.7;">
+      <strong id="prologueTitle" style="color:var(--brass);"></strong>
+      <div id="prologueText" style="font-size:16px;"></div>
+      <div id="prologueOptions" style="display:grid; gap:10px;"></div>
+      <button class="icon-btn" id="prologueImport" style="margin-top:24px; justify-self:center;">匯入舊存檔</button>
+    </div>
+  </div>
+
   <div class="device">
     <div class="header">
       <div class="title-group">
@@ -306,8 +316,6 @@
         <button class="icon-btn" id="btnTools">存檔/測試</button>
       </div>
     </div>
-
-    <select id="pathSelect" aria-label="選擇途徑"></select>
 
     <div id="perkText" style="font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.5;"></div>
 
@@ -424,6 +432,8 @@
       </div>
 
       <div id="panelSim" style="display:none;">
+        <div>指定途徑（除錯用）</div>
+        <select id="pathSelect" aria-label="指定途徑"></select>
         <div>僅供測試狀態機與離線結算，不影響正常遊玩。</div>
         <div class="tool-row">
           <button class="act" id="sim12h"><span class="act-name">+12h 離線</span></button>
@@ -569,6 +579,134 @@
       }).join("、");
     }
 
+    const EVENTS = `半夜，隔壁傳來低語|貼牆偷聽 13 7|提燈敲門 8 21|蒙頭繼續睡 15 3
+路邊撿到一個錢包|原封交給巡警 21 4|抽走幾張鈔票 2 18|翻看裡面的信推敲主人 6 3
+舊書攤上只買得起一本|《星象入門》 0 27|《蒸汽機圖解》 14 1|《王國法典》 20 21
+酒館裡有人鬧事|上前拉開 10 5|煽風點火看好戲 11 12|觀察誰先動手 3 6
+房東催繳房租|據理力爭 20 7|熬夜兼差 10 8|開口借錢周轉 24 23
+夢見一扇沒見過的門|推開它 1 13|在門前占一卦 0 15|跪下祈禱 7 4
+碼頭起了暴風雨|幫忙拉纜繩 5 10|躲進倉庫清點貨物 14 2|站在雨中大喊 5 11
+公園裡有隻受傷的鴿子|替牠包紮 17 16|靜靜陪牠到最後 9 8|研究牠的骨骼 14 17
+馬戲團招臨時工|扮小丑 0 3|練飛刀 12 11|當魔術師助手 2 1
+鄰居的葬禮|幫忙守靈 9 8|安慰家屬 3 4|留意遺產分配 20 24
+一位陌生人請你帶路|抄近路帶他去 1 5|先套出他的來歷 3 12|收費帶路 24 2
+窗台的盆栽枯了|換土重新栽種 16 4|餵它自己調的藥水 17 13|把枯葉夾進筆記 6 9
+工廠機器突然停擺|拆開檢修 14 6|敲兩下碰運氣 15 1|號召工友討公道 21 11
+下雨天遇到乞丐|分他半塊麵包 4 16|聽他講瘋話 19 26|快步走開 18 12
+被人誣陷偷竊|當場找出破綻 6 21|逃得遠遠的 1 2|默默記下對方的臉 12 18
+滿月之夜睡不著|出門散步 8 25|對月發呆 17 19|寫日記 6 26
+抽獎箱只剩三張籤|抽最皺的那張 15 0|讓別人先抽 3 16|偷看一眼再抽 2 13
+遠處教堂鐘聲響起|進去唱詩 4 7|在門口等人散場 8 9|爬上鐘樓 10 27
+朋友欠錢不還|上門理論 11 10|立下字據 20 21|設個局讓他吐出來 12 24
+地下室傳出抓撓聲|拿起火鉗下去 10 19|用板子封死 19 9|放點食物引牠出來 16 18
+撿到一張塔羅牌|收進口袋 0 2|拿去問占卜師 13 15|丟進火爐 11 4
+街頭有人佈道|認真聽完 7 4|當眾指出漏洞 6 20|混在人群裡觀察 3 2
+你的影子似乎慢了半拍|盯著它看 19 13|點更多蠟燭 4 14|假裝沒看見 8 15
+黑市商人兜售怪藥|買來研究 17 14|殺價轉賣 24 18|悄悄報警 21 8
+森林裡迷了路|看星星辨位 27 5|跟著野獸足跡 11 16|閉眼隨便走 15 1
+熟人請你作偽證|斷然拒絕 21 4|開個好價錢 20 18|答應但留下把柄 12 7
+閣樓有祖父的遺物|一把生鏽的劍 10 11|一本手抄咒文 13 7|一只停走的懷錶 1 9
+工作時目睹上司舞弊|收集證據 6 21|藉此要好處 20 2|裝作不知道 3 19
+鏡子裡的你笑了一下|回它一個笑 25 0|打碎鏡子 11 19|記錄發生時間 6 14
+河邊漂來一只木箱|撈起來打開 15 2|叫水手幫忙 5 10|任它漂走祝它平安 4 16
+夜市的舞者邀你共舞|跟上節奏 25 12|婉拒後在旁打拍子 3 5|問她舞步的由來 7 26
+有人低聲許諾讓你心想事成|問清代價 20 13|伸手答應 23 22|轉身離開 4 8
+肚子餓得發慌|忍到發薪日 19 10|什麼都吞得下去 28 18|自己摘野菜 16 17
+昨晚的夢怎麼也想不起來|畫下殘留的畫面 26 3|去找催眠師 3 13|喝杯咖啡忘了它 5 14
+流星劃過夜空|許願 15 0|追蹤墜落地點 27 1|祈求別砸到人 4 7
+菜園裡長出人形的根莖|細心照料 22 16|挖出來入藥 17 9|一把火燒掉 11 4
+債主僱人堵你|正面迎擊 10 11|翻牆脫身 1 12|談一筆交易 24 7
+圖書館閉館時你被鎖在裡面|通宵讀書 6 26|撬鎖出去 2 1|聽書架間的動靜 13 9
+遇到一位苦修僧|跟他打坐 25 19|施捨一枚硬幣 4 24|嘲笑他自討苦吃 18 23
+海上傳來歌聲|划船靠近 5 26|塞住耳朵 8 14|跟著哼唱 4 25
+義診缺人手|幫忙熬藥 17 16|安撫病人情緒 3 8|處理遺體 9 19
+賭場的朋友要你助陣|看穿莊家手法 2 6|全押直覺 15 18|扮成富商虛張聲勢 0 24
+失蹤者的告示貼滿街頭|循線追查 6 11|舉行招魂儀式 9 7|夜裡巡邏 8 21
+一封沒有署名的邀請函|盛裝赴約 0 12|先調查寄件人 13 3|回信索取訂金 24 23
+天空掛著兩個月亮的幻象|向它伸出手 27 22|低頭默念真名 7 17|立刻回家鎖門 8 19
+母親的舊種子袋|種下它們 16 22|分送鄰居 4 16|高價賣掉 24 2
+劇院缺一名臨演|演得入戲忘我 0 25|躲在後台看眾生相 3 26|幫忙做機關道具 14 1
+老兵向你傳授一招|苦練到天亮 10 5|改成偷襲招式 12 18|問他戰場的死者 9 11
+停電的夜裡只剩一根火柴|點燃它照路 4 11|留著以防萬一 19 14|摸黑前進 8 1
+甜點店的香氣讓你停下腳步|吃到盡興 28 23|只看不買 19 8|偷學配方 2 17`.split("\n").map(row => {
+      const [q, ...opts] = row.split("|");
+      return { q, opts: opts.map(o => { const p = o.split(" "); return { text: p[0], paths: p.slice(1).map(Number) }; }) };
+    });
+    const OMENS = "灰霧中的高背椅;一把沒有鎖孔的鑰匙;指尖多出的一枚硬幣;觀眾席上唯一的空位;掌心久久不散的暖光;耳裡不退的潮聲;自行翻頁的白紙;陰影裡的呼喚;數不完的清醒長夜;腳邊安靜的黑羽;黃昏中的巨大背影;燒紅的鐵矛;紅裙掠過巷口;一隻盯著你的獨眼;齒輪咬合的聲音;自己轉動的骰子;破土而出的嫩芽;銀盆裡的緋紅倒影;掌紋間的焦痕;夢中的鎖鏈;一紙寫滿漏洞的契約;一座從不傾斜的天平;搖籃裡傳出的花香;枝頭誘人的果實;陌生人遞來的名片;停不下來的腳步;聽不見歌詞的搖籃曲;一顆向你眨眼的星;永遠填不滿的空碗".split(";");
+    const PROLOGUE_STEPS = 8;
+
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+    function newPrologue() {
+      return { ids: shuffle([...EVENTS.keys()]).slice(0, PROLOGUE_STEPS), picks: [], omens: null, mortal: false };
+    }
+    function sanitizePrologue(p) {
+      if (!p || !Array.isArray(p.ids) || p.ids.length !== PROLOGUE_STEPS || !p.ids.every(i => EVENTS[i])) return null;
+      const picks = Array.isArray(p.picks) ? p.picks.filter(x => [0, 1, 2].includes(x)).slice(0, PROLOGUE_STEPS) : [];
+      const omens = Array.isArray(p.omens) && p.omens.length && p.omens.every(i => OMENS[i]) ? p.omens.slice(0, 3) : null;
+      return { ids: p.ids, picks, omens: picks.length === PROLOGUE_STEPS ? omens : null, mortal: Boolean(p.mortal) };
+    }
+    // 取傾向最高的三條途徑；外神傾向累積 4 點以上才會出現
+    function rankPaths(p, traits) {
+      const score = {};
+      p.picks.forEach((c, n) => EVENTS[p.ids[n]].opts[c].paths.forEach(i => score[i] = (score[i] || 0) + 1));
+      const outer = Object.keys(score).filter(i => i >= 22).reduce((sum, i) => sum + score[i], 0);
+      // 上一輪的非凡特性讓同一途徑更容易出現
+      traits.forEach(t => {
+        const i = PATHS.findIndex(path => path.includes(t.replace(/^SEQ\d_|特性$/g, "")));
+        if (score[i]) score[i] += 0.5;
+      });
+      return shuffle(Object.keys(score).map(Number).filter(i => i < 22 || outer >= 4))
+        .sort((a, b) => score[b] - score[a]).slice(0, 3);
+    }
+
+    let prologueKey = "";
+    function renderPrologue() {
+      const box = document.getElementById("prologue");
+      const p = state.prologue;
+      box.style.display = p ? "block" : "none";
+      const key = p ? `${p.ids}|${p.picks}|${p.omens}|${p.mortal}` : "";
+      if (key === prologueKey) return;
+      prologueKey = key;
+      if (!p) return;
+      let title, text, options;
+      const step = p.picks.length;
+      if (p.mortal) {
+        title = "結局・平凡人";
+        text = "你把魔藥倒進水溝。往後的日子沒有囈語，也沒有紅月下的戰鬥。";
+        options = [["重新開始人生", () => { state.prologue = newPrologue(); }]];
+      } else if (step < PROLOGUE_STEPS) {
+        const ev = EVENTS[p.ids[step]];
+        title = `平凡人的日子 ${step + 1}/${PROLOGUE_STEPS}`;
+        text = ev.q;
+        options = ev.opts.map((o, c) => [o.text, () => {
+          p.picks.push(c);
+          if (p.picks.length === PROLOGUE_STEPS) p.omens = rankPaths(p, state.heritage.characteristics);
+        }]);
+      } else {
+        if (!p.omens) p.omens = rankPaths(p, state.heritage.characteristics);
+        title = "命運的徵兆";
+        text = "三份魔藥擺在眼前。哪一個徵兆在呼喚你？";
+        options = p.omens.map(i => [OMENS[i], () => {
+          state.path = i;
+          state.prologue = null;
+          pushLog(`你喝下魔藥，成為序列 9・${seqName(9)}。`);
+        }]);
+        options.push(["拒絕魔藥", () => { p.mortal = true; }]);
+      }
+      document.getElementById("prologueTitle").textContent = title;
+      document.getElementById("prologueText").textContent = text;
+      document.getElementById("prologueOptions").replaceChildren(...options.map(([label, pick]) => {
+        const b = document.createElement("button");
+        b.className = "act";
+        b.textContent = label;
+        b.onclick = () => { pick(); save(); render(); };
+        return b;
+      }));
+    }
+
     const VALID_FSM = new Set([
       "IDLE_ALIVE",
       "WARN_CORRUPTION",
@@ -625,6 +763,7 @@
         visionActive: false,
         sequence: 9,
         path: 0,
+        prologue: newPrologue(),
         stats: {
           digestion: heritage ? 15 : 10,
           sanity: clamp(92 - residual, 20, 100),
@@ -684,6 +823,7 @@
           [k, clamp(safeNum(rawObj.cooldowns?.[k], 0), 0, now + sec * 1000)])),
         visionActive: Boolean(rawObj.visionActive),
         sequence: seq,
+        prologue: sanitizePrologue(rawObj.prologue),
         path: Number.isInteger(rawObj.path) && PATHS[rawObj.path] ? rawObj.path : 0,
         stats: {
           digestion: clamp(safeNum(rawStats.digestion, 10), 0, 100),
@@ -789,6 +929,7 @@
     }
 
     function settleOffline(s, nowWallMs) {
+      if (s.prologue) { s.clock.lastWallMs = nowWallMs; return; }
       const prevWall = safeNum(s.clock?.lastWallMs, nowWallMs);
       if (nowWallMs < prevWall - 1000) {
         s.clock.anomaly = true;
@@ -893,6 +1034,7 @@
     }
 
     function tickBloodMoon(now, elapsedMs) {
+      if (state.prologue) return false;
       if (state.bloodMoon) {
         const end = state.bloodMoonStartMs + BLOOD_MOON.durationMs;
         if (now < end) return false;
@@ -952,6 +1094,7 @@
     }
 
     function tickOmen(now, elapsedMs) {
+      if (state.prologue) return false;
       if (state.omen) {
         if (now >= state.omen.untilMs) resolveOmen("timeout");
         return;
@@ -1147,12 +1290,10 @@
 
       if (state.fsm === "FALLEN_HERITAGE") {
         if (cmd === "promote" || cmd === "rescue") {
-          const keepPath = state.path;
           state = defaultState({
             characteristics: [...state.heritage.characteristics],
             residualPollution: state.heritage.residualPollution
           });
-          state.path = keepPath;
           pushLog("已繼承非凡特性開啟新輪迴。");
           save(); render();
         }
@@ -1235,7 +1376,6 @@
       pathSelect.appendChild(o);
     });
     pathSelect.onchange = () => {
-      if (state.sequence !== 9) return;
       game.active = false;
       state.path = Number(pathSelect.value);
       pushLog(`已選擇${seqName(9)}途徑。`);
@@ -1357,7 +1497,6 @@
     function render() {
       pathSelect.value = state.path;
       document.getElementById("perkText").textContent = perkSummary();
-      pathSelect.disabled = state.sequence !== 9;
       document.querySelector("#btnMask .act-name").textContent = state.path === 0 ? "扮演換臉" : "儀式準備";
       document.querySelector("#btnFool .act-name").textContent = state.path === 0 ? "愚弄時間" : "終局共鳴";
       const isCrimson = state.bloodMoon || state.fsm === "MUTATING_OUT_OF_CONTROL";
@@ -1416,6 +1555,7 @@
       updateGuide();
       renderOmen();
       renderCooldowns();
+      renderPrologue();
       renderLogs();
     }
 
@@ -1463,6 +1603,7 @@
     });
 
     const importFileInput = document.getElementById("importFile");
+    document.getElementById("prologueImport").onclick = () => { importFileInput.value = ""; importFileInput.click(); };
     document.getElementById("exportSave").onclick = exportSaveJson;
     document.getElementById("importSave").onclick = () => { importFileInput.value = ""; importFileInput.click(); };
     importFileInput.onchange = () => { const f = importFileInput.files?.[0]; if (f) importSaveFile(f); };
