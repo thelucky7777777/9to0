@@ -1,4 +1,4 @@
-html_content = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -419,6 +419,16 @@ html_content = """<!DOCTYPE html>
     const MAX_IMPORT_BYTES = 256 * 1024;
     const DELTA_MAX_MIN = 720;
     const PARAMS = { rC: 1.5, cTh: 50, alpha: 0.08, rS: 1.2, rD: 3.0 };
+    // 血月節奏（已依遊戲時間壓縮，可自行調整）
+    const BLOOD_MOON = {
+      durationMs: 3 * 60_000,   // 每次持續
+      cooldownMs: 10 * 60_000,  // 兩次之間至少間隔
+      chancePerSec: 1 / 900,    // 冷卻後每秒觸發機率
+      swellMs: 3000,            // 膨脹動畫
+      gain: 1.25,               // 靈界增強：小遊戲收益
+      sanityHit: 6,
+      corruptionHit: 5
+    };
     const VALID_FSM = new Set([
       "IDLE_ALIVE",
       "WARN_CORRUPTION",
@@ -467,6 +477,8 @@ html_content = """<!DOCTYPE html>
         view: "VIEW_HOME",
         menuIdx: 0,
         bloodMoon: false,
+        bloodMoonStartMs: 0,
+        lastBloodMoonEndMs: now,
         visionActive: false,
         sequence: 9,
         stats: {
@@ -518,6 +530,8 @@ html_content = """<!DOCTYPE html>
         view: typeof rawObj.view === "string" ? rawObj.view.slice(0, 32) : "VIEW_HOME",
         menuIdx,
         bloodMoon: Boolean(rawObj.bloodMoon),
+        bloodMoonStartMs: clamp(safeNum(rawObj.bloodMoonStartMs, 0), 0, now),
+        lastBloodMoonEndMs: clamp(safeNum(rawObj.lastBloodMoonEndMs, now), 0, now),
         visionActive: Boolean(rawObj.visionActive),
         sequence: seq,
         stats: {
@@ -551,7 +565,8 @@ html_content = """<!DOCTYPE html>
       };
     }
 
-    let state = loadAndSettle();
+    let state = defaultState();
+    state = loadAndSettle();
     let game = {
       active: false, mode: null, round: 1, maxRounds: 3, score: 0,
       cursor: 0, targetIdx: 0, knifeY: 0, knifeCaught: false, deadlineMs: 0, hint: ""
@@ -692,9 +707,70 @@ html_content = """<!DOCTYPE html>
         if (!raw) return defaultState();
         const sanitized = sanitizeState(JSON.parse(raw));
         if (!sanitized) return defaultState();
+        state = sanitized;
         settleOffline(sanitized, Date.now());
         return sanitized;
       } catch { return defaultState(); }
+    }
+
+    function startBloodMoon() {
+      state.bloodMoon = true;
+      state.bloodMoonStartMs = Date.now();
+      state.stats.sanity = clamp(state.stats.sanity - BLOOD_MOON.sanityHit, 0, 100);
+      state.stats.corruption = clamp(state.stats.corruption + BLOOD_MOON.corruptionHit, 0, 100);
+      pushLog("緋紅之月驟然膨脹，血月降臨！耳邊響起囈語，靈界之力增強。");
+    }
+
+    function endBloodMoon(atMs = Date.now()) {
+      state.bloodMoon = false;
+      state.lastBloodMoonEndMs = atMs;
+      pushLog("血色褪去，紅月回歸原本的盈虧。");
+    }
+
+    function tickBloodMoon(now, elapsedMs) {
+      if (state.bloodMoon) {
+        const end = state.bloodMoonStartMs + BLOOD_MOON.durationMs;
+        if (now < end) return false;
+        endBloodMoon(Math.min(end, now));
+        return true;
+      }
+      if (game.active || document.visibilityState === "hidden") return false;
+      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return false;
+      if (now - state.lastBloodMoonEndMs < BLOOD_MOON.cooldownMs) return false;
+      const seconds = Math.min(elapsedMs, 1000) / 1000;
+      if (Math.random() >= BLOOD_MOON.chancePerSec * seconds) return false;
+      startBloodMoon();
+      evaluateFsm(now);
+      return true;
+    }
+
+    // 紅月盈虧：依現實朔望週期（0 = 新月，0.5 = 滿月）
+    function moonPhase(now = Date.now()) {
+      const newMoon = Date.UTC(2000, 0, 6, 18, 14);
+      return (((now - newMoon) / 86400000) % 29.530588 + 29.530588) % 29.530588 / 29.530588;
+    }
+
+    function drawMoon() {
+      const cx = 204, cy = 52;
+      const blood = state.bloodMoon;
+      const swell = blood ? clamp((Date.now() - state.bloodMoonStartMs) / BLOOD_MOON.swellMs, 0, 1) : 0;
+      const r = 14 + Math.round(10 * swell);
+      const p = moonPhase();
+      // 血月：由當下月相在幾秒內膨脹為滿月
+      const lit = blood ? p + (0.5 - p) * swell : p;
+      const k = Math.cos(2 * Math.PI * lit);
+      ctx.save();
+      ctx.strokeStyle = blood ? "#ff6b6b" : "#8c3b3b";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke();
+      ctx.fillStyle = blood ? "#e0202f" : "#a3323a";
+      for (let dy = -r + 1; dy < r; dy++) {
+        const w = Math.sqrt(r * r - dy * dy);
+        const from = lit < 0.5 ? k * w : -w;
+        const to = lit < 0.5 ? w : -k * w;
+        if (to > from) ctx.fillRect(cx + from, cy + dy, to - from, 1);
+      }
+      ctx.restore();
     }
 
     function startMinigame() {
@@ -738,9 +814,10 @@ html_content = """<!DOCTYPE html>
       const pGain = isGood ? cfg.pHit * (0.65 + 0.35 * ratio) : cfg.pMiss;
       const cGain = (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55;
       const sLoss = isGood ? 0 : cfg.sMiss;
+      const moonGain = state.bloodMoon ? BLOOD_MOON.gain : 1;
 
-      st.digestion = clamp(st.digestion + dGain, 0, 100);
-      st.acting = clamp(st.acting + pGain, 0, 100);
+      st.digestion = clamp(st.digestion + dGain * moonGain, 0, 100);
+      st.acting = clamp(st.acting + pGain * moonGain, 0, 100);
       st.corruption = clamp(st.corruption + cGain, 0, 100);
       st.sanity = clamp(st.sanity - sLoss, 0, 100);
 
@@ -749,7 +826,7 @@ html_content = """<!DOCTYPE html>
       if (seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
       if (seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
 
-      pushLog(`${cfg.game}完成（${game.score}/${game.maxRounds}）：消化 +${dGain.toFixed(0)}、扮演 +${pGain.toFixed(0)}。`);
+      pushLog(`${cfg.game}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain).toFixed(0)}、扮演 +${(pGain * moonGain).toFixed(0)}。`);
       game.active = false;
       evaluateFsm(Date.now());
       save();
@@ -849,7 +926,7 @@ html_content = """<!DOCTYPE html>
           pushLog("愚弄時間共鳴成功，可進行序列 0 晉升。");
         } else {
           st.corruption = clamp(st.corruption + 8, 0, 100);
-          pushLog("條件未齊：需開啟血月、靈視，且理智 ≥ 90、污染 ≤ 15。");
+          pushLog("條件未齊：需等血月降臨並開啟靈視，且理智 ≥ 90、污染 ≤ 15。");
         }
       } else if (cmd === "meditate") {
         st.sanity = clamp(st.sanity + 14, 0, 100);
@@ -1015,6 +1092,9 @@ html_content = """<!DOCTYPE html>
       } else {
         ctx.fillText(`序列 ${state.sequence} · ${meta.name}`, 10, 18);
         if (state.clock.anomaly) ctx.fillText("時鐘已鎖定（冥想可解）", 104, 18);
+        drawMoon();
+        ctx.fillStyle = ink; ctx.strokeStyle = ink;
+        ctx.fillText(state.bloodMoon ? "血月降臨" : "紅月", state.bloodMoon ? 180 : 193, 92);
         drawSprite(108, 44, ink, state.fsm);
         if (state.visionActive) {
           ctx.fillText(`靈視：遺產 ${state.heritage.characteristics.length} 項 · 污染倍率 ${meta.kSeq.toFixed(2)}x`, 10, 126);
@@ -1100,8 +1180,8 @@ html_content = """<!DOCTYPE html>
 
     document.getElementById("sim12h").onclick = () => { state.clock.lastWallMs = Date.now() - 12 * 3600 * 1000; settleOffline(state, Date.now()); save(); render(); };
     document.getElementById("simBack").onclick = () => { state.clock.lastWallMs = Date.now() + 60 * 60 * 1000; settleOffline(state, Date.now()); save(); render(); };
-    document.getElementById("simMoon").onclick = () => { state.bloodMoon = !state.bloodMoon; save(); render(); };
-    document.getElementById("simReset").onclick = () => { localStorage.removeItem(STORAGE_KEY); game.active = false; state = defaultState(); save(); render(); };
+    document.getElementById("simMoon").onclick = () => { if (state.bloodMoon) endBloodMoon(); else startBloodMoon(); evaluateFsm(); save(); render(); };
+    document.getElementById("simReset").onclick = () => { if (!confirm("確定要清除存檔？此動作無法復原。")) return; localStorage.removeItem(STORAGE_KEY); game.active = false; state = defaultState(); save(); render(); };
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") { settleOffline(state, Date.now()); save(); render(); }
@@ -1110,6 +1190,7 @@ html_content = """<!DOCTYPE html>
 
     setInterval(() => {
       const now = Date.now();
+      if (tickBloodMoon(now, 180)) save();
       if (game.active) {
         if (game.mode === "KNIFE") {
           game.knifeY += 12;
@@ -1132,9 +1213,3 @@ html_content = """<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-print("Updated index.html")
-
