@@ -309,6 +309,8 @@
 
     <select id="pathSelect" aria-label="選擇途徑"></select>
 
+    <div id="perkText" style="font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.5;"></div>
+
     <div class="screen-wrap">
       <canvas id="lcd" width="240" height="140"></canvas>
     </div>
@@ -514,6 +516,57 @@
         ctx.lineTo(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
       }
       ctx.stroke(); ctx.restore();
+    }
+
+    // 途徑能力（本遊戲原創設定）。數值為序列 0 的完整效果，序列 9 時為一半。
+    const PERKS = [
+      ["靈界直覺", { luck: 0.2, moonG: 0.1 }],
+      ["空間漫遊", { cd: 0.3, time: 300 }],
+      ["竊取命運", { dig: 0.25, pol: -0.15 }],
+      ["心理暗示", { san: 0.5, act: 0.15 }],
+      ["陽光淨化", { clean: 14, moonP: -0.3 }],
+      ["風暴之怒", { dig: 0.3, san: -0.25 }],
+      ["博聞強識", { off: 0.6, act: 0.15 }],
+      ["放牧靈魂", { act: 0.35, pol: -0.15 }],
+      ["安眠庇護", { med: 10, san: 0.3 }],
+      ["死亡親和", { save: 90000, san: 0.3 }],
+      ["守護之軀", { pol: 0.3, save: 30000 }],
+      ["戰爭謀略", { time: 500, dig: 0.1 }],
+      ["魅惑扮演", { act: 0.3, moonG: 0.15 }],
+      ["隱秘知識", { omen: 1, dig: 0.1, san: -0.15 }],
+      ["精密儀器", { time: 400, cd: 0.2 }],
+      ["命運眷顧", { moonP: 1, luck: 0.15 }],
+      ["豐饒生機", { med: 6, clean: 8 }],
+      ["緋紅恩澤", { moonG: 0.5, moonP: 0.2 }],
+      ["欲望燃燒", { dig: 0.35, pol: -0.25 }],
+      ["束縛異變", { pol: 0.4, act: -0.1 }],
+      ["秩序扭曲", { cd: 0.4, san: -0.15 }],
+      ["律令裁決", { san: 0.35, clean: 8 }],
+      ["母神孕育", { off: 0.5, moonG: 0.2 }],
+      ["欲望交易", { dig: 0.2, act: 0.2, pol: -0.3 }],
+      ["暗中斡旋", { cd: 0.25, luck: 0.15 }],
+      ["宿命之舞", { moonP: 0.6, time: 200 }],
+      ["夢中窺命", { off: 0.8, san: -0.15 }],
+      ["星象感應", { omen: 0.6, moonP: 0.4 }],
+      ["原始飢餓", { dig: 0.4, san: -0.35 }]
+    ];
+    const PERK_TEXT = {
+      dig: ["小遊戲消化", "%"], act: ["小遊戲扮演", "%"], pol: ["污染抗性", "%"], san: ["失敗理智保護", "%"],
+      moonP: ["血月機率", "%"], moonG: ["血月收益", "%"], cd: ["冷卻縮短", "%"], off: ["離線消化", "%"],
+      omen: ["異象機率", "%"], luck: ["失手補中機率", "%"], clean: ["淨化效果", ""], med: ["冥想理智", ""],
+      time: ["反應時間（秒）", "s"], save: ["搶救時限（秒）", "s"]
+    };
+    function perk(key, s = state) {
+      return (PERKS[s.path][1][key] || 0) * (0.5 + (9 - s.sequence) / 18);
+    }
+    function perkSummary() {
+      const [name, mods] = PERKS[state.path];
+      return `【${name}】` + Object.keys(mods).map(k => {
+        const [label, unit] = PERK_TEXT[k];
+        const v = perk(k);
+        const n = unit === "%" ? `${Math.round(v * 100)}%` : unit === "s" ? (v / 1000).toFixed(1) : v.toFixed(0);
+        return `${label} ${v > 0 ? "+" : ""}${n}`;
+      }).join("、");
     }
 
     const VALID_FSM = new Set([
@@ -754,7 +807,7 @@
       const excessC = Math.max(0, st.corruption - PARAMS.cTh);
       st.sanity = clamp(st.sanity - (PARAMS.rS + excessC * PARAMS.alpha) * (dt / 60), 0, 100);
       const canDigest = st.sanity > 30 ? 1 : 0;
-      st.digestion = clamp(st.digestion + PARAMS.rD * (0.5 + 0.5 * (st.acting / 100)) * canDigest * (dt / 60), 0, 100);
+      st.digestion = clamp(st.digestion + PARAMS.rD * (0.5 + 0.5 * (st.acting / 100)) * (1 + perk("off", s)) * canDigest * (dt / 60), 0, 100);
       s.clock.lastWallMs = nowWallMs;
       pushLog(`離線結算 ${dt.toFixed(0)} 分鐘（上限 12h）。`);
       evaluateFsm(nowWallMs);
@@ -784,7 +837,7 @@
           game.active = false;
           state.view = "VIEW_HOME";
           state.fsm = "MUTATING_OUT_OF_CONTROL";
-          state.rescueDeadlineMs = nowMs + 120_000;
+          state.rescueDeadlineMs = nowMs + 120_000 + perk("save");
           pushLog("理智歸零！請盡快按「鎮靜搶救」。");
           changed = true;
         } else if (nowMs >= state.rescueDeadlineMs) {
@@ -850,7 +903,7 @@
       if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return false;
       if (now - state.lastBloodMoonEndMs < BLOOD_MOON.cooldownMs) return false;
       const seconds = Math.min(elapsedMs, 1000) / 1000;
-      if (Math.random() >= BLOOD_MOON.chancePerSec * seconds) return false;
+      if (Math.random() >= BLOOD_MOON.chancePerSec * (1 + perk("moonP")) * seconds) return false;
       startBloodMoon();
       evaluateFsm(now);
       return true;
@@ -908,7 +961,7 @@
       if (now - state.lastOmenMs < OMEN.gapMs) return;
       const sec = elapsedMs / 1000;
       for (const type of ["oracle", "white"]) {
-        if (Math.random() < OMEN[type].chancePerSec * sec) { startOmen(type); save(); return; }
+        if (Math.random() < OMEN[type].chancePerSec * (1 + perk("omen")) * sec) { startOmen(type); save(); return; }
       }
     }
 
@@ -996,12 +1049,12 @@
         game.hint = "按 [A] 選牌，[B] 翻開找「愚者」";
       } else if (seq === 8) {
         game.mode = "KNIFE"; game.maxRounds = 4;
-        game.knifeY = 26; game.deadlineMs = Date.now() + 2200;
+        game.knifeY = 26; game.deadlineMs = Date.now() + 2200 + perk("time");
         game.hint = "飛刀進入框內時按 [B] 接住";
       } else {
         game.mode = "TRICK"; game.maxRounds = 4;
         game.targetIdx = Math.floor(Math.random() * 3);
-        game.deadlineMs = Date.now() + 1800;
+        game.deadlineMs = Date.now() + 1800 + perk("time");
         game.hint = "按 [A] 對齊 ★，[B] 切牌";
       }
       document.querySelector(".screen-wrap").scrollIntoView?.({ block: "nearest" });
@@ -1017,12 +1070,12 @@
       const isGood = ratio >= 0.5;
       const dGain = isGood ? cfg.dHit * (0.65 + 0.35 * ratio) : cfg.dMiss;
       const pGain = isGood ? cfg.pHit * (0.65 + 0.35 * ratio) : cfg.pMiss;
-      const cGain = (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55;
-      const sLoss = isGood ? 0 : cfg.sMiss;
-      const moonGain = state.bloodMoon ? BLOOD_MOON.gain : 1;
+      const cGain = (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55 * (1 - perk("pol"));
+      const sLoss = isGood ? 0 : cfg.sMiss * (1 - perk("san"));
+      const moonGain = state.bloodMoon ? BLOOD_MOON.gain + perk("moonG") : 1;
 
-      st.digestion = clamp(st.digestion + dGain * moonGain, 0, 100);
-      st.acting = clamp(st.acting + pGain * moonGain, 0, 100);
+      st.digestion = clamp(st.digestion + dGain * moonGain * (1 + perk("dig")), 0, 100);
+      st.acting = clamp(st.acting + pGain * moonGain * (1 + perk("act")), 0, 100);
       st.corruption = clamp(st.corruption + cGain, 0, 100);
       st.sanity = clamp(st.sanity - sLoss, 0, 100);
 
@@ -1031,7 +1084,7 @@
       if (seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
       if (seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
 
-      pushLog(`${gameName(seq)}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain).toFixed(0)}、扮演 +${(pGain * moonGain).toFixed(0)}。`);
+      pushLog(`${gameName(seq)}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain * (1 + perk("dig"))).toFixed(0)}、扮演 +${(pGain * moonGain * (1 + perk("act"))).toFixed(0)}。`);
       game.active = false;
       evaluateFsm(Date.now());
       save();
@@ -1047,19 +1100,19 @@
 
     function handleGameB() {
       if (game.mode === "TAROT") {
-        if (game.cursor === game.targetIdx) game.score += 1;
+        if (game.cursor === game.targetIdx || Math.random() < perk("luck")) game.score += 1;
         if (game.round >= game.maxRounds) return finishMinigame();
         game.round += 1; game.targetIdx = Math.floor(Math.random() * 3); render();
       } else if (game.mode === "KNIFE") {
-        if (game.knifeY >= 52 && game.knifeY <= 78 && !game.knifeCaught) {
+        if (!game.knifeCaught && ((game.knifeY >= 52 - perk("time") / 40 && game.knifeY <= 78 + perk("time") / 40) || Math.random() < perk("luck"))) {
           game.knifeCaught = true; game.score += 1;
         }
         if (game.round >= game.maxRounds) return finishMinigame();
-        game.round += 1; game.knifeY = 26; game.knifeCaught = false; game.deadlineMs = Date.now() + 2100; render();
+        game.round += 1; game.knifeY = 26; game.knifeCaught = false; game.deadlineMs = Date.now() + 2100 + perk("time"); render();
       } else if (game.mode === "TRICK") {
-        if (game.cursor === game.targetIdx && Date.now() <= game.deadlineMs) game.score += 1;
+        if ((game.cursor === game.targetIdx || Math.random() < perk("luck")) && Date.now() <= game.deadlineMs) game.score += 1;
         if (game.round >= game.maxRounds) return finishMinigame();
-        game.round += 1; game.cursor = 0; game.targetIdx = Math.floor(Math.random() * 3); game.deadlineMs = Date.now() + 1700; render();
+        game.round += 1; game.cursor = 0; game.targetIdx = Math.floor(Math.random() * 3); game.deadlineMs = Date.now() + 1700 + perk("time"); render();
       }
     }
 
@@ -1109,7 +1162,7 @@
       if (cmd in COOLDOWN_SEC) {
         const left = cooldownLeft(cmd);
         if (left > 0) { pushLog(`還要等 ${left} 秒。`); render(); return; }
-        state.cooldowns[cmd] = Date.now() + COOLDOWN_SEC[cmd] * 1000;
+        state.cooldowns[cmd] = Date.now() + COOLDOWN_SEC[cmd] * 1000 * (1 - perk("cd"));
       }
 
       if (cmd === "feed") {
@@ -1118,7 +1171,7 @@
         st.corruption = clamp(st.corruption + 3, 0, 100);
         pushLog("吃了黑麵包，消化與理智微升。");
       } else if (cmd === "clean") {
-        st.corruption = clamp(st.corruption - 22, 0, 100);
+        st.corruption = clamp(st.corruption - 22 - perk("clean"), 0, 100);
         pushLog("完成靈性淨化，污染下降。");
       } else if (cmd === "act") {
         st.acting = clamp(st.acting + 6, 0, 100);
@@ -1142,7 +1195,7 @@
           pushLog("條件未齊：需等血月降臨並開啟靈視，且理智 ≥ 90、污染 ≤ 15。");
         }
       } else if (cmd === "meditate") {
-        st.sanity = clamp(st.sanity + 14, 0, 100);
+        st.sanity = clamp(st.sanity + 14 + perk("med"), 0, 100);
         st.corruption = clamp(st.corruption - 6, 0, 100);
         state.clock.anomaly = false;
         pushLog("冥想穩固，理智回升並解除時鐘鎖定。");
@@ -1303,6 +1356,7 @@
 
     function render() {
       pathSelect.value = state.path;
+      document.getElementById("perkText").textContent = perkSummary();
       pathSelect.disabled = state.sequence !== 9;
       document.querySelector("#btnMask .act-name").textContent = state.path === 0 ? "扮演換臉" : "儀式準備";
       document.querySelector("#btnFool .act-name").textContent = state.path === 0 ? "愚弄時間" : "終局共鳴";
@@ -1442,11 +1496,11 @@
           game.knifeY += 12;
           if (game.knifeY > 96) {
             if (game.round >= game.maxRounds) return finishMinigame();
-            game.round += 1; game.knifeY = 26; game.knifeCaught = false; game.deadlineMs = now + 2100;
+            game.round += 1; game.knifeY = 26; game.knifeCaught = false; game.deadlineMs = now + 2100 + perk("time");
           }
         } else if (game.mode === "TRICK" && now > game.deadlineMs) {
           if (game.round >= game.maxRounds) return finishMinigame();
-          game.round += 1; game.cursor = 0; game.targetIdx = Math.floor(Math.random() * 3); game.deadlineMs = now + 1700;
+          game.round += 1; game.cursor = 0; game.targetIdx = Math.floor(Math.random() * 3); game.deadlineMs = now + 1700 + perk("time");
         }
       } else {
         if (evaluateFsm(now)) save();
