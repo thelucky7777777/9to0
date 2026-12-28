@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+html_content = """<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>源堡終端：序列養成計劃 (原型)</title>
+  <title>Pathway to the God</title>
   <style>
     :root {
       --bg: #0f1215;
@@ -159,7 +159,7 @@
 <body>
   <div class="device">
     <div class="header">
-      <span>SEFIRAH TERMINAL</span>
+      <span>PATHWAY TO THE GOD</span>
       <span id="seqBadge">SEQ 9 · 占卜家</span>
       <span id="fsmBadge">IDLE_ALIVE</span>
     </div>
@@ -294,7 +294,7 @@
         rescueDeadlineMs: 0,
         heritage: { characteristics: traits, residualPollution: residual },
         clock: { lastWallMs: now, anomaly: false, sawAnomalyLock: false },
-        logs: ["源堡終端啟動，序列 9 占卜家已就緒。"]
+        logs: ["Pathway to the God 啟動，序列 9 占卜家已就緒。"]
       };
     }
 
@@ -810,27 +810,22 @@
         ctx.fillRect(x + 19, y + 10, 3, 6);
       }
       if (seq <= 5) {
-        // 秘偶／靈體之線與跟班
         ctx.fillRect(x - 10, y + 14, 4, 6);
         ctx.fillRect(x + 30, y + 14, 4, 6);
       }
       if (seq <= 4) {
-        // 靈之蟲星點
         ctx.fillRect(x + 11, y - 6, 2, 2);
         ctx.fillRect(x + 11, y + 32, 2, 2);
       }
       if (seq <= 3) {
-        // 歷史殘影框
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 4, y - 10, 16, 8);
       }
       if (seq <= 2) {
-        // 奇蹟許願星
         ctx.fillRect(x - 4, y + 2, 2, 2);
         ctx.fillRect(x + 26, y + 2, 2, 2);
       }
       if (seq === 1) {
-        // 詭秘侍者灰霧環
         ctx.lineWidth = 1;
         ctx.strokeRect(x - 8, y - 12, 40, 46);
       }
@@ -1046,3 +1041,9 @@
   </script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+print("Successfully generated index.html")
+
