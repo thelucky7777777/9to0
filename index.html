@@ -308,6 +308,15 @@
       <span id="guideText">指引載入中…</span>
     </div>
 
+    <div class="guide-banner alert" id="omenBox" style="display:none;">
+      <div id="omenText"></div>
+      <div class="tool-row">
+        <button class="act" id="omenGaze">凝視</button>
+        <button class="act" id="omenResist">抵抗</button>
+        <button class="act" id="omenListen">聆聽</button>
+      </div>
+    </div>
+
     <div class="stats">
       <div class="stat">
         <div class="stat-label"><span>消化度（晉升進度）</span><span id="vD">0%</span></div>
@@ -392,7 +401,7 @@
       </div>
 
       <div id="panelSave" style="display:none;">
-        <div>存檔保存在本機瀏覽器，建議換裝置前先匯出 JSON 備份。</div>
+        <div>遊戲會自動存檔在本機瀏覽器，建議換裝置前先匯出 JSON 備份。</div>
         <div class="tool-row">
           <button class="act" id="exportSave"><span class="act-name">匯出存檔 JSON</span></button>
           <button class="act" id="importSave"><span class="act-name">匯入存檔 JSON</span></button>
@@ -406,6 +415,8 @@
           <button class="act" id="sim12h"><span class="act-name">+12h 離線</span></button>
           <button class="act" id="simBack"><span class="act-name">模擬調錶</span></button>
           <button class="act" id="simMoon"><span class="act-name">切換血月</span></button>
+          <button class="act" id="simOracle"><span class="act-name">原始月亮神示</span></button>
+          <button class="act" id="simWhite"><span class="act-name">純白巨月</span></button>
           <button class="act" id="simReset"><span class="act-name">重置存檔</span></button>
         </div>
       </div>
@@ -429,6 +440,15 @@
       sanityHit: 6,
       corruptionHit: 5
     };
+    // 行動冷卻（秒）
+    const COOLDOWN_SEC = { feed: 60, clean: 90, act: 45, meditate: 60 };
+    // 高位異象（序列 2 以上，即序列 2、1、0）
+    const OMEN = {
+      oracle: { durationMs: 60_000, chancePerSec: 1 / 900 },
+      white:  { durationMs: 8_000,  chancePerSec: 1 / 1500 },
+      gapMs: 5 * 60_000
+    };
+    const AUTOSAVE_MS = 5000;
     const VALID_FSM = new Set([
       "IDLE_ALIVE",
       "WARN_CORRUPTION",
@@ -479,6 +499,9 @@
         bloodMoon: false,
         bloodMoonStartMs: 0,
         lastBloodMoonEndMs: now,
+        omen: null,
+        lastOmenMs: now,
+        cooldowns: {},
         visionActive: false,
         sequence: 9,
         stats: {
@@ -532,6 +555,12 @@
         bloodMoon: Boolean(rawObj.bloodMoon),
         bloodMoonStartMs: clamp(safeNum(rawObj.bloodMoonStartMs, 0), 0, now),
         lastBloodMoonEndMs: clamp(safeNum(rawObj.lastBloodMoonEndMs, now), 0, now),
+        omen: rawObj.omen && (rawObj.omen.type === "oracle" || rawObj.omen.type === "white")
+          ? { type: rawObj.omen.type, untilMs: clamp(safeNum(rawObj.omen.untilMs, 0), 0, now + OMEN[rawObj.omen.type].durationMs) }
+          : null,
+        lastOmenMs: clamp(safeNum(rawObj.lastOmenMs, now), 0, now),
+        cooldowns: Object.fromEntries(Object.entries(COOLDOWN_SEC).map(([k, sec]) =>
+          [k, clamp(safeNum(rawObj.cooldowns?.[k], 0), 0, now + sec * 1000)])),
         visionActive: Boolean(rawObj.visionActive),
         sequence: seq,
         stats: {
@@ -580,9 +609,21 @@
 
     function seqMultiplier(seq) { return SEQ_META[seq]?.kSeq ?? 1; }
 
+    let lastSaveMs = 0;
+
+    // 手機切走再回來時，先結算離開的時間，再存檔
+    function autosave() {
+      if (document.visibilityState === "hidden") return;
+      if (Date.now() - state.clock.lastWallMs > AUTOSAVE_MS * 3) settleOffline(state, Date.now());
+      save();
+    }
+
     function save() {
       state.clock.lastWallMs = Date.now();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        lastSaveMs = Date.now();
+      }
       catch { pushLog("存檔寫入失敗（儲存空間受限）。"); }
     }
 
@@ -705,6 +746,8 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
+        // 讀檔前先留一份備份
+        try { localStorage.setItem(STORAGE_KEY + "_backup", raw); } catch {}
         const sanitized = sanitizeState(JSON.parse(raw));
         if (!sanitized) return defaultState();
         state = sanitized;
@@ -744,6 +787,93 @@
       return true;
     }
 
+    function startOmen(type) {
+      state.omen = { type, untilMs: Date.now() + OMEN[type].durationMs };
+      if (type === "oracle") {
+        if (!state.bloodMoon) startBloodMoon();
+        pushLog("「原始月亮」降下神示，血色圓光覆蓋半個天空！");
+      } else {
+        pushLog("一輪純白巨月一閃而現！");
+      }
+      evaluateFsm(Date.now());
+    }
+
+    function resolveOmen(choice) {
+      const o = state.omen;
+      if (!o || state.fsm === "FALLEN_HERITAGE") return;
+      const st = state.stats;
+      const add = (k, v) => { st[k] = clamp(st[k] + v, 0, 100); };
+      if (o.type === "white") {
+        if (choice === "gaze") {
+          add("sanity", 20); add("corruption", -30);
+          pushLog("你凝視純白巨月，心靈被洗滌：理智 +20、污染 -30。");
+        } else pushLog("純白巨月消失了，你沒能看清它。");
+      } else if (choice === "resist") {
+        if (st.sanity >= 60) {
+          add("digestion", 20); add("corruption", 5);
+          pushLog("你守住自我並解讀神示：消化 +20、污染 +5。");
+        } else {
+          add("sanity", -20); add("corruption", 15);
+          pushLog("理智不足，抵抗失敗：理智 -20、污染 +15。");
+        }
+      } else if (choice === "listen") {
+        add("digestion", 35); add("corruption", 25); add("sanity", -20);
+        pushLog("你聆聽神示：消化 +35、污染 +25、理智 -20。");
+      } else {
+        add("sanity", -10); add("corruption", 10);
+        pushLog("你在神示中恍神：理智 -10、污染 +10。");
+      }
+      state.omen = null;
+      state.lastOmenMs = Date.now();
+      evaluateFsm(Date.now());
+      save(); render();
+    }
+
+    function tickOmen(now, elapsedMs) {
+      if (state.omen) {
+        if (now >= state.omen.untilMs) resolveOmen("timeout");
+        return;
+      }
+      if (state.sequence > 2 || game.active || document.visibilityState === "hidden") return;
+      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return;
+      if (now - state.lastOmenMs < OMEN.gapMs) return;
+      const sec = elapsedMs / 1000;
+      for (const type of ["oracle", "white"]) {
+        if (Math.random() < OMEN[type].chancePerSec * sec) { startOmen(type); save(); return; }
+      }
+    }
+
+    function renderOmen() {
+      const box = document.getElementById("omenBox");
+      const o = state.omen;
+      box.style.display = o ? "block" : "none";
+      if (!o) return;
+      const left = Math.max(0, Math.ceil((o.untilMs - Date.now()) / 1000));
+      document.getElementById("omenText").textContent = o.type === "white"
+        ? `純白巨月！${left} 秒內把握機會。`
+        : `原始月亮神示（${left} 秒）：抵抗需理智 ≥ 60。`;
+      document.getElementById("omenGaze").style.display = o.type === "white" ? "" : "none";
+      document.getElementById("omenResist").style.display = o.type === "oracle" ? "" : "none";
+      document.getElementById("omenListen").style.display = o.type === "oracle" ? "" : "none";
+    }
+
+    function cooldownLeft(cmd) {
+      // 失控或時鐘鎖定時，冥想不受冷卻限制
+      if (cmd === "meditate" && (state.fsm === "MUTATING_OUT_OF_CONTROL" || state.clock.anomaly)) return 0;
+      return Math.max(0, Math.ceil(((state.cooldowns[cmd] || 0) - Date.now()) / 1000));
+    }
+
+    function renderCooldowns() {
+      for (const cmd of Object.keys(COOLDOWN_SEC)) {
+        const btn = document.querySelector(`button.act[data-cmd="${cmd}"]`);
+        const sub = btn.querySelector(".act-sub");
+        if (!sub.dataset.text) sub.dataset.text = sub.textContent;
+        const left = cooldownLeft(cmd);
+        btn.disabled = left > 0;
+        sub.textContent = left > 0 ? `冷卻中 ${left} 秒` : sub.dataset.text;
+      }
+    }
+
     // 紅月盈虧：依現實朔望週期（0 = 新月，0.5 = 滿月）
     function moonPhase(now = Date.now()) {
       const newMoon = Date.UTC(2000, 0, 6, 18, 14);
@@ -754,16 +884,21 @@
       const cx = 204, cy = 52;
       const blood = state.bloodMoon;
       const swell = blood ? clamp((Date.now() - state.bloodMoonStartMs) / BLOOD_MOON.swellMs, 0, 1) : 0;
-      const r = 14 + Math.round(10 * swell);
+      const white = state.omen?.type === "white";
+      const r = white ? 34 : 14 + Math.round(10 * swell);
       const p = moonPhase();
       // 血月：由當下月相在幾秒內膨脹為滿月
-      const lit = blood ? p + (0.5 - p) * swell : p;
+      const lit = white ? 0.5 : blood ? p + (0.5 - p) * swell : p;
       const k = Math.cos(2 * Math.PI * lit);
       ctx.save();
-      ctx.strokeStyle = blood ? "#ff6b6b" : "#8c3b3b";
+      if (state.omen?.type === "oracle") {
+        ctx.strokeStyle = "#ff3b4a"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(120, 0, 92, 0, Math.PI); ctx.stroke();
+      }
+      ctx.strokeStyle = white ? "#555555" : blood ? "#ff6b6b" : "#8c3b3b";
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke();
-      ctx.fillStyle = blood ? "#e0202f" : "#a3323a";
+      ctx.fillStyle = white ? "#ffffff" : blood ? "#e0202f" : "#a3323a";
       for (let dy = -r + 1; dy < r; dy++) {
         const w = Math.sqrt(r * r - dy * dy);
         const from = lit < 0.5 ? k * w : -w;
@@ -897,6 +1032,12 @@
           save(); render();
         }
         return;
+      }
+
+      if (cmd in COOLDOWN_SEC) {
+        const left = cooldownLeft(cmd);
+        if (left > 0) { pushLog(`還要等 ${left} 秒。`); render(); return; }
+        state.cooldowns[cmd] = Date.now() + COOLDOWN_SEC[cmd] * 1000;
       }
 
       if (cmd === "feed") {
@@ -1127,6 +1268,8 @@
       document.getElementById("rescueRow").style.display = state.fsm === "MUTATING_OUT_OF_CONTROL" ? "grid" : "none";
 
       updateGuide();
+      renderOmen();
+      renderCooldowns();
       renderLogs();
     }
 
@@ -1188,9 +1331,20 @@
       else { save(); }
     });
 
+    document.getElementById("omenGaze").onclick = () => resolveOmen("gaze");
+    document.getElementById("omenResist").onclick = () => resolveOmen("resist");
+    document.getElementById("omenListen").onclick = () => resolveOmen("listen");
+    document.getElementById("simOracle").onclick = () => { startOmen("oracle"); save(); render(); };
+    document.getElementById("simWhite").onclick = () => { startOmen("white"); save(); render(); };
+
+    window.addEventListener("pagehide", () => save());
+    setInterval(autosave, AUTOSAVE_MS);
+    navigator.storage?.persist?.().catch(() => {});
+
     setInterval(() => {
       const now = Date.now();
       if (tickBloodMoon(now, 180)) save();
+      tickOmen(now, 180);
       if (game.active) {
         if (game.mode === "KNIFE") {
           game.knifeY += 12;
