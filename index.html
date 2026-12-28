@@ -311,9 +311,9 @@
         <span class="seq-info" id="seqBadge">序列 9 · 占卜家</span>
       </div>
       <div class="header-right">
-        <span class="status-pill" id="fsmBadge">狀態正常</span>
-        <button class="icon-btn" id="btnGuide">指引</button>
-        <button class="icon-btn" id="btnTools">存檔/測試</button>
+        <span class="status-pill" id="fsmBadge">靈性穩定</span>
+        <button class="icon-btn" id="btnGuide">手記</button>
+        <button class="icon-btn" id="btnTools">存檔</button>
       </div>
     </div>
 
@@ -338,58 +338,58 @@
 
     <div class="stats">
       <div class="stat">
-        <div class="stat-label"><span>消化度（晉升進度）</span><span id="vD">0%</span></div>
+        <div class="stat-label"><span>魔藥消化</span><span id="vD">0%</span></div>
         <div class="bar"><i id="bD" style="width:0%"></i></div>
       </div>
       <div class="stat">
-        <div class="stat-label"><span>理智（防失控）</span><span id="vS">100%</span></div>
+        <div class="stat-label"><span>理智</span><span id="vS">100%</span></div>
         <div class="bar"><i id="bS" style="width:100%"></i></div>
       </div>
       <div class="stat">
-        <div class="stat-label"><span>污染（越低越安全）</span><span id="vC">0%</span></div>
+        <div class="stat-label"><span>污染</span><span id="vC">0%</span></div>
         <div class="bar"><i id="bC" style="width:0%"></i></div>
       </div>
       <div class="stat">
-        <div class="stat-label"><span>扮演度（儀式門檻）</span><span id="vP">0%</span></div>
+        <div class="stat-label"><span>扮演契合</span><span id="vP">0%</span></div>
         <div class="bar"><i id="bP" style="width:0%"></i></div>
       </div>
     </div>
 
     <div class="controls">
-      <button class="key" id="btnA">[A] 換牌/切位</button>
-      <button class="key" id="btnB">[B] 確認/出招</button>
-      <button class="key" id="btnC">[C] 靈視/退出</button>
+      <button class="key" id="btnA">[A] 切換</button>
+      <button class="key" id="btnB">[B] 確認</button>
+      <button class="key" id="btnC">[C] 靈視/中止</button>
     </div>
 
     <details id="actionBox" open>
-    <summary class="section-title">行動選單</summary>
+    <summary class="section-title">行動</summary>
     <div class="actions">
       <button class="act primary" data-cmd="minigame">
-        <span class="act-name">專屬扮演小遊戲</span>
-        <span class="act-sub" id="gameSub">主力提升消化與扮演</span>
+        <span class="act-name">踐行扮演法</span>
+        <span class="act-sub" id="gameSub">消化魔藥的主要途徑</span>
       </button>
       <button class="act" data-cmd="promote" id="btnPromote">
         <span class="act-name">晉升儀式</span>
-        <span class="act-sub" id="promoteSub">消化 100% 且達標可晉升</span>
+        <span class="act-sub" id="promoteSub">魔藥完全消化後晉升</span>
       </button>
       <button class="act" data-cmd="feed">
         <span class="act-name">吃黑麵包</span>
         <span class="act-sub">消化 +6、理智 +5、污染 +3</span>
       </button>
       <button class="act" data-cmd="clean">
-        <span class="act-name">靈性淨化</span>
+        <span class="act-name">淨化儀式</span>
         <span class="act-sub">降低污染 -22</span>
       </button>
       <button class="act" data-cmd="meditate">
-        <span class="act-name">冥想穩固</span>
-        <span class="act-sub">理智 +14、污染 -6、解鎖時鐘</span>
+        <span class="act-name">靜心冥想</span>
+        <span class="act-sub">理智 +14、污染 -6、修復時間異常</span>
       </button>
       <button class="act" data-cmd="act">
-        <span class="act-name">日常微調扮演</span>
+        <span class="act-name">日常扮演</span>
         <span class="act-sub">扮演 +6、消化 +4、污染 +4</span>
       </button>
       <button class="act" data-cmd="mask" id="btnMask">
-        <span class="act-name">扮演換臉</span>
+        <span class="act-name">無面演出</span>
         <span class="act-sub">序列 7 以上可用</span>
       </button>
       <button class="act" data-cmd="fool" id="btnFool">
@@ -400,8 +400,8 @@
 
     <div class="actions" id="rescueRow" style="display:none; grid-template-columns:1fr; margin-top:7px;">
       <button class="act danger" data-cmd="rescue">
-        <span class="act-name">鎮靜搶救（保命）</span>
-        <span class="act-sub">理智 +30、污染 -15，避免徹底失控</span>
+        <span class="act-name">服用鎮靜藥劑</span>
+        <span class="act-sub">理智 +30、污染 -15，壓下失控徵兆</span>
       </button>
     </div>
 
@@ -411,14 +411,14 @@
       <div class="drawer-tabs">
         <button class="active" id="tabGuide">晉升指引</button>
         <button id="tabSave">存檔備份</button>
-        <button id="tabSim">測試工具</button>
+        <button id="tabSim">除錯工具</button>
       </div>
 
       <div id="panelGuide">
         <div><strong>目前目標：</strong><span id="guideDetail"></span></div>
         <ul class="checklist" id="ritualList"></ul>
         <div style="margin-top:6px; color:var(--muted);">
-          提示：離線最多結算 12 小時；若切出太久或污染過高，回來記得先淨化或冥想。
+          提示：沉睡期間最多計算 12 小時；若切出太久或污染過高，回來記得先淨化或冥想。
         </div>
       </div>
 
@@ -434,7 +434,7 @@
       <div id="panelSim" style="display:none;">
         <div>指定途徑（除錯用）</div>
         <select id="pathSelect" aria-label="指定途徑"></select>
-        <div>僅供測試狀態機與離線結算，不影響正常遊玩。</div>
+        <div>僅供除錯，會直接改變目前的遊戲狀態。</div>
         <div class="tool-row">
           <button class="act" id="sim12h"><span class="act-name">+12h 離線</span></button>
           <button class="act" id="simBack"><span class="act-name">模擬調錶</span></button>
@@ -446,7 +446,7 @@
       </div>
     </div>
 
-    <details><summary class="section-title">日誌</summary><div class="log" id="log"></div></details>
+    <details><summary class="section-title">非凡日誌</summary><div class="log" id="log"></div></details>
   </div>
 
   <script>
@@ -460,7 +460,7 @@
       cooldownMs: 10 * 60_000,  // 兩次之間至少間隔
       chancePerSec: 1 / 900,    // 冷卻後每秒觸發機率
       swellMs: 3000,            // 膨脹動畫
-      gain: 1.25,               // 靈界增強：小遊戲收益
+      gain: 1.25,               // 靈界增強：扮演收益
       sanityHit: 6,
       corruptionHit: 5
     };
@@ -506,7 +506,7 @@
     ].map(r => r.split(","));
     const MAIN_PATHS = 22;
     const seqName = n => PATHS[state.path][9 - n] || "（未公開）";
-    const gameName = n => state.path === 0 ? SEQ_META[n].game : `${seqName(n)}扮演試煉`;
+    const gameName = n => state.path === 0 ? SEQ_META[n].game : `${seqName(n)}的扮演`;
     const emblemImages = {};
 
     // 序列 0 徽記：本遊戲原創幾何圖形；若有自備圖片 icons/編號.png 則優先使用
@@ -561,8 +561,8 @@
       ["原始飢餓", { dig: 0.4, san: -0.35 }]
     ];
     const PERK_TEXT = {
-      dig: ["小遊戲消化", "%"], act: ["小遊戲扮演", "%"], pol: ["污染抗性", "%"], san: ["失敗理智保護", "%"],
-      moonP: ["血月機率", "%"], moonG: ["血月收益", "%"], cd: ["冷卻縮短", "%"], off: ["離線消化", "%"],
+      dig: ["扮演消化", "%"], act: ["扮演扮演", "%"], pol: ["污染抗性", "%"], san: ["失敗理智保護", "%"],
+      moonP: ["血月機率", "%"], moonG: ["血月收益", "%"], cd: ["靈性恢復加速", "%"], off: ["離線消化", "%"],
       omen: ["異象機率", "%"], luck: ["失手補中機率", "%"], clean: ["淨化效果", ""], med: ["冥想理智", ""],
       time: ["反應時間（秒）", "s"], save: ["搶救時限（秒）", "s"]
     };
@@ -728,10 +728,10 @@
     };
 
     const FSM_LABELS = {
-      IDLE_ALIVE: "狀態正常",
-      WARN_CORRUPTION: "污染／理智警告",
-      MUTATING_OUT_OF_CONTROL: "失控搶救中",
-      FALLEN_HERITAGE: "已隕落可繼承"
+      IDLE_ALIVE: "靈性穩定",
+      WARN_CORRUPTION: "失控徵兆",
+      MUTATING_OUT_OF_CONTROL: "瀕臨失控",
+      FALLEN_HERITAGE: "特性已析出"
     };
 
     function clamp(v, lo, hi) {
@@ -784,7 +784,7 @@
         rescueDeadlineMs: 0,
         heritage: { characteristics: traits, residualPollution: residual },
         clock: { lastWallMs: now, anomaly: false, sawAnomalyLock: false },
-        logs: ["歡迎來到 Pathway to the God。先玩「專屬扮演小遊戲」累積消化與扮演度。"]
+        logs: ["歡迎來到 Pathway to the God。先玩「踐行扮演法」累積消化與扮演契合。"]
       };
     }
 
@@ -934,7 +934,7 @@
       if (nowWallMs < prevWall - 1000) {
         s.clock.anomaly = true;
         s.clock.sawAnomalyLock = true;
-        pushLog("偵測到時鐘倒退：離線結算已暫停，按「冥想穩固」可解除。");
+        pushLog("時間出現異常的倒流，沉睡變化已暫停；「靜心冥想」可解除。");
         return;
       }
       const rawMin = Math.max(0, (nowWallMs - prevWall) / 60000);
@@ -950,7 +950,7 @@
       const canDigest = st.sanity > 30 ? 1 : 0;
       st.digestion = clamp(st.digestion + PARAMS.rD * (0.5 + 0.5 * (st.acting / 100)) * (1 + perk("off", s)) * canDigest * (dt / 60), 0, 100);
       s.clock.lastWallMs = nowWallMs;
-      pushLog(`離線結算 ${dt.toFixed(0)} 分鐘（上限 12h）。`);
+      pushLog(`你沉睡了 ${dt.toFixed(0)} 分鐘（最多計 12 小時）。`);
       evaluateFsm(nowWallMs);
     }
 
@@ -963,7 +963,7 @@
       const trait = `SEQ${state.sequence}_${seqName(state.sequence)}特性`;
       state.heritage.characteristics.push(trait);
       state.heritage.residualPollution = clamp(state.stats.corruption * 0.6, 10, 50);
-      pushLog(`徹底失控，留下「${trait}」。按「晉升儀式」可繼承重開。`);
+      pushLog(`徹底失控，留下「${trait}」。按「踏入新輪迴」可繼承特性。`);
       save();
     }
 
@@ -979,7 +979,7 @@
           state.view = "VIEW_HOME";
           state.fsm = "MUTATING_OUT_OF_CONTROL";
           state.rescueDeadlineMs = nowMs + 120_000 + perk("save");
-          pushLog("理智歸零！請盡快按「鎮靜搶救」。");
+          pushLog("理智歸零！請盡快按「服用鎮靜藥劑」。");
           changed = true;
         } else if (nowMs >= state.rescueDeadlineMs) {
           triggerFallen();
@@ -992,7 +992,7 @@
         state.fsm = "IDLE_ALIVE";
         state.rescueDeadlineMs = 0;
         state.ritual.miracleSaves += 1;
-        pushLog("搶救成功，靈性已穩固。");
+        pushLog("你撐過了失控，靈性已穩固。");
         changed = true;
       }
 
@@ -1135,7 +1135,7 @@
         if (!sub.dataset.text) sub.dataset.text = sub.textContent;
         const left = cooldownLeft(cmd);
         btn.disabled = left > 0;
-        sub.textContent = left > 0 ? `冷卻中 ${left} 秒` : sub.dataset.text;
+        sub.textContent = left > 0 ? `靈性恢復中 ${left} 秒` : sub.dataset.text;
       }
     }
 
@@ -1175,7 +1175,7 @@
 
     function startMinigame() {
       if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") {
-        pushLog("目前狀態無法進行小遊戲。");
+        pushLog("靈性紊亂，現在無法扮演。");
         return;
       }
       const seq = state.sequence;
@@ -1263,23 +1263,23 @@
       const st = state.stats;
       const meta = SEQ_META[seq];
       const checks = [
-        { label: `消化度 100%（目前 ${st.digestion.toFixed(0)}%）`, ok: st.digestion >= 100 },
-        { label: `扮演度 ≥ ${meta.pReq}%（目前 ${st.acting.toFixed(0)}%）`, ok: st.acting >= meta.pReq }
+        { label: `魔藥完全消化（目前 ${st.digestion.toFixed(0)}%）`, ok: st.digestion >= 100 },
+        { label: `扮演契合 ≥ ${meta.pReq}%（目前 ${st.acting.toFixed(0)}%）`, ok: st.acting >= meta.pReq }
       ];
       if (seq === 7) {
-        checks.push({ label: `魔術師小遊戲 ${state.ritual.seq7GamesCompleted}/2`, ok: state.ritual.seq7GamesCompleted >= 2 });
-        checks.push({ label: "完成「扮演換臉」", ok: state.ritual.maskTrickDone });
+        checks.push({ label: `${gameName(7)}圓滿次數 ${state.ritual.seq7GamesCompleted}/2`, ok: state.ritual.seq7GamesCompleted >= 2 });
+        checks.push({ label: "完成序列 7 秘儀", ok: state.ritual.maskTrickDone });
       } else if (seq === 5) {
-        checks.push({ label: `靈體之線高分 ${state.ritual.puppetWins}/1`, ok: state.ritual.puppetWins >= 1 });
+        checks.push({ label: `${gameName(5)}高分 ${state.ritual.puppetWins}/1`, ok: state.ritual.puppetWins >= 1 });
       } else if (seq === 4) {
         checks.push({ label: `血月+靈視+演出 ${state.ritual.bloodMoonShow}/2`, ok: state.bloodMoon && state.visionActive && state.ritual.bloodMoonShow >= 2 });
       } else if (seq === 3) {
-        checks.push({ label: `12h 離線結算 ${state.ritual.offlineCycles12h}/1`, ok: state.ritual.offlineCycles12h >= 1 });
+        checks.push({ label: `沉睡滿 12 小時 ${state.ritual.offlineCycles12h}/1`, ok: state.ritual.offlineCycles12h >= 1 });
       } else if (seq === 2) {
         const ok = (state.heritage.characteristics.length + state.ritual.miracleSaves >= 1) || state.ritual.kingdomTrials >= 3;
-        checks.push({ label: `遺產/搶救或國度試煉 ${state.ritual.kingdomTrials}/3`, ok });
+        checks.push({ label: `非凡遺產、撐過失控或國度試煉 ${state.ritual.kingdomTrials}/3`, ok });
       } else if (seq === 1) {
-        checks.push({ label: "完成「愚弄時間」共鳴", ok: state.ritual.foolTimeRitual });
+        checks.push({ label: "完成終局儀式", ok: state.ritual.foolTimeRitual });
       }
       return checks;
     }
@@ -1294,7 +1294,7 @@
             characteristics: [...state.heritage.characteristics],
             residualPollution: state.heritage.residualPollution
           });
-          pushLog("已繼承非凡特性開啟新輪迴。");
+          pushLog("已繼承非凡特性踏入新的輪迴。");
           save(); render();
         }
         return;
@@ -1302,7 +1302,7 @@
 
       if (cmd in COOLDOWN_SEC) {
         const left = cooldownLeft(cmd);
-        if (left > 0) { pushLog(`還要等 ${left} 秒。`); render(); return; }
+        if (left > 0) { pushLog(`靈性尚未恢復，還需 ${left} 秒。`); render(); return; }
         state.cooldowns[cmd] = Date.now() + COOLDOWN_SEC[cmd] * 1000 * (1 - perk("cd"));
       }
 
@@ -1313,24 +1313,24 @@
         pushLog("吃了黑麵包，消化與理智微升。");
       } else if (cmd === "clean") {
         st.corruption = clamp(st.corruption - 22 - perk("clean"), 0, 100);
-        pushLog("完成靈性淨化，污染下降。");
+        pushLog("完成淨化儀式，污染下降。");
       } else if (cmd === "act") {
         st.acting = clamp(st.acting + 6, 0, 100);
         st.digestion = clamp(st.digestion + 4, 0, 100);
         st.corruption = clamp(st.corruption + 4, 0, 100);
-        pushLog("日常微調扮演完成。");
+        pushLog("日常扮演完成。");
       } else if (cmd === "mask") {
-        if (state.sequence > 7) { pushLog("序列 7（魔術師）以上才能扮演換臉。"); return; }
+        if (state.sequence > 7) { pushLog("序列 7 以上才能舉行此儀式。"); return; }
         state.ritual.maskTrickDone = true;
         st.acting = clamp(st.acting + 8, 0, 100);
         st.corruption = clamp(st.corruption + 9, 0, 100);
         st.sanity = clamp(st.sanity - 4, 0, 100);
-        pushLog("完成扮演換臉，序列 7 儀式條件已達成。");
+        pushLog("秘儀完成，序列 7 晉升條件已達成。");
       } else if (cmd === "fool") {
-        if (state.sequence > 1) { pushLog("需達序列 1 才能嘗試愚弄時間。"); return; }
+        if (state.sequence > 1) { pushLog("需達序列 1 才能舉行終局儀式。"); return; }
         if (state.bloodMoon && state.visionActive && st.sanity >= 90 && st.corruption <= 15) {
           state.ritual.foolTimeRitual = true;
-          pushLog("愚弄時間共鳴成功，可進行序列 0 晉升。");
+          pushLog("終局儀式成功，可進行序列 0 晉升。");
         } else {
           st.corruption = clamp(st.corruption + 8, 0, 100);
           pushLog("條件未齊：需等血月降臨並開啟靈視，且理智 ≥ 90、污染 ≤ 15。");
@@ -1339,12 +1339,12 @@
         st.sanity = clamp(st.sanity + 14 + perk("med"), 0, 100);
         st.corruption = clamp(st.corruption - 6, 0, 100);
         state.clock.anomaly = false;
-        pushLog("冥想穩固，理智回升並解除時鐘鎖定。");
+        pushLog("靜心冥想，理智回升，時間恢復正常。");
       } else if (cmd === "rescue") {
         st.sanity = clamp(st.sanity + 30, 0, 100);
         st.corruption = clamp(st.corruption - 15, 0, 100);
         state.ritual.rescueUsedInCycle = true;
-        pushLog("鎮靜搶救成功，理智回升。");
+        pushLog("鎮靜藥劑生效，理智回升。");
       } else if (cmd === "promote") {
         const seq = state.sequence;
         if (seq === 0) { pushLog(`已登臨序列 0・${seqName(0)}。`); return; }
@@ -1467,17 +1467,17 @@
       if (state.fsm === "MUTATING_OUT_OF_CONTROL") {
         const rem = Math.max(0, Math.ceil((state.rescueDeadlineMs - Date.now()) / 1000));
         banner.classList.add("alert");
-        text.textContent = `失控倒數 ${rem} 秒！立刻按「鎮靜搶救」保命。`;
+        text.textContent = `失控倒數 ${rem} 秒！立刻按「服用鎮靜藥劑」保命。`;
       } else if (state.fsm === "FALLEN_HERITAGE") {
         banner.classList.add("alert");
-        text.textContent = "已隕落並留下特性。按「晉升儀式」可繼承開局。";
+        text.textContent = "非凡特性已析出。按「踏入新輪迴」可繼承開局。";
       } else if (state.stats.corruption >= 70) {
         banner.classList.add("alert");
-        text.textContent = "污染偏高！建議先按「靈性淨化」再繼續養成。";
+        text.textContent = "污染偏高！建議先按「淨化儀式」再繼續修行。";
       } else if (seq === 0) {
         text.textContent = `已登臨序列 0・${seqName(0)}！`;
       } else if (state.stats.digestion < 100) {
-        text.textContent = `下一步：玩「${gameName(seq)}」把消化度推到 100%。`;
+        text.textContent = `下一步：透過「${gameName(seq)}」扮演，直到魔藥完全消化。`;
       } else {
         const checks = getRitualChecks(seq);
         const todo = checks.filter(c => !c.ok);
@@ -1494,11 +1494,19 @@
       list.replaceChildren(frag);
     }
 
+    function isUsable(cmd) {
+      if (state.fsm === "FALLEN_HERITAGE") return cmd === "promote";
+      if (cmd === "mask") return state.sequence <= 7 && !(state.sequence < 7 && state.ritual.maskTrickDone);
+      if (cmd === "fool") return state.sequence === 1 && !state.ritual.foolTimeRitual;
+      if (cmd === "promote") return state.sequence > 0;
+      return true;
+    }
+
     function render() {
       pathSelect.value = state.path;
       document.getElementById("perkText").textContent = perkSummary();
-      document.querySelector("#btnMask .act-name").textContent = state.path === 0 ? "扮演換臉" : "儀式準備";
-      document.querySelector("#btnFool .act-name").textContent = state.path === 0 ? "愚弄時間" : "終局共鳴";
+      document.querySelector("#btnMask .act-name").textContent = state.path === 0 ? "無面演出" : "秘儀籌備";
+      document.querySelector("#btnFool .act-name").textContent = state.path === 0 ? "愚弄時間" : "神性共鳴";
       const isCrimson = state.bloodMoon || state.fsm === "MUTATING_OUT_OF_CONTROL";
       const bg = state.sequence === 0 && !isCrimson ? "#1c2224" : (isCrimson ? "#2a0d12" : "#aeb8b0");
       const ink = state.sequence === 0 && !isCrimson ? "#e8d59a" : (isCrimson ? "#f0a5ad" : "#1a211d");
@@ -1516,7 +1524,7 @@
         renderMinigame(ink);
       } else {
         ctx.fillText(`序列 ${state.sequence} · ${seqName(state.sequence)}`, 10, 18);
-        if (state.clock.anomaly) ctx.fillText("時鐘已鎖定（冥想可解）", 104, 18);
+        if (state.clock.anomaly) ctx.fillText("時間異常（冥想可解）", 104, 18);
         drawMoon();
         ctx.fillStyle = ink; ctx.strokeStyle = ink;
         ctx.fillText(state.bloodMoon ? "血月降臨" : "紅月", state.bloodMoon ? 180 : 193, 92);
@@ -1546,10 +1554,12 @@
       fsmBadge.textContent = FSM_LABELS[state.fsm] || state.fsm;
       fsmBadge.classList.toggle("warn", state.fsm === "WARN_CORRUPTION" || state.fsm === "MUTATING_OUT_OF_CONTROL" || state.fsm === "FALLEN_HERITAGE");
 
-      document.getElementById("gameSub").textContent = `玩「${gameName(state.sequence)}」拿消化與扮演`;
+      document.getElementById("gameSub").textContent = `藉「${gameName(state.sequence)}」消化魔藥`;
       document.getElementById("promoteSub").textContent = state.sequence === 0 ? "已達最高序列" : `目標：序列 ${state.sequence - 1}・${seqName(state.sequence - 1)}`;
-      document.getElementById("btnMask").disabled = state.sequence > 7;
-      document.getElementById("btnFool").disabled = state.sequence > 1;
+      document.querySelector("#btnPromote .act-name").textContent = state.fsm === "FALLEN_HERITAGE" ? "踏入新輪迴" : "晉升儀式";
+      for (const cmd of MENU_CMDS) {
+        document.querySelector(`button.act[data-cmd="${cmd}"]`).style.display = isUsable(cmd) ? "" : "none";
+      }
       document.getElementById("rescueRow").style.display = state.fsm === "MUTATING_OUT_OF_CONTROL" ? "grid" : "none";
 
       updateGuide();
@@ -1582,17 +1592,18 @@
     const MENU_CMDS = ["minigame", "promote", "feed", "clean", "meditate", "act", "mask", "fool"];
     document.getElementById("btnA").onclick = () => {
       if (game.active) return handleGameA();
-      state.menuIdx = (state.menuIdx + 1) % MENU_CMDS.length;
-      pushLog(`已切至指令：${document.querySelector(`button.act[data-cmd="${MENU_CMDS[state.menuIdx]}"] .act-name`).textContent}`);
+      do { state.menuIdx = (state.menuIdx + 1) % MENU_CMDS.length; } while (!isUsable(MENU_CMDS[state.menuIdx]));
+      pushLog(`選定行動：${document.querySelector(`button.act[data-cmd="${MENU_CMDS[state.menuIdx]}"] .act-name`).textContent}`);
       render();
     };
     document.getElementById("btnB").onclick = () => {
       if (game.active) return handleGameB();
       if (state.fsm === "FALLEN_HERITAGE") return runCommand("promote");
+      if (!isUsable(MENU_CMDS[state.menuIdx])) state.menuIdx = 0;
       runCommand(MENU_CMDS[state.menuIdx]);
     };
     document.getElementById("btnC").onclick = () => {
-      if (game.active) { game.active = false; pushLog("已退出小遊戲。"); render(); return; }
+      if (game.active) { game.active = false; pushLog("你中止了扮演。"); render(); return; }
       state.visionActive = !state.visionActive;
       pushLog(state.visionActive ? "開啟靈視。" : "關閉靈視。");
       save(); render();
