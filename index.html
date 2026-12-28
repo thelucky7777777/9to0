@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pathway to the God</title>
   <style>
     :root {
@@ -284,6 +284,13 @@
     }
 
     .log > div { word-break: break-word; }
+    #pathSelect { width: 100%; margin-bottom: 8px; padding: 8px; font: inherit; font-size: 13px; background: #14181c; color: #f3e5c2; border: 1px solid var(--brass-dim); border-radius: 8px; }
+    summary.section-title { cursor: pointer; padding: 6px 0; }
+    body { display: block; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+    .device { margin: 0 auto; }
+    .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; background: #14181c; border-top: 1px solid var(--brass);
+      padding: 10px max(10px, calc((100% - 440px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)); }
+    button.key { min-height: 52px; }
   </style>
 </head>
 <body>
@@ -299,6 +306,8 @@
         <button class="icon-btn" id="btnTools">存檔/測試</button>
       </div>
     </div>
+
+    <select id="pathSelect" aria-label="選擇途徑"></select>
 
     <div class="screen-wrap">
       <canvas id="lcd" width="240" height="140"></canvas>
@@ -342,7 +351,8 @@
       <button class="key" id="btnC">[C] 靈視/退出</button>
     </div>
 
-    <div class="section-title">核心行動</div>
+    <details id="actionBox" open>
+    <summary class="section-title">行動選單</summary>
     <div class="actions">
       <button class="act primary" data-cmd="minigame">
         <span class="act-name">專屬扮演小遊戲</span>
@@ -370,7 +380,7 @@
       </button>
       <button class="act" data-cmd="mask" id="btnMask">
         <span class="act-name">扮演換臉</span>
-        <span class="act-sub">序列 7 以上可用（無面人儀式）</span>
+        <span class="act-sub">序列 7 以上可用</span>
       </button>
       <button class="act" data-cmd="fool" id="btnFool">
         <span class="act-name">愚弄時間</span>
@@ -384,6 +394,8 @@
         <span class="act-sub">理智 +30、污染 -15，避免徹底失控</span>
       </button>
     </div>
+
+    </details>
 
     <div class="drawer" id="drawer">
       <div class="drawer-tabs">
@@ -422,7 +434,7 @@
       </div>
     </div>
 
-    <div class="log" id="log"></div>
+    <details><summary class="section-title">日誌</summary><div class="log" id="log"></div></details>
   </div>
 
   <script>
@@ -449,6 +461,61 @@
       gapMs: 5 * 60_000
     };
     const AUTOSAVE_MS = 5000;
+    const PATHS = [
+      "占卜家,小丑,魔術師,無面人,秘偶大師,詭法師,古代學者,奇蹟師,詭秘侍者,愚者",
+      "學徒,戲法大師,占星人,記錄官,旅行家,秘法師,漫遊者,旅法師,星之匙,門",
+      "偷盜者,詐騙師,解密學者,盜火人,竊夢家,寄生者,欺瞞導師,命運木馬,時之蟲,錯誤",
+      "觀眾,讀心者,心理醫生,催眠師,夢境行者,操縱師,織夢人,洞察者,作家,空想家",
+      "歌頌者,祈光人,太陽神官,公證人,光之祭司,無暗者,正義導師,逐光者,純白天使,太陽",
+      "水手,暴怒之民,航海家,風眷者,海洋歌者,災難主祭,海王,天災,雷神,暴君",
+      "閱讀者,推理學員,守知者,博學者,秘術導師,預言家,洞悉者,智天使,全知之眼,白塔",
+      "秘祈人,傾聽者,隱修士,薔薇主教,牧羊人,黑騎士,三首聖堂,穢語長老,暗天使,倒吊人",
+      "不眠者,午夜詩人,夢魘,安魂師,靈巫,守夜人,恐懼主教,隱秘之僕,厄難騎士,黑暗",
+      "收屍人,掘墓人,通靈者,死靈導師,看門人,不死者,擺渡人,死亡執政官,蒼白皇帝,死神",
+      "戰士,格鬥家,武器大師,黎明騎士,守護者,獵魔者,銀騎士,榮耀者,神明之手,黃昏巨人",
+      "獵人,挑釁者,縱火家,陰謀家,收割者,鐵血騎士,戰爭主教,天氣術士,征服者,紅祭司",
+      "刺客,教唆者,女巫,歡愉魔女,痛苦魔女,絕望魔女,不老魔女,災難魔女,末日魔女,原初魔女",
+      "窺秘人,格鬥學者,巫師,卷軸教授,星象師,神秘學家,預言大師,賢者,知識皇帝,隱者",
+      "通識者,考古學家,鑒定師,機械專家,天文學家,煉金術士,奧秘學者,知識導師,啟蒙者,完美者",
+      "怪物,機器,幸運兒,災禍教士,贏家,厄運法師,混亂行者,先知,水銀之蛇,命運之輪",
+      "耕種者,醫師,豐收祭司,生物學家,德魯伊,古代煉金師,抬棺人,荒蕪主母,自然行者,母親",
+      "藥師,馴獸師,吸血鬼,魔藥教授,深紅學者,巫王,召喚大師,創生者,美神,月亮",
+      "罪犯,冷血者,連環殺手,惡魔,欲望使徒,魔鬼,囈語者,鮮血大公,污穢君王,深淵",
+      "囚犯,瘋子,狼人,活屍,怨魂,木偶,沉默門徒,古代邪物,神孽,被縛者",
+      "律師,野蠻人,賄賂者,腐化男爵,混亂導師,墮落伯爵,狂亂法師,熵之公爵,弒序親王,黑皇帝",
+      "仲裁人,治安官,審訊者,法官,懲戒騎士,律令法師,混亂獵手,平衡者,秩序之手,審判者",
+      "惡棍,園丁,邪術師,播種者,女妖,夫人,孕神者,至高者,樹神,混沌原胎",
+      "吝嗇鬼,性癮病人,演員,受勳者,墮落樹精",
+      "掮客,陰影商人,公訴人,野心家,暗箱,監督者",
+      "舞蹈家,托缽僧侶,受契之人,苦修士,獵命師,環中人,受難者,罪人",
+      "失夢人,樂師,窺命師,啞巴,逝者",
+      "天文愛好者,拜星人,祭星師,領航員,潮汐學者",
+      "流浪漢,貪吃者,美食家,廚師,剝奪者",
+    ].map(r => r.split(","));
+    const MAIN_PATHS = 22;
+    const seqName = n => PATHS[state.path][9 - n] || "（未公開）";
+    const gameName = n => state.path === 0 ? SEQ_META[n].game : `${seqName(n)}扮演試煉`;
+    const emblemImages = {};
+
+    // 序列 0 徽記：本遊戲原創幾何圖形；若有自備圖片 icons/編號.png 則優先使用
+    function drawEmblem(cx, cy, r, ink) {
+      const i = state.path;
+      let img = emblemImages[i];
+      if (!img && typeof Image !== "undefined") { img = emblemImages[i] = new Image(); img.src = `icons/${i + 1}.png`; }
+      if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2); return; }
+      const sides = 3 + (i % 6), rings = 1 + Math.floor(i / 6);
+      ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 1;
+      for (let k = 0; k < rings; k++) {
+        ctx.beginPath(); ctx.arc(cx, cy, r - k * 3, 0, 2 * Math.PI); ctx.stroke();
+      }
+      ctx.beginPath();
+      for (let k = 0; k <= sides; k++) {
+        const a = -Math.PI / 2 + k * 2 * Math.PI / sides;
+        ctx.lineTo(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
+      }
+      ctx.stroke(); ctx.restore();
+    }
+
     const VALID_FSM = new Set([
       "IDLE_ALIVE",
       "WARN_CORRUPTION",
@@ -504,6 +571,7 @@
         cooldowns: {},
         visionActive: false,
         sequence: 9,
+        path: 0,
         stats: {
           digestion: heritage ? 15 : 10,
           sanity: clamp(92 - residual, 20, 100),
@@ -563,6 +631,7 @@
           [k, clamp(safeNum(rawObj.cooldowns?.[k], 0), 0, now + sec * 1000)])),
         visionActive: Boolean(rawObj.visionActive),
         sequence: seq,
+        path: Number.isInteger(rawObj.path) && PATHS[rawObj.path] ? rawObj.path : 0,
         stats: {
           digestion: clamp(safeNum(rawStats.digestion, 10), 0, 100),
           sanity: clamp(safeNum(rawStats.sanity, 92), 0, 100),
@@ -658,7 +727,7 @@
         settleOffline(state, Date.now());
         evaluateFsm(Date.now());
         save();
-        pushLog(`已匯入存檔（序列 ${state.sequence}・${SEQ_META[state.sequence].name}）。`);
+        pushLog(`已匯入存檔（序列 ${state.sequence}・${seqName(state.sequence)}）。`);
         render();
       } catch {
         pushLog("匯入失敗：無法解析 JSON。");
@@ -697,7 +766,7 @@
       state.view = "VIEW_HOME";
       state.fsm = "FALLEN_HERITAGE";
       state.rescueDeadlineMs = 0;
-      const trait = `SEQ${state.sequence}_${SEQ_META[state.sequence].name}特性`;
+      const trait = `SEQ${state.sequence}_${seqName(state.sequence)}特性`;
       state.heritage.characteristics.push(trait);
       state.heritage.residualPollution = clamp(state.stats.corruption * 0.6, 10, 50);
       pushLog(`徹底失控，留下「${trait}」。按「晉升儀式」可繼承重開。`);
@@ -935,7 +1004,8 @@
         game.deadlineMs = Date.now() + 1800;
         game.hint = "按 [A] 對齊 ★，[B] 切牌";
       }
-      pushLog(`開始「${cfg.game}」。`);
+      document.querySelector(".screen-wrap").scrollIntoView?.({ block: "nearest" });
+      pushLog(`開始「${gameName(seq)}」。`);
       render();
     }
 
@@ -961,7 +1031,7 @@
       if (seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
       if (seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
 
-      pushLog(`${cfg.game}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain).toFixed(0)}、扮演 +${(pGain * moonGain).toFixed(0)}。`);
+      pushLog(`${gameName(seq)}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain).toFixed(0)}、扮演 +${(pGain * moonGain).toFixed(0)}。`);
       game.active = false;
       evaluateFsm(Date.now());
       save();
@@ -1024,10 +1094,12 @@
 
       if (state.fsm === "FALLEN_HERITAGE") {
         if (cmd === "promote" || cmd === "rescue") {
+          const keepPath = state.path;
           state = defaultState({
             characteristics: [...state.heritage.characteristics],
             residualPollution: state.heritage.residualPollution
           });
+          state.path = keepPath;
           pushLog("已繼承非凡特性開啟新輪迴。");
           save(); render();
         }
@@ -1059,7 +1131,7 @@
         st.acting = clamp(st.acting + 8, 0, 100);
         st.corruption = clamp(st.corruption + 9, 0, 100);
         st.sanity = clamp(st.sanity - 4, 0, 100);
-        pushLog("完成扮演換臉，無面人儀式條件已達成。");
+        pushLog("完成扮演換臉，序列 7 儀式條件已達成。");
       } else if (cmd === "fool") {
         if (state.sequence > 1) { pushLog("需達序列 1 才能嘗試愚弄時間。"); return; }
         if (state.bloodMoon && state.visionActive && st.sanity >= 90 && st.corruption <= 15) {
@@ -1081,7 +1153,7 @@
         pushLog("鎮靜搶救成功，理智回升。");
       } else if (cmd === "promote") {
         const seq = state.sequence;
-        if (seq === 0) { pushLog("已登臨序列 0・愚者。"); return; }
+        if (seq === 0) { pushLog(`已登臨序列 0・${seqName(0)}。`); return; }
         const checks = getRitualChecks(seq);
         const missing = checks.filter(c => !c.ok).map(c => c.label);
         if (missing.length) {
@@ -1093,7 +1165,7 @@
           state.ritual.rescueUsedInCycle = false;
           st.corruption = clamp(st.corruption + (nextSeq === 0 ? 10 : 18), 0, 100);
           st.sanity = clamp(st.sanity - (nextSeq === 0 ? 0 : 8), 0, 100);
-          pushLog(`晉升成功！成為序列 ${nextSeq}・${SEQ_META[nextSeq].name}。`);
+          pushLog(`晉升成功！成為序列 ${nextSeq}・${seqName(nextSeq)}。`);
         }
       }
 
@@ -1101,6 +1173,21 @@
       save();
       render();
     }
+
+    const pathSelect = document.getElementById("pathSelect");
+    PATHS.forEach((p, i) => {
+      const o = document.createElement("option");
+      o.value = i;
+      o.textContent = i < MAIN_PATHS ? `${p[0]}途徑（序列0：${p[9]}）` : `外神・${p[0]}途徑`;
+      pathSelect.appendChild(o);
+    });
+    pathSelect.onchange = () => {
+      if (state.sequence !== 9) return;
+      game.active = false;
+      state.path = Number(pathSelect.value);
+      pushLog(`已選擇${seqName(9)}途徑。`);
+      save(); render();
+    };
 
     const canvas = document.getElementById("lcd");
     const ctx = canvas.getContext("2d");
@@ -1138,7 +1225,7 @@
 
     function renderMinigame(ink) {
       const cfg = SEQ_META[state.sequence];
-      ctx.fillText(`${cfg.game} · 第 ${game.round}/${game.maxRounds} 回合（得分 ${game.score}）`, 10, 18);
+      ctx.fillText(`${gameName(state.sequence)} · 第 ${game.round}/${game.maxRounds} 回合（得分 ${game.score}）`, 10, 18);
       ctx.fillText(game.hint, 10, 130);
       if (game.mode === "TAROT") {
         for (let i = 0; i < 3; i++) {
@@ -1195,16 +1282,16 @@
         banner.classList.add("alert");
         text.textContent = "污染偏高！建議先按「靈性淨化」再繼續養成。";
       } else if (seq === 0) {
-        text.textContent = "已登臨序列 0・愚者！可繼續養成或開啟「指引」查看紀錄。";
+        text.textContent = `已登臨序列 0・${seqName(0)}！`;
       } else if (state.stats.digestion < 100) {
-        text.textContent = `下一步：玩「${meta.game}」把消化度推到 100%。`;
+        text.textContent = `下一步：玩「${gameName(seq)}」把消化度推到 100%。`;
       } else {
         const checks = getRitualChecks(seq);
         const todo = checks.filter(c => !c.ok);
         text.textContent = todo.length ? `消化已滿，還差：${todo[0].label}` : `條件已齊！按「晉升儀式」成為序列 ${seq - 1}。`;
       }
 
-      detail.textContent = seq === 0 ? "已達最高序列" : `晉升至序列 ${seq - 1}・${SEQ_META[seq - 1].name}`;
+      detail.textContent = seq === 0 ? "已達最高序列" : `晉升至序列 ${seq - 1}・${seqName(seq - 1)}`;
       const frag = document.createDocumentFragment();
       for (const c of (seq === 0 ? [{ label: "已達成終局", ok: true }] : getRitualChecks(seq))) {
         const li = document.createElement("li");
@@ -1215,6 +1302,10 @@
     }
 
     function render() {
+      pathSelect.value = state.path;
+      pathSelect.disabled = state.sequence !== 9;
+      document.querySelector("#btnMask .act-name").textContent = state.path === 0 ? "扮演換臉" : "儀式準備";
+      document.querySelector("#btnFool .act-name").textContent = state.path === 0 ? "愚弄時間" : "終局共鳴";
       const isCrimson = state.bloodMoon || state.fsm === "MUTATING_OUT_OF_CONTROL";
       const bg = state.sequence === 0 && !isCrimson ? "#1c2224" : (isCrimson ? "#2a0d12" : "#aeb8b0");
       const ink = state.sequence === 0 && !isCrimson ? "#e8d59a" : (isCrimson ? "#f0a5ad" : "#1a211d");
@@ -1231,12 +1322,13 @@
       if (game.active) {
         renderMinigame(ink);
       } else {
-        ctx.fillText(`序列 ${state.sequence} · ${meta.name}`, 10, 18);
+        ctx.fillText(`序列 ${state.sequence} · ${seqName(state.sequence)}`, 10, 18);
         if (state.clock.anomaly) ctx.fillText("時鐘已鎖定（冥想可解）", 104, 18);
         drawMoon();
         ctx.fillStyle = ink; ctx.strokeStyle = ink;
         ctx.fillText(state.bloodMoon ? "血月降臨" : "紅月", state.bloodMoon ? 180 : 193, 92);
-        drawSprite(108, 44, ink, state.fsm);
+        if (state.sequence === 0) drawEmblem(120, 66, 34, ink);
+        else { drawSprite(108, 44, ink, state.fsm); drawEmblem(30, 50, 16, ink); }
         if (state.visionActive) {
           ctx.fillText(`靈視：遺產 ${state.heritage.characteristics.length} 項 · 污染倍率 ${meta.kSeq.toFixed(2)}x`, 10, 126);
         }
@@ -1256,13 +1348,13 @@
       document.getElementById("bC").style.width = `${C}%`;
       document.getElementById("bP").style.width = `${P}%`;
 
-      document.getElementById("seqBadge").textContent = `序列 ${state.sequence} · ${meta.name}`;
+      document.getElementById("seqBadge").textContent = `序列 ${state.sequence} · ${seqName(state.sequence)}`;
       const fsmBadge = document.getElementById("fsmBadge");
       fsmBadge.textContent = FSM_LABELS[state.fsm] || state.fsm;
       fsmBadge.classList.toggle("warn", state.fsm === "WARN_CORRUPTION" || state.fsm === "MUTATING_OUT_OF_CONTROL" || state.fsm === "FALLEN_HERITAGE");
 
-      document.getElementById("gameSub").textContent = `玩「${meta.game}」拿消化與扮演`;
-      document.getElementById("promoteSub").textContent = state.sequence === 0 ? "已達最高序列" : `目標：序列 ${state.sequence - 1}・${SEQ_META[state.sequence - 1].name}`;
+      document.getElementById("gameSub").textContent = `玩「${gameName(state.sequence)}」拿消化與扮演`;
+      document.getElementById("promoteSub").textContent = state.sequence === 0 ? "已達最高序列" : `目標：序列 ${state.sequence - 1}・${seqName(state.sequence - 1)}`;
       document.getElementById("btnMask").disabled = state.sequence > 7;
       document.getElementById("btnFool").disabled = state.sequence > 1;
       document.getElementById("rescueRow").style.display = state.fsm === "MUTATING_OUT_OF_CONTROL" ? "grid" : "none";
