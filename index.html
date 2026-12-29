@@ -284,7 +284,7 @@
     }
 
     .log > div { word-break: break-word; }
-    #prologueOptions button.act { min-height: 52px; font-size: 14px; justify-content: center; }
+    #prologueOptions button.act, #sceneOptions button.act { min-height: 52px; font-size: 14px; justify-content: center; }
     #pathSelect { width: 100%; margin-bottom: 8px; padding: 8px; font: inherit; font-size: 13px; background: #14181c; color: #f3e5c2; border: 1px solid var(--brass-dim); border-radius: 8px; }
     summary.section-title { cursor: pointer; padding: 6px 0; }
     body { display: block; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
@@ -292,6 +292,12 @@
     .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; background: #14181c; border-top: 1px solid var(--brass);
       padding: 10px max(10px, calc((100% - 440px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)); }
     button.key { min-height: 52px; }
+    .controls { display: none !important; }
+    body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    #btnSight, #btnHunt { width: 100%; min-height: 48px; margin-bottom: 8px; justify-content: center; }
+    #fightOptions button.act { min-height: 56px; font-size: 15px; justify-content: center; }
+    progress { width: 100%; height: 14px; }
+    canvas#lcd { touch-action: manipulation; }
   </style>
 </head>
 <body>
@@ -301,6 +307,27 @@
       <div id="prologueText" style="font-size:16px;"></div>
       <div id="prologueOptions" style="display:grid; gap:10px;"></div>
       <button class="icon-btn" id="prologueImport" style="margin-top:24px; justify-self:center;">匯入舊存檔</button>
+    </div>
+  </div>
+
+  <div id="scene" style="display:none; position:fixed; inset:0; z-index:19; overflow-y:auto; background:#101417; padding:calc(28px + env(safe-area-inset-top, 0px)) 18px 28px;">
+    <div style="max-width:440px; margin:0 auto; display:grid; gap:14px; line-height:1.7;">
+      <strong id="sceneTitle" style="color:var(--brass);"></strong>
+      <div id="sceneRule" style="font-size:12px; color:var(--muted);"></div>
+      <div id="sceneText" style="font-size:16px;"></div>
+      <div id="sceneOptions" style="display:grid; gap:10px;"></div>
+    </div>
+  </div>
+
+  <div id="fight" style="display:none; position:fixed; inset:0; z-index:18; overflow-y:auto; background:#101417; padding:calc(28px + env(safe-area-inset-top, 0px)) 18px 28px;">
+    <div style="max-width:440px; margin:0 auto; display:grid; gap:12px; line-height:1.6;">
+      <strong id="fightTitle" style="color:var(--brass);"></strong>
+      <progress id="foeBar" max="1"></progress>
+      <div id="fightIntent" style="font-size:16px;"></div>
+      <div id="fightMsg" style="min-height:3.2em;"></div>
+      <div id="meText"></div>
+      <progress id="meBar" max="1"></progress>
+      <div id="fightOptions" style="display:grid; gap:10px;"></div>
     </div>
   </div>
 
@@ -361,6 +388,9 @@
       <button class="key" id="btnC">[C] 靈視/中止</button>
     </div>
 
+    <button class="act" id="btnSight">開啟靈視</button>
+    <button class="act" id="btnHunt">⚔️ 夜間巡行</button>
+
     <details id="actionBox" open>
     <summary class="section-title">行動</summary>
     <div class="actions">
@@ -388,6 +418,7 @@
         <span class="act-name">日常扮演</span>
         <span class="act-sub">扮演 +6、消化 +4、污染 +4</span>
       </button>
+      <button class="act" id="btnJump" style="display:none;"><span class="act-name">跳轉晉升</span><span class="act-sub">達成晉升條件後，改走相鄰途徑</span></button>
       <button class="act" data-cmd="mask" id="btnMask">
         <span class="act-name">無面演出</span>
         <span class="act-sub">序列 7 以上可用</span>
@@ -506,7 +537,7 @@
     ].map(r => r.split(","));
     const MAIN_PATHS = 22;
     const seqName = n => PATHS[state.path][9 - n] || "（未公開）";
-    const gameName = n => state.path === 0 ? SEQ_META[n].game : `${seqName(n)}的扮演`;
+    const gameName = n => `${seqName(n)}的扮演`;
     const emblemImages = {};
 
     // 序列 0 徽記：本遊戲原創幾何圖形；若有自備圖片 icons/編號.png 則優先使用
@@ -567,7 +598,7 @@
       time: ["反應時間（秒）", "s"], save: ["搶救時限（秒）", "s"]
     };
     function perk(key, s = state) {
-      return (PERKS[s.path][1][key] || 0) * (0.5 + (9 - s.sequence) / 18);
+      return (PERKS[s.path][1][key] || 0) * (0.5 + (9 - s.sequence) / 18) * (s.jumped ? 1.3 : 1);
     }
     function perkSummary() {
       const [name, mods] = PERKS[state.path];
@@ -580,23 +611,23 @@
     }
 
     const EVENTS = `半夜，隔壁傳來低語|貼牆偷聽 13 7|提燈敲門 8 21|蒙頭繼續睡 15 3
-路邊撿到一個錢包|原封交給巡警 21 4|抽走幾張鈔票 2 18|翻看裡面的信推敲主人 6 3
+煤氣路燈下撿到一個錢包|原封交給巡警 21 4|抽走幾張鈔票 2 18|翻看裡面的信推敲主人 6 3
 舊書攤上只買得起一本|《星象入門》 0 27|《蒸汽機圖解》 14 1|《王國法典》 20 21
 酒館裡有人鬧事|上前拉開 10 5|煽風點火看好戲 11 12|觀察誰先動手 3 6
-房東催繳房租|據理力爭 20 7|熬夜兼差 10 8|開口借錢周轉 24 23
+房東催繳房租|據理力爭 20 7|去碼頭打零工 10 8|開口借錢周轉 24 23
 夢見一扇沒見過的門|推開它 1 13|在門前占一卦 0 15|跪下祈禱 7 4
 碼頭起了暴風雨|幫忙拉纜繩 5 10|躲進倉庫清點貨物 14 2|站在雨中大喊 5 11
 公園裡有隻受傷的鴿子|替牠包紮 17 16|靜靜陪牠到最後 9 8|研究牠的骨骼 14 17
-馬戲團招臨時工|扮小丑 0 3|練飛刀 12 11|當魔術師助手 2 1
+巡迴馬戲團招臨時工|扮小丑 0 3|練飛刀 12 11|當魔術師助手 2 1
 鄰居的葬禮|幫忙守靈 9 8|安慰家屬 3 4|留意遺產分配 20 24
 一位陌生人請你帶路|抄近路帶他去 1 5|先套出他的來歷 3 12|收費帶路 24 2
 窗台的盆栽枯了|換土重新栽種 16 4|餵它自己調的藥水 17 13|把枯葉夾進筆記 6 9
-工廠機器突然停擺|拆開檢修 14 6|敲兩下碰運氣 15 1|號召工友討公道 21 11
+紡織廠的蒸汽機突然停擺|拆開檢修 14 6|敲兩下碰運氣 15 1|號召工友討公道 21 11
 下雨天遇到乞丐|分他半塊麵包 4 16|聽他講瘋話 19 26|快步走開 18 12
 被人誣陷偷竊|當場找出破綻 6 21|逃得遠遠的 1 2|默默記下對方的臉 12 18
-滿月之夜睡不著|出門散步 8 25|對月發呆 17 19|寫日記 6 26
-抽獎箱只剩三張籤|抽最皺的那張 15 0|讓別人先抽 3 16|偷看一眼再抽 2 13
-遠處教堂鐘聲響起|進去唱詩 4 7|在門口等人散場 8 9|爬上鐘樓 10 27
+緋紅滿月之夜睡不著|出門散步 8 25|對月發呆 17 19|寫日記 6 26
+慈善舞會的抽籤盒只剩三張|抽最皺的那張 15 0|讓別人先抽 3 16|偷看一眼再抽 2 13
+黑夜女神教堂的鐘聲響起|進去唱詩 4 7|在門口等人散場 8 9|爬上鐘樓 10 27
 朋友欠錢不還|上門理論 11 10|立下字據 20 21|設個局讓他吐出來 12 24
 地下室傳出抓撓聲|拿起火鉗下去 10 19|用板子封死 19 9|放點食物引牠出來 16 18
 撿到一張塔羅牌|收進口袋 0 2|拿去問占卜師 13 15|丟進火爐 11 4
@@ -609,11 +640,11 @@
 工作時目睹上司舞弊|收集證據 6 21|藉此要好處 20 2|裝作不知道 3 19
 鏡子裡的你笑了一下|回它一個笑 25 0|打碎鏡子 11 19|記錄發生時間 6 14
 河邊漂來一只木箱|撈起來打開 15 2|叫水手幫忙 5 10|任它漂走祝它平安 4 16
-夜市的舞者邀你共舞|跟上節奏 25 12|婉拒後在旁打拍子 3 5|問她舞步的由來 7 26
+集市上的舞者邀你共舞|跟上節奏 25 12|婉拒後在旁打拍子 3 5|問她舞步的由來 7 26
 有人低聲許諾讓你心想事成|問清代價 20 13|伸手答應 23 22|轉身離開 4 8
 肚子餓得發慌|忍到發薪日 19 10|什麼都吞得下去 28 18|自己摘野菜 16 17
 昨晚的夢怎麼也想不起來|畫下殘留的畫面 26 3|去找催眠師 3 13|喝杯咖啡忘了它 5 14
-流星劃過夜空|許願 15 0|追蹤墜落地點 27 1|祈求別砸到人 4 7
+一顆紅色流星劃過紅月|許願 15 0|追蹤墜落地點 27 1|祈求別砸到人 4 7
 菜園裡長出人形的根莖|細心照料 22 16|挖出來入藥 17 9|一把火燒掉 11 4
 債主僱人堵你|正面迎擊 10 11|翻牆脫身 1 12|談一筆交易 24 7
 圖書館閉館時你被鎖在裡面|通宵讀書 6 26|撬鎖出去 2 1|聽書架間的動靜 13 9
@@ -623,24 +654,26 @@
 賭場的朋友要你助陣|看穿莊家手法 2 6|全押直覺 15 18|扮成富商虛張聲勢 0 24
 失蹤者的告示貼滿街頭|循線追查 6 11|舉行招魂儀式 9 7|夜裡巡邏 8 21
 一封沒有署名的邀請函|盛裝赴約 0 12|先調查寄件人 13 3|回信索取訂金 24 23
-天空掛著兩個月亮的幻象|向它伸出手 27 22|低頭默念真名 7 17|立刻回家鎖門 8 19
+紅月彷彿在注視你|向它伸出手 27 22|低頭默念真名 7 17|立刻回家鎖門 8 19
 母親的舊種子袋|種下它們 16 22|分送鄰居 4 16|高價賣掉 24 2
 劇院缺一名臨演|演得入戲忘我 0 25|躲在後台看眾生相 3 26|幫忙做機關道具 14 1
 老兵向你傳授一招|苦練到天亮 10 5|改成偷襲招式 12 18|問他戰場的死者 9 11
 停電的夜裡只剩一根火柴|點燃它照路 4 11|留著以防萬一 19 14|摸黑前進 8 1
-甜點店的香氣讓你停下腳步|吃到盡興 28 23|只看不買 19 8|偷學配方 2 17`.split("\n").map(row => {
+麵包坊的香氣讓你停下腳步|吃到盡興 28 23|只看不買 19 8|偷學配方 2 17`.split("\n").map(row => {
       const [q, ...opts] = row.split("|");
       return { q, opts: opts.map(o => { const p = o.split(" "); return { text: p[0], paths: p.slice(1).map(Number) }; }) };
     });
     const OMENS = "灰霧中的高背椅;一把沒有鎖孔的鑰匙;指尖多出的一枚硬幣;觀眾席上唯一的空位;掌心久久不散的暖光;耳裡不退的潮聲;自行翻頁的白紙;陰影裡的呼喚;數不完的清醒長夜;腳邊安靜的黑羽;黃昏中的巨大背影;燒紅的鐵矛;紅裙掠過巷口;一隻盯著你的獨眼;齒輪咬合的聲音;自己轉動的骰子;破土而出的嫩芽;銀盆裡的緋紅倒影;掌紋間的焦痕;夢中的鎖鏈;一紙寫滿漏洞的契約;一座從不傾斜的天平;搖籃裡傳出的花香;枝頭誘人的果實;陌生人遞來的名片;停不下來的腳步;聽不見歌詞的搖籃曲;一顆向你眨眼的星;永遠填不滿的空碗".split(";");
-    const PROLOGUE_STEPS = 8;
+    const PROLOGUE_STEPS = 5;
 
     function shuffle(a) {
       for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
       return a;
     }
-    function newPrologue() {
-      return { ids: shuffle([...EVENTS.keys()]).slice(0, PROLOGUE_STEPS), picks: [], omens: null, mortal: false };
+    function newPrologue(seen = []) {
+      let pool = [...EVENTS.keys()].filter(i => !seen.includes(i));
+      if (pool.length < PROLOGUE_STEPS) pool = [...EVENTS.keys()];
+      return { ids: shuffle(pool).slice(0, PROLOGUE_STEPS), picks: [], omens: null, mortal: false };
     }
     function sanitizePrologue(p) {
       if (!p || !Array.isArray(p.ids) || p.ids.length !== PROLOGUE_STEPS || !p.ids.every(i => EVENTS[i])) return null;
@@ -658,7 +691,7 @@
         const i = PATHS.findIndex(path => path.includes(t.replace(/^SEQ\d_|特性$/g, "")));
         if (score[i]) score[i] += 0.5;
       });
-      return shuffle(Object.keys(score).map(Number).filter(i => i < 22 || outer >= 4))
+      return shuffle(Object.keys(score).map(Number).filter(i => i < 22 || outer >= 3))
         .sort((a, b) => score[b] - score[a]).slice(0, 3);
     }
 
@@ -676,13 +709,14 @@
       if (p.mortal) {
         title = "結局・平凡人";
         text = "你把魔藥倒進水溝。往後的日子沒有囈語，也沒有紅月下的戰鬥。";
-        options = [["重新開始人生", () => { state.prologue = newPrologue(); }]];
+        options = [["重新開始人生", () => { state.prologue = newPrologue(state.seen); }]];
       } else if (step < PROLOGUE_STEPS) {
         const ev = EVENTS[p.ids[step]];
         title = `平凡人的日子 ${step + 1}/${PROLOGUE_STEPS}`;
         text = ev.q;
         options = ev.opts.map((o, c) => [o.text, () => {
           p.picks.push(c);
+          state.seen.push(p.ids[step]);
           if (p.picks.length === PROLOGUE_STEPS) p.omens = rankPaths(p, state.heritage.characteristics);
         }]);
       } else {
@@ -703,6 +737,366 @@
         b.className = "act";
         b.textContent = label;
         b.onclick = () => { pick(); save(); render(); };
+        return b;
+      }));
+    }
+
+    // 占卜家途徑的扮演情境
+    const SCENES = {
+      9: { rule: "占卜可以指引方向，但結果不能盡信，也不替人決定命運。", list: `婦人求問失蹤的丈夫在哪裡|占出方位，提醒她結果僅供參考|s:說些寬心的話送她離開|x:斬釘截鐵宣告他已死亡
+商人要你替他決定是否押上全部家產|攤開牌義與風險，讓他自己抉擇|r:開啟靈視窺探這筆生意背後|x:拍胸脯保證穩賺不賠
+你自己的占卜顯示今晚有血光|記下啟示，換別的方法交叉驗證|s:整晚鎖門不出|r:循著啟示親自去查看`.split("\n") },
+      8: { rule: "小丑以笑容示人，越是失控的場面越要掌握節奏。", list: `表演途中你失手摔落，全場哄笑|順勢誇張爬起，把失誤演成橋段|s:鞠躬道歉後繼續|x:惱怒地瞪向觀眾
+追兵堵住巷口|笑著拋出紙牌，趁對方分神脫身|r:正面迎上去玩一場飛刀|x:跪地求饒
+剛收到故友的死訊，卻輪到你上場|帶著笑演完，下台後再面對悲傷|s:請同伴代班|x:在台上失聲痛哭`.split("\n") },
+      7: { rule: "魔術要事先佈置，讓人看你想讓他看的地方。", list: `你要潛入一場戒備森嚴的宴會|先佈置好退路與道具，再登場|r:憑臨場手法硬闖|x:大搖大擺報上真名
+對手逼你當眾亮出底牌|亮一張早已備好的假底牌|s:推說今天沒帶牌|x:老實攤開所有手段
+孩子求你變個戲法|精心準備一場讓他驚喜的小魔術|s:隨手變枚硬幣|x:當場拆穿戲法原理`.split("\n") },
+      6: { rule: "無面人可以扮成任何人，但必須記得自己是誰。", list: `你需要頂替一名稅務官三天|先觀察他的習慣，並每晚默念自己的名字|r:直接換臉上工，邊做邊學|x:沉浸其中，認定自己就是他
+被你扮演之人的家人哭著抱住你|溫和抽身，不佔有不屬於你的情感|s:藉口公務匆匆離開|x:留下來當他們的親人
+照鏡子時想不起原本的長相|翻出舊照片與筆記，重建自我|s:暫停一切偽裝|r:再換幾張臉碰碰運氣`.split("\n") },
+      5: { rule: "秘偶師在幕後操線，絕不讓絲線纏住自己。", list: `敵人據點裡有多名守衛|遠遠牽引一具秘偶探路，本體不現身|r:同時操控全部守衛|x:親自衝進去交手
+秘偶生前的熟人認出了它|讓秘偶自然應對，悄悄引開話題|s:收回秘偶撤退|x:出面坦承一切
+你發覺自己開始模仿秘偶的僵硬動作|切斷絲線，靜坐分辨彼此|s:換一具秘偶|r:加深連結徹底掌握它`.split("\n") },
+      4: { rule: "詭法師的每一手都出乎意料，戰鬥是一場演出。", list: `血月下，怨靈包圍了劇院|以舞台為陷阱，讓牠們互相撞進火焰|r:在舞台中央召喚歷史的影像|x:原地硬拼到底
+強敵已摸清你的慣用招式|故意重演舊招，再於最後一刻翻轉|s:傳送撤離|x:照舊招式再打一次
+觀眾席坐著一位身分不明的貴客|即興改戲，引他自己露出破綻|s:草草收場|r:邀他上台對戲`.split("\n") },
+      3: { rule: "古代學者向歷史借力，卻不活在過去。", list: `你能從歷史中召來逝去摯友的投影|請他協助一事，然後好好道別|r:召來更古老的強者|x:天天召他作伴
+遺跡石碑記載著被抹去的紀元|考據多方史料後才下結論|s:拓印帶走暫不解讀|r:直接誦讀碑文
+有人出高價請你改寫一段史實|拒絕，並記下他為何想改|s:避而不見|x:收錢照辦`.split("\n") },
+      2: { rule: "奇蹟師實現願望，也看清願望的代價。", list: `瀕死的母親許願想再見兒子一面|實現這個心願，不添加她沒求的事|r:連她的病一併抹去|x:用幻影敷衍她
+貪婪的領主許願坐擁無盡黃金|照字面實現，讓他自嘗後果|s:裝作沒聽見|x:無條件滿足他
+全城向你祈求停止降雨|先查明雨的來由，再施以奇蹟|s:只護住低窪人家|r:一舉撥開整片天空`.split("\n") },
+      1: { rule: "詭秘侍者守護隱秘，讓歷史在幕後安靜流轉。", list: `信徒想公開你的存在|抹去流言，只留下含蓄的指引|s:斷絕與他聯繫|x:降下神蹟昭告天下
+時間的縫隙裡傳來古老呼喚|先穩固錨點，再謹慎傾聽|s:封住縫隙|r:直接踏入其中
+灰霧之上，你感到人性正在流失|回憶平凡日子裡的一餐一飯|s:陷入長眠|x:捨棄多餘的情感`.split("\n") }
+    };
+    // 其他途徑：守則;低序列;中序列;高序列
+    const PATH_SCENES = `門後永遠另有一條路;朋友被反鎖在起火的閣樓|找出另一個出口帶他走|留在原地喊人|死撞那扇門;遺跡出現一扇不在圖上的門|記下座標再試探|立刻踏進去|封死並銷毀紀錄;星界中有人向你呼救|先定好歸途再援手|只回傳方位|不留錨點直奔而去
+可以偷走機會，別讓自己被偷走;扒手盯上了你|反手摸走他的工具|護住口袋快走|扭住他痛打;敵人正要施展殺招|竊走他的念頭|硬搶他的一切|老實正面對決;命運露出一道縫隙|只竊取必要的片刻|袖手旁觀|替自己偷個圓滿結局
+做觀眾，不輕易上台;宴會上兩人暗中較勁|靜靜觀察微表情|藉故離席|跳出來評理;病人拒絕開口|引導他自己說出來|直接潛入他的心海|斥責他不配合;一座城陷入集體恐慌|暗中梳理眾人情緒|閉門自保|改寫全城人的心智
+讚美光明，言行一致;鄰里受怨靈驚擾|高聲頌唱淨化|分發聖徽了事|裝神弄鬼斂財;同伴隱瞞了一樁罪行|要求他坦白並見證|當場用烈焰審判|替他圓謊;黑夜長得反常|點亮信眾心中的光|守住教堂|以身化日照徹四方
+聽從本心的風浪，但掌得住舵;水手向你挑釁|一拳回敬後請他喝酒|忍氣走開|懷恨下毒;暴風逼近商船|迎風指揮全船|召雷劈開烏雲|棄船先逃;海王之名引來朝拜|以威勢立下海上規矩|避居深海|掀起巨浪懲戒全港
+知識要經過理解與驗證;案發現場有一枚怪腳印|比對證據再推論|交給警察|憑直覺指控;禁書在你手中低語|抄錄目錄後封存|通讀全書|撕下幾頁變賣;學院要你給出預言|說明推論的前提與極限|婉拒|窺探全知之景
+傾聽可以，不可盲信;耳邊傳來誘人的低語|記錄下來並遠離|摀住耳朵|照著去做;迷途者請你放牧他的靈魂|先得到他本人同意|強行收納|騙他簽下誓言;主的神諭要你獻祭|辨明神諭的來源|沉默祈禱|立即遵行
+在黑夜中守護安眠;孩子夜夜被惡夢纏身|入夢陪他走出去|給他一碗熱湯|嚇唬他別哭;墓園出現夢魘|輕聲安撫使其消散|潛入最深的夢|放任牠遊蕩;秘密即將危害無辜|將它隱藏於黑暗|增派守夜人|抹去全城的記憶
+死亡是歸宿，不是玩物;無名屍無人認領|整理遺容好好安葬|報官了事|搜刮隨葬品;亡魂不肯離去|傾聽遺願後引渡|強行奴役牠|打散牠;瘟疫奪走無數生命|為亡者開啟安息之路|封鎖墓園|召喚亡者大軍
+戰士為守護而揮劍;惡霸欺壓攤販|擋在前面逼退他|去叫巡警|收錢當打手;怪物突襲村莊|列陣掩護村民撤離|單挑首領|丟下村民追擊;黃昏降臨戰場|守住最後防線|按兵觀望|發動毀滅一擊
+獵人耐心佈局，挑準時機;仇家在酒館叫囂|一句話激他走進陷阱|不理會他|當眾縱火;叛軍向你投誠|試探虛實再收編|委以重任|盡數處決;戰爭一觸即發|先斷敵糧道|固守要塞|焚盡敵國都城
+身在暗處，刀出無聲;目標身邊護衛重重|混入僕役等待空隙|遠遠監視|大喊著衝上去;情報販子要出賣你|散播假情報反制|色誘套話|哀求他保密;瘟疫可作武器|只針對首惡下手|收手離開|讓疾病蔓延全城
+不窺視不該看的東西;一本筆記自己翻開了|戴上護目鏡謹慎記錄|合上收好|盯著讀到天亮;星象顯示異常|反覆驗算再通報|直視那顆星|隨口編個解釋;隱者之塔邀你交換秘密|以等價知識交換|婉拒|索取禁忌真名
+求知並讓知識有用;古董商拿出可疑遺物|逐項鑒定材質年代|建議他別賣|按他心意說是真品;蒸汽機屢屢爆裂|拆解找出根因|加裝未測試的改良|敲打幾下交差;王國索求毀滅兵器|附上限制與解法|拖延交稿|全盤交出
+順著命運，不強求;骰子連擲三次都是一|今天暫緩豪賭|改玩紙牌|灌鉛作弊;災禍預感湧上心頭|提醒旁人並讓開|賭一把衝過去|把災禍推給別人;命運之河出現岔口|靜待水流自定|截取一段觀看|強行改道
+順應生長的時節;佃農的麥子病了|檢查土壤再對症|建議休耕|灑下未知藥劑;荒地需要復耕|依地力輪作|用靈性催生|放火榨乾地力;大地發生饑荒|讓萬物依序豐收|開倉濟糧|催生無盡血肉作物
+生命有價，藥方有度;傷者流血不止|先止血再配藥|送他去診所|拿他試藥;滿月下血族邀宴|守禮節也守底線|盡情暢飲|偷取他們的血;有人求長生之藥|講明代價再決定|拒絕調配|以眾人之血煉藥
+駕馭惡意，不被惡意駕馭;債主羞辱了你|記下帳目伺機討回|轉身走人|當街捅人;惡魔低語要你墮落|借其力而守一線|全然放縱|向惡魔下跪;慾望之潮淹沒城市|只收割惡徒之慾|閉門壓抑|引爆全城慾望
+束縛是為了不傷人;滿月讓你渾身發燙|提早把自己鎖好|服安神藥|上街發洩;怨念附上舊人偶|以自身承接再化解|放任怨魂附體|掐滅無辜者的影子;古代邪物要掙脫封印|以身加固鎖鏈|召人協防|解開封印借力
+在規則的縫隙中行走;房東拿出苛刻租約|找出條款漏洞反制|付錢息事|一把火燒了租約;官員暗示要好處|讓他先越線再握住把柄|重金收買|舉拳相向;舊秩序即將崩塌|扭曲規則為己所用|靜觀其變|徹底毀滅一切律法
+秩序之內，人人平等;兩名小販爭攤位|查明先後公正裁定|各打五十大板|偏袒給錢的人;貴族子弟犯了法|依律拘捕|動用禁令壓制全場|裝作沒看見;混亂蔓延王國|頒布可遵守的律令|守住法庭|審判所有可疑者
+保留一點屬於人的惡作劇;花園長出人面果|圍起來別讓人碰|澆點水觀察|分給鄰居嘗鮮;陌生婦人說你將孕育奇蹟|拒絕接受恩賜|追問到底|欣然承受;樹根伸入城市地下|斬斷分支穩住本體|遠離此地|任它扎根全城
+每一口都要付帳，別讓貪念記帳;朋友向你借一便士|立據後借他|推說沒帶|借一還十;寶庫大門虛掩|只取應得的一份|搬空寶庫|連守衛的命也收;萬物皆標上價碼|拒賣不可賣之物|歇業一天|收購全城靈魂
+交易須兩廂情願;客人急著買禁藥|說清風險再談價|暫不接單|趁火打劫;兩家仇敵都來委託|只做不害命的中介|兩頭通吃|出賣雙方;神明遞來契約|逐字審讀保留退路|原物奉還|以他人作抵押
+舞步由自己決定;鼓聲讓雙腳停不下來|踩著自己的節拍收尾|扶牆忍住|拉路人共舞至昏厥;苦修者邀你受戒|量力守戒|三天不食不眠|嘲笑戒律;命環開始收束|看清因果再落步|原地靜坐|斬斷旁人的命線
+分清夢與醒;同一場夢做了三次|寫下差異作記號|不去想它|把夢當預言宣揚;樂聲引人入眠|改奏醒神之曲|循聲深入夢境|任聽眾沉睡;窺見某人的死期|不妄加干涉|暗中提醒|代他改命
+仰望星空，但雙腳踩地;新星突然出現|記錄方位連夜觀測|明晚再看|向它祈禱;潮汐異常上漲|推算時刻通知漁民|出海探查|散布末日說;群星向你低語|只讀軌跡不回應|合上天窗|應答群星
+填飽肚子，別讓飢餓作主;宴席上香氣撲鼻|細嚼慢嚥適可而止|餓著離開|掀桌搶食;食材裡混著靈性生物|烹熟辨明再嘗|生吞下肚|餵給客人;飢餓蔓延整座城|分享手藝與糧食|閉門節食|吞噬所見一切`.split("\n").map(row => {
+      const [rule, ...list] = row.split(";");
+      return { rule, list };
+    });
+    const TYPES = [["s", "x"], ["r", "x"], ["s", "r"]];
+    // 相鄰途徑：序列 4 以上可跳轉晉升（每輪一次）
+    const NEIGHBORS = [[0,1,2],[3,4,5,6,7],[8,9,10],[11,12],[13,14],[16,17],[18,19],[20,21]];
+    const neighbors = () => (NEIGHBORS.find(g => g.includes(state.path)) || []).filter(i => i !== state.path);
+
+    // 尚未回答過的情境；每題一輩子只出現一次
+    function openScenes() {
+      const seq = state.sequence, p = state.path;
+      if (!seq) return [];
+      const deep = p === 0 ? SCENES : DEEP_SCENES[p];
+      const all = deep ? deep[seq].list.map((_, i) => `${p}:${seq}:${i}`) : [`${p}:${seq >= 7 ? 0 : seq >= 4 ? 1 : 2}`];
+      return all.filter(k => !state.done.includes(k));
+    }
+    function sceneData(key) {
+      const [p, a, b] = key.split(":").map(Number);
+      if (p === 0) {
+        const [q, good, ...o] = SCENES[a].list[b].split("|");
+        return { q, rule: SCENES[a].rule, ruleKey: `0:${a}`, options: [["g", good], ...o.map(x => [x[0], x.slice(2)])] };
+      }
+      if (DEEP_SCENES[p] && b !== undefined) {
+        const [q, good, x, y] = DEEP_SCENES[p][a].list[b].split("|");
+        return { q, rule: DEEP_SCENES[p][a].rule, ruleKey: `${p}:${a}`, options: [["g", good], [TYPES[b][0], x], [TYPES[b][1], y]] };
+      }
+      const [q, good, x, y] = PATH_SCENES[p - 1].list[a].split("|");
+      return { q, rule: PATH_SCENES[p - 1].rule, ruleKey: `${p}`, options: [["g", good], [TYPES[a][0], x], [TYPES[a][1], y]] };
+    }
+
+    function startJump() {
+      sceneView = { jump: true, q: "相鄰途徑的魔藥在呼喚。跳轉後能力更強，但理智 -20、污染 +15，每輪僅一次。", result: null };
+      render();
+    }
+    function jumpTo(i) {
+      const before = state.sequence;
+      sceneView = null;
+      runCommand("promote");
+      if (state.sequence < before) {
+        state.path = i; state.jumped = true; state.scene = null;
+        state.stats.sanity = clamp(state.stats.sanity - 20, 0, 100);
+        state.stats.corruption = clamp(state.stats.corruption + 15, 0, 100);
+        pushLog(`跳轉晉升！踏入「${PATHS[i][9]}」之路，成為序列 ${state.sequence}・${seqName(state.sequence)}。`);
+        evaluateFsm(Date.now()); save(); render();
+      }
+    }
+
+    const DEEP_SCENES = { 1: {
+      9: { rule: "門是用來走過的，先確認回來的路", list: "鄰居被鎖在屋外|開門後請他確認屋內無恙|陪他等鎖匠|順手進去翻找;一扇舊門後傳來風聲|先做記號再開|直接跨過去|把門拆了;老師要你示範穿牆|選一面熟悉的薄牆|改天再示範|往未知的厚牆裡鑽".split(";") },
+      8: { rule: "戲法要讓人驚喜，也要收得回來", list: "宴席冷場|露一手小戲法炒熱氣氛|安靜用餐|把主人的帽子點燃;劫匪攔住馬車|閃光迷眼後帶眾人脫身|跟他們硬拼|獨自溜走;孩子以為你無所不能|變個戲法並說明有極限|推說很忙|答應讓亡犬復活".split(";") },
+      7: { rule: "星象是參考，腳步由自己走", list: "旅伴問明日能否啟程|依星象指出風險供他斟酌|請他看天色|斷言必定平安;水晶球裡出現陌生的眼睛|立刻遮蓋並記下時刻|凝視回去|邀朋友一起看;兩顆星同時黯淡|對照多次觀測再下判斷|冒險占問星界|編造吉兆收錢".split(";") },
+      6: { rule: "記下所見，但不妄用所記", list: "目睹強者施展秘術|記錄後註明代價與風險|當場照抄施放|拿記錄去勒索;記錄冊只剩最後一頁|留給保命用的能力|現在就用掉炫耀|記下禁忌存在的名字;同伴要借你的冊子|陪他使用並說明限制|整本借出|撕頁高價賣掉".split(";") },
+      5: { rule: "旅途再遠，記得家在哪裡", list: "急件要送到海的另一邊|確認座標後分段傳送|託人代送|盲目一躍;迷失在靈界之中|循著記住的錨點返回|跟隨陌生的呼喚|胡亂連續穿梭;通緝犯出重金求你帶他出境|問清罪狀再決定|拒絕後離開|收錢把他丟進荒海".split(";") },
+      4: { rule: "秘法需要嚴謹的推演", list: "新的法術模型始終不穩|重新推導每一步|直接灌注靈性|找路人試驗;星界傳來知識的回響|過濾污染再抄錄|全部聽完|焚毀所有筆記;弟子求你傳授高深秘法|先考驗他的心性|暫緩傳授|當場灌輸給他".split(";") },
+      3: { rule: "漫遊是為了見識，不是迷失", list: "你在異界遇見陌生文明|依當地禮俗觀察|躲回現世|自稱神明受拜;宇宙深處有目光投來|切斷聯繫立即返航|回望那道目光|把座標公開;故鄉已經物是人非|拜訪舊地重拾記憶|不再回去|抹去自己的過往".split(";") },
+      2: { rule: "為迷路的人指路，也守住門戶", list: "一支船隊困在異空間|開出一條安全歸途|指示方向讓他們自尋|封閉出口;有存在叩擊現實的屏障|加固屏障並警示各方|開一道縫看看|撤走所有封印;教會請你幫忙轉移難民|分批護送並留退路|只送付得起的人|一次傳送全城".split(";") },
+      1: { rule: "鑰匙能開門，也必須能鎖門", list: "封印深處傳來求救|核實身分後才考慮開啟|置之不理|立刻解開全部封印;群星排列出一扇門|先確認門後之物|試著推開一線|敞開迎接;你的血脈呼喚同族歸來|指引他們繞開污染|保持沉默|強行拉他們回來".split(";") }
+    }, 2: {
+      9: { rule: "取之有度，手法乾淨", list: "富商的懷錶在眼前晃蕩|取走後只留下足夠的教訓|收手走開|連他的救命藥一併拿走;同行偷了孤兒的錢|不動聲色偷回去還給孩子|報告巡警|分一半贓款;目標的宅邸燈火通明|耐心踩點再行動|硬闖進去|放火製造混亂".split(";") },
+      8: { rule: "謊言要有真實的骨架", list: "守衛盤問你的來歷|用幾分真話編出身分|轉身離開|胡扯自己是王子;老婦把積蓄交給你投資|找個理由勸她收回|編一套故事收下|連她房子也騙走;你的謊言快被拆穿|順勢拋出更合理的解釋|承認部分事實|反咬對方說謊".split(";") },
+      7: { rule: "每道鎖都有它的邏輯", list: "一封密碼信落到手中|找出規律後核對|猜個大意就回覆|偽稱已解開;古墓機關層層相扣|先拆解聯動再動手|憑手感硬試|炸開墓門;秘密會危及解謎的人|只解到安全處為止|束之高閣|公開全部內容".split(";") },
+      6: { rule: "火種要用在該照亮之處", list: "暴君藏著救命的藥方|盜出抄本分給醫者|靜待時機|獨佔藥方牟利;你能暫借敵人的能力|借來脫困後歸還分寸|全部佔為己有|拿去欺凌弱者;神殿聖火無人看守|取一縷火星研究|整座偷走|熄滅聖火嫁禍他人".split(";") },
+      5: { rule: "夢可以窺探，不可沉溺", list: "證人忘了關鍵一幕|入夢取回記憶並復原|請他慢慢回想|篡改成你要的版本;孩子的美夢香甜誘人|留給他自己|嘗一小口|整個偷走;仇人在夢中毫無防備|只取走他的惡念|盜走他全部記憶|困他永眠".split(";") },
+      4: { rule: "寄居於人，不可忘了自己", list: "宿主開始察覺異樣|悄然離開不留傷害|繼續潛伏|壓制他的意識;重傷的宿主命在旦夕|分出力量救他再撤|立刻換一具身體|吞噬他的一切;多個分身彼此意見不合|收回分身整理自我|放任各行其是|讓最兇的那個作主".split(";") },
+      3: { rule: "最好的欺瞞是讓對方自願相信", list: "敵軍逼近無辜村莊|讓他們以為此地早已荒廢|引他們繞遠路|騙村民出去擋刀;弟子用謊言傷了同伴|教他謊言也有代價|不予過問|稱讚他做得漂亮;天道規則盯上了你|以假象誤導規則本身|暫時蟄伏|拿信徒頂替".split(";") },
+      2: { rule: "命運可以借道，不可奪盡", list: "有人註定明日遇難|偷換一處小岔路|旁觀|把他的厄運轉給路人;你看見自己的敗局|藏身事件內部靜候轉機|逃離整段命運|抹去所有見證者;好運落在貧苦少女身上|讓她安然收下|借走一點再還|全部竊走".split(";") },
+      1: { rule: "時間偷得再多，也有歸還之日", list: "垂死者想多活一刻道別|替他借來短暫時光|目送他離去|奪他親人的壽命;歷史中有一段無主的歲月|取用前先留下錨點|直接吞下|改寫整個紀元;古老的同類想寄生於你|辨明真假後斬斷聯繫|封閉自身|與他交換本體".split(";") }
+    } };
+    Object.assign(DEEP_SCENES, { 8: {
+      9: { rule: "黑夜是用來守望的", list: "深夜巷口有人徘徊|提燈上前詢問|繞路回家|躲起來嚇他;你整夜毫無睡意|巡視街坊一圈|硬躺到天亮|喝到爛醉;更夫病倒了|代他守完這一夜|叫醒鄰居輪班|偷走他的工錢".split(";") },
+      8: { rule: "詩句能安撫人，也能傷人", list: "受驚的孩子不肯睡|低聲吟一段安眠的句子|讓他點著燈|講恐怖故事;酒館即將鬥毆|以詩句平息雙方怒氣|悄悄離開|吟詩煽動他們;戀人求你代寫情詩|問清真心再下筆|抄舊作交差|用靈性蠱惑對方".split(";") },
+      7: { rule: "惡夢要直面，不可餵養", list: "士兵夜夜重回戰場|陪他在夢裡走完那一戰|給他安眠藥|放大他的恐懼;一場惡夢正在鄰居間蔓延|找出源頭的做夢者|闖遍每個夢|任它擴散取樂;惡徒熟睡在你面前|只讓他看見自己的罪|讓他永遠醒不來|窺遍他的私密".split(";") },
+      6: { rule: "安息是給生者與亡者的慰藉", list: "墳前寡婦泣不成聲|陪她把話說完|勸她節哀後離開|假扮亡夫哄她;怨靈在舊宅哭喊|先聽牠的怨再安撫|直接驅散|拘作僕役;戰後亡魂滿野|徹夜主持安魂|只超渡顯貴|抽取魂力自用".split(";") },
+      5: { rule: "靈性之舞不可失控", list: "靈界生物循歌聲而來|以符咒劃界後交談|裝作看不見|敞開身體任牠進入;友人要你招喚亡親|先講明風險和時限|推說做不到|招來替身冒充;你的靈感異常高漲|記錄後佩戴護符壓制|趁機窺探星空|徹夜狂舞".split(";") },
+      4: { rule: "守夜人以自身擋在黑暗前", list: "失控者闖進民宅|先疏散住戶再制伏|等同僚到場|任他傷人以便取證;封印物發出呼喚|照守則雙人看管|借來一用|帶回家收藏;城中流言將引發恐慌|隱去危險細節安定人心|置之不理|抹去所有知情者記憶".split(";") },
+      3: { rule: "讓恐懼有界限", list: "異端聚會正在進行|以威壓驅散不傷性命|暗中記名|讓全場陷入瘋狂;信徒因畏懼而盲從|鼓勵他說出疑問|維持現狀|加深他的恐懼;敵人跪地求饒|收起恐懼交付審判|放他離去|讓他嚇至崩潰".split(";") },
+      2: { rule: "秘密應當被妥善收藏", list: "有人偶然窺見非凡|將那段記憶溫和隱去|叮囑他別說|讓他整個人消失;禁忌知識的手稿流出|收回並隱藏抄本|燒毀了事|通讀後轉述;盟友託你藏一件至寶|藏好並立下歸還之約|婉拒|據為己有".split(";") },
+      1: { rule: "厄難由我承受，不向外傾倒", list: "瘟病詛咒纏上村落|引到自身後慢慢化解|勸村民遷走|轉嫁給鄰村;戰馬嗅到不祥|提前示警並斷後|改道避開|讓部下去探路;命中大劫將至|獨自赴約遠離他人|藏身教堂|拉仇敵墊背".split(";") }
+    }, 9: {
+      9: { rule: "尊重每一具遺體", list: "無名屍被隨意堆放|逐一登記擦淨|按規定收走|摸走陪葬銀幣;停屍房夜裡有敲擊聲|先唸安魂詞再查看|鎖門等天亮|用鐵鎚猛敲;家屬無力付葬費|先行安葬再說|請教會接手|扣下遺體討錢".split(";") },
+      8: { rule: "入土為安", list: "墓穴挖出陌生屍骨|另擇淨地重葬|原樣填回|賣給醫學院;盜墓賊正在作業|出聲喝止並修復墳塋|通知守墓人|入夥分贓;土裡伸出一隻手|鎮住後查明死因|立刻回填|拖出來研究取樂".split(";") },
+      7: { rule: "聽亡者說話，也聽完就放手", list: "冤魂指認兇手|核對物證再轉告警方|勸牠放下|附牠的話四處宣揚;富人要你逼問遺產藏處|徵得亡魂同意才轉述|推辭|施法拷問亡魂;你分不清耳邊是人是鬼|以錨定之物確認現實|閉門不出|與亡靈徹夜長談".split(";") },
+      6: { rule: "死靈是借用的力量，用後歸還", list: "橋樑坍塌急需人手|召骸骨救人後安葬|召喚後任其逗留|在鬧市列隊炫耀;敵人遺體可供驅使|只送其歸葬|暫借斥候|煉成永久奴僕;學徒想學喚屍|先教他敬畏死亡|暫不傳授|讓他拿親人練習".split(";") },
+      5: { rule: "看守生死之門，不偏私", list: "親友求你放亡者回來|溫言拒絕並送他一程|避而不談|開門換取謝禮;門後的東西想出來|合力加固門扉|獨自探查|開門看清楚;瀕死者哀求延命|助他安然交代後事|施以陰氣續命|扣住他的靈魂".split(";") },
+      4: { rule: "不死不代表可以漠視生命", list: "友人逐漸老去而你不變|珍惜相聚的每一日|悄然遠離|把他變成亡靈;戰場上你承受致命一擊|藉機護住同伴撤退|假死脫身|屠盡對方;百年後無人記得你|寫下名字與舊事|沉睡棺中|拋棄人性".split(";") },
+      3: { rule: "擺渡只送該走的人", list: "船資不足的亡魂|照樣載他過河|請他再等等|把他推入冥河;活人想偷渡冥界尋妻|帶他短暫告別後送回|拒絕靠岸|收下壽命放行;河中無數手臂攀船|穩住航向引渡牠們|加速駛離|以槳擊碎".split(";") },
+      2: { rule: "死亡的秩序高於私怨", list: "冥界出現叛亂|依律審理首惡|暫時封鎖|盡數湮滅;仇人的名字出現在名冊上|按時辰辦理不提前|交給下屬|立刻勾去;人間戰禍使亡者暴增|增設通道有序安置|任其滯留|吞噬以省事".split(";") },
+      1: { rule: "帝王亦須敬畏終末", list: "臣屬請你征服生者之國|拒絕挑起無謂死亡|暫緩議事|揮軍化生為死;有人獻上永生祭品|退還並赦免祭品|不予回應|欣然收納;你聽見自己心跳停了許久|回想生前牽掛之人|長眠王座|讓冥氣遍佈大地".split(";") }
+    }, 10: {
+      9: { rule: "拳頭用來守護，不用來欺人", list: "酒客欺負女侍|上前制住他|叫老闆處理|打斷他的手;新兵向你挑戰|點到為止並指點|婉拒|當眾羞辱他;鎮上徵人修城牆|出力搬石|捐幾個銅幣|趁亂拿走工具".split(";") },
+      8: { rule: "技藝要以紀律約束", list: "擂台對手露出舊傷|避開傷處取勝|棄權|專攻傷口;街頭混混圍住學徒|卸開他們的力道護人離開|大聲呼救|追著打到重傷;晨練與宿醉的抉擇|照常練完全套|改練半套|服禁藥逞強".split(";") },
+      7: { rule: "武器是責任的延伸", list: "鐵匠請你試一把魔劍|先驗明代價再握|建議他封存|當街揮舞;你的佩劍染上邪氣|淨化保養後再用|換一把備用|任它吸血變強;獵人向你借槍打賭|拒絕拿性命下注|收押金出借|加入賭局".split(";") },
+      6: { rule: "迎接黎明，挺身在前", list: "黑夜中怪物逼近營地|舉光列陣護住傷員|熄火躲藏|丟下傷員突圍;隊友恐懼得無法動彈|站到他身前鼓舞|派他後退|斥罵他懦夫;疑似陷阱的求救信號|帶裝備謹慎馳援|先派斥候|單騎衝入".split(";") },
+      5: { rule: "守護者寸步不讓", list: "城門下擠滿難民|盤查後分批放入|暫閉城門|驅趕射殺;貴族要你丟下平民先護送他|兩邊都安排護衛|交副手處理|收金先走;盾牌已現裂痕|換陣輪替守住|收縮防線|棄盾猛攻".split(";") },
+      4: { rule: "獵魔者狩獵邪惡，不成為邪惡", list: "被附身的少年持刀|設法逼出邪靈保住人|捆起來等教會|連人一起斬殺;魔物幼體蜷縮在角落|確認危害後妥善封存|放任不管|剖取材料取樂;你沾上魔血後嗜戰|靜修調配藥劑壓制|繼續狩獵|尋找活人發洩".split(";") },
+      3: { rule: "銀甲映照本心", list: "敵將提議單挑決勝|約定不傷軍民後應戰|拖延等援軍|暗中設伏;同僚冒領戰功|當面陳明事實|不與爭辯|拔劍相向;百姓視你為神|請他們仍要自立自衛|默默離開|收取供奉".split(";") },
+      2: { rule: "榮耀來自所守之人", list: "凱旋遊行上有亡者家屬痛哭|下馬致哀|派人撫卹|命人趕走她;國王要你征討弱小鄰邦|陳述利害力主和議|稱病推辭|領軍屠城;你的傳說被誇大|說出同袍的功勞|一笑置之|再添幾筆虛構".split(";") },
+      1: { rule: "神力需以凡心駕馭", list: "山崩將埋沒村鎮|以身擋住爭取撤離|指揮疏散|一擊削平整座山帶村;信徒要你裁決私怨|讓他們依法解決|不予理會|抬手抹去一方;力量日漸超出掌控|刻意放輕每個動作|閉關不出|盡情揮灑".split(";") }
+    } });
+    // 世界知識：經歷累積到門檻才揭露
+    const LORE = [
+      { key: "act", at: 2, title: "羅塞爾日記・殘頁", text: "一頁用怪異方塊字寫成的日記，你竟然讀得懂：「魔藥的名稱不只是名稱，它是鑰匙。照著它去活，但別忘了那只是扮演。」（你領悟了扮演法）" },
+      { key: "digest", at: 5, title: "羅塞爾日記・殘頁", text: "「喝下去不等於擁有。只有完全消化，失控的陰影才會退開。靜下心，你能感覺到它化開了多少。」（你能感知魔藥消化了）" },
+      { key: "ritual", at: 9, title: "灰霧上的聚會", text: "緋紅光芒將你拉到一張古老長桌旁。以代號相稱的陌生人彼此交換情報：晉升需要完整消化、配方與儀式。（晉升條件已記入手記）" }
+    ];
+    function checkLore() {
+      if (state.prologue || game.active || sceneView || state.fight) return;
+      const next = LORE.find(l => !state.know[l.key]);
+      if (!next || state.deeds < next.at) return;
+      state.know[next.key] = true;
+      sceneView = { plain: true, title: next.title, q: next.text, result: null };
+      pushLog(`新的見聞：${next.title}`);
+      save();
+    }
+
+    // ── 戰鬥 ──
+    const FOES = ["遊蕩怨靈", "下水道活屍", "失控的非凡者", "靈界爬蟲", "邪教刺客", "碼頭水鬼"];
+    const INTENTS = { strike: "牠正要撲上來", charge: "牠在蓄力，下一擊很重", open: "牠露出了破綻", heavy: "重擊來了！" };
+    const HUNT_WAIT_MS = 45_000;
+    const LOOT = [
+      { w: 35, name: "黑麵包與熱湯", note: "理智 +10", use: st => st.sanity += 10 },
+      { w: 30, name: "淨化聖水", note: "污染 -12", use: st => st.corruption -= 12 },
+      { w: 20, name: "非凡材料", note: "與魔藥共鳴", use: st => st.digestion += 12 },
+      { w: 10, name: "日記殘頁", note: "見聞大增", use: () => state.deeds += 3 },
+      { w: 5,  name: "封印物", note: "攻擊永久提升（最多 5 件）", use: () => state.relics = Math.min(5, state.relics + 1) }
+    ];
+    const rank = () => 9 - state.sequence;
+    function startHunt() {
+      if ((state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") && !state.fight) { pushLog("以現在的狀態出門，太危險了。"); return render(); }
+      if (!state.fight) {
+        const left = Math.ceil((state.huntReadyMs - Date.now()) / 1000);
+        if (left > 0) { pushLog(`街上暫時平靜，${left} 秒後再去。`); return render(); }
+        const foeHp = Math.round((65 + rank() * 26) * (state.bloodMoon ? 1.3 : 1));
+        const hp = Math.round(60 + rank() * 6 + state.stats.sanity * 0.4);
+        state.fight = { name: FOES[Math.floor(Math.random() * FOES.length)], foe: foeHp, foeMax: foeHp, hp, hpMax: hp, intent: "strike", guard: false, over: "", msg: "煤氣燈忽明忽暗，有東西擋住了去路。" };
+      }
+      fightOpen = true;
+      save(); render();
+    }
+    function fightTurn(move) {
+      const f = state.fight;
+      if (!f || f.over) return;
+      if (move === "flee") { f.over = "flee"; f.msg = "你撤進小巷。"; state.stats.sanity = clamp(state.stats.sanity - 5, 0, 100); }
+      else {
+        let dmg = 0;
+        if (move !== "guard") {
+          dmg = (12 + rank() * 4 + state.relics * 3) * (move === "skill" ? 2.2 : 1) * (f.intent === "open" ? 2 : 1) * (f.guard ? 1.5 : 1);
+          dmg = Math.round(dmg * (0.85 + Math.random() * 0.3));
+          if (move === "skill") state.stats.sanity = clamp(state.stats.sanity - 8, 0, 100);
+        }
+        f.guard = move === "guard";
+        f.foe = Math.max(0, f.foe - dmg);
+        let hurt = f.intent === "strike" ? 17 + rank() * 3 : f.intent === "heavy" ? 52 + rank() * 7 : 0;
+        if (f.guard) hurt = Math.round(hurt * 0.2);
+        if (!f.foe) { f.over = "win"; f.msg = "怪物潰散，原地留下一只寶箱。"; }
+        else {
+          f.hp = Math.max(0, f.hp - hurt);
+          f.msg = `${move === "guard" ? "你穩住架勢" : `你造成 ${dmg} 傷害`}${hurt ? `，承受 ${hurt}` : ""}。`;
+          const r = Math.random();
+          f.intent = f.intent === "charge" ? "heavy" : r < 0.5 ? "strike" : r < 0.75 ? "charge" : "open";
+          if (!f.hp) {
+            f.over = "lose"; f.msg = "你重傷倒地，勉強撿回一命。";
+            state.stats.sanity = clamp(state.stats.sanity - 25, 0, 100);
+            state.stats.corruption = clamp(state.stats.corruption + 12, 0, 100);
+          }
+          navigator.vibrate?.(hurt > 15 ? 80 : 0);
+        }
+      }
+      if (f.over) state.huntReadyMs = Date.now() + HUNT_WAIT_MS;
+      evaluateFsm(Date.now()); save(); render();
+    }
+    function openChest() {
+      const f = state.fight;
+      if (f?.over !== "win") return;
+      let r = Math.random() * 100;
+      const item = LOOT.find(l => (r -= l.w) < 0) || LOOT[0];
+      item.use(state.stats);
+      for (const k of ["sanity", "corruption", "digestion"]) state.stats[k] = clamp(state.stats[k], 0, 100);
+      state.wins += 1; state.deeds += 1;
+      f.over = "opened"; f.msg = `寶箱裡是【${item.name}】：${item.note}`;
+      pushLog(f.msg); evaluateFsm(Date.now()); save(); render();
+    }
+    let fightOpen = false, fightKey = "";
+    function renderFight() {
+      const f = state.fight, box = document.getElementById("fight");
+      const show = Boolean(f && fightOpen && !state.prologue);
+      box.style.display = show ? "block" : "none";
+      const key = show ? JSON.stringify(f) : "";
+      if (key === fightKey) return;
+      fightKey = key;
+      if (!show) return;
+      document.getElementById("fightTitle").textContent = `${f.name}　${f.foe}/${f.foeMax}`;
+      document.getElementById("foeBar").value = f.foe / f.foeMax;
+      document.getElementById("meBar").value = f.hp / f.hpMax;
+      document.getElementById("meText").textContent = `你的體力 ${f.hp}/${f.hpMax}`;
+      document.getElementById("fightMsg").textContent = f.msg;
+      document.getElementById("fightIntent").textContent = f.over ? "" : INTENTS[f.intent];
+      const close = () => { state.fight = null; fightOpen = false; save(); render(); };
+      const options = !f.over ? [["攻擊", () => fightTurn("hit")], ["防禦（下次反擊加強）", () => fightTurn("guard")], [`${seqName(state.sequence)}的秘技（理智 -8）`, () => fightTurn("skill")], ["撤退", () => fightTurn("flee")]]
+        : f.over === "win" ? [["🎁 開啟寶箱", openChest]] : [["返回", close]];
+      document.getElementById("fightOptions").replaceChildren(...options.map(([label, pick]) => {
+        const b = document.createElement("button");
+        b.className = "act"; b.textContent = label; b.onclick = pick;
+        return b;
+      }));
+    }
+
+    Object.assign(DEEP_SCENES, { 3: {
+      9: { rule: "看戲的人不搶戲", list: "晚餐時房東神色有異|不動聲色觀察他的手|直接問他怎麼了|當眾點破他的心事;兩位熟人請你評理|聽完雙方再委婉回應|藉口離席|挑撥看他們反應;劇院散場有人獨坐|遠遠留意他是否需要幫助|走自己的路|盯著他直到他不安".split(";") },
+      8: { rule: "聽見心聲，不等於有權說出口", list: "商人笑著盤算詐你|裝作不知並收緊條款|取消交易|當場喊出他的念頭;朋友心裡嫌棄你的禮物|記下喜好下次改進|不再送禮|逼他承認;人群中閃過殺意|提醒巡警留意那人|換條路走|大聲揭穿引起騷動".split(";") },
+      7: { rule: "醫者先傾聽，不替病人決定", list: "退伍兵夜夜驚醒|讓他按自己步調訴說|開安神藥打發|強迫他重述慘況;婦人堅稱亡子仍在|溫和陪她面對事實|順著她扮演兒子|嘲笑她瘋了;你自己開始分不清他人情緒|暫停看診整理自我|換個病人|拿病人練習壓制".split(";") },
+      6: { rule: "暗示是為了幫人，不是擺布", list: "失眠者求你催眠|先說明過程取得同意|教他數羊|順手植入服從指令;嫌犯不肯開口|引導回憶並讓人見證|交給法官|逼他認下罪名;舞會上有人糾纏友人|分散其注意助友脫身|帶友人離開|令他當眾出醜".split(";") },
+      5: { rule: "夢是別人的家，作客要守禮", list: "孩子困在惡夢迷宮|陪他找到出口|喚醒他了事|拆毀整座夢境;你在夢中看見重大秘密|止步並悄悄退出|繼續深挖|拿去要脅;一場夢境正吞噬鄰里|定位源頭逐一喚醒|守在床邊|闖入所有人的夢".split(";") },
+      4: { rule: "線在手上，更要知道何時鬆手", list: "暴徒即將衝擊商鋪|平息他們的怒火|緊閉店門|讓他們自相殘殺;下屬對你盲目追隨|鼓勵他保有主見|放任不管|加深他的依賴;敵方首腦猶豫不決|放大他的和平念頭|按兵不動|令他親手毀掉盟友".split(";") },
+      3: { rule: "織出的夢要能讓人醒來", list: "瀕死老人想再看故鄉|為他織一場歸鄉之夢|握著他的手|用美夢囚住他;王子逃避現實求你造夢|限定時辰讓他醒來面對|拒絕|讓他永遠沉睡;整村人渴望忘記災難|留下希望而不抹去教訓|各自回家|改寫全村記憶".split(";") },
+      2: { rule: "看透一切，仍保有溫度", list: "摯友對你隱瞞病情|裝作不知並默默照應|直接逼問|冷眼分析他的恐懼;你一眼看穿議會的陰謀|讓關鍵人物自行發現|置身事外|公開所有人的私念;情緒的潮水對你毫無波瀾|回到人群做件小事|獨處沉思|把眾人當成實驗品".split(";") },
+      1: { rule: "落筆之前，想想筆下的人", list: "一名少女的厄運唾手可改|只添一個合理的轉機|不寫任何字|寫成曲折悲劇取樂;國王求你寫他常勝|寫下他需付出的代價|拒絕動筆|照寫並抹去敵國;故事人物似乎在反抗你|尊重他的選擇修改結局|封存手稿|強行扭回原情節".split(";") }
+    }, 4: {
+      9: { rule: "歌聲給人勇氣", list: "礦工下井前面露懼色|領唱一段安心的聖歌|祝他好運|嘲笑他膽小;鄰居爭吵不休|以歌聲緩和氣氛|關窗不理|高唱壓過他們並指責;教堂要你收奉獻|如實記帳|請別人代收|暗扣幾便士".split(";") },
+      8: { rule: "為人祈來光，不為自己索取", list: "迷路商隊困在黑夜|點起光引路|指個大概方向|先談價錢;病弱老人畏寒|祈一縷暖意陪他|添件毯子|要他信教才肯幫;怨靈纏上漁家|召日光驅邪並守一夜|送張護符|放火燒屋".split(";") },
+      7: { rule: "神官言出必行", list: "信徒告解罪行|勸他自首並陪同|替他保密了事|藉此要脅;瘟氣瀰漫的地窖|逐處淨化|封住入口|連屋帶人燒掉;節慶典禮遇上陰雨|照常主持安撫眾人|延期|宣稱是罪人招來".split(";") },
+      6: { rule: "公證之事，不偏不倚", list: "兩商人請你見證契約|逐條朗讀確認無欺|照章蓋印|收錢漏看陷阱;熟人要你倒填日期|直言拒絕|推說沒空|照辦換人情;爭產雙方各執一詞|當場查驗真偽|建議和解|替出價高者背書".split(";") },
+      5: { rule: "祭司先照顧最暗處的人", list: "貧民窟疫病蔓延|親往救治並淨化水源|捐藥給教會|封鎖任其自滅;異端少年被群眾圍住|護下他交付審理|不介入|帶頭施刑;你的光令他人無法直視|收斂光芒靠近傾聽|保持距離|要眾人俯首".split(";") },
+      4: { rule: "無暗不代表無寬恕", list: "邪祟藏身孤兒院|疏散孩子後精準淨化|守在門外監視|整院焚淨;部下因恐懼撒謊|容他坦白補過|記過處分|以聖焰灼燒;深淵裂口湧出污穢|以身為燈封住裂口|召集援軍|引爆周遭一切".split(";") },
+      3: { rule: "正義要先教人明白", list: "盜匪首領被俘|公開審明並給辯白機會|移交當局|立地處決;學徒執法過苛|示範何謂分寸|口頭告誡|鼓勵他更狠;貴族操弄律法|蒐證後當眾揭露|上書陳情|以烈光抹除".split(";") },
+      2: { rule: "追逐光，也容得下影", list: "永夜降臨邊境|升起光輝護民撤離|固守聖所|棄邊民保聖物;古神低語誘你熄滅信念|以誓言自持|封閉感官|聆聽到底;信眾為你爭鬥|現身止爭要他們自省|沉默不應|偏袒最虔誠者".split(";") },
+      1: { rule: "純白之中仍記得人名", list: "凡人母親求你降臨救子|降下恰到好處的光|賜一件聖物|要她獻上一生;一城罪惡滔天|分辨善惡後淨化污染|降下警示|焚盡全城;情感在聖光中漸淡|默念舊友姓名|長久靜默|捨棄人性".split(";") }
+    }, 5: {
+      9: { rule: "水手敬畏風浪，也照應同伴", list: "同船新人暈船誤事|替他分擔並教訣竅|向大副報告|踹他一腳;甲板遊戲有人出千|當面挑明|退出牌局|把他丟下海;港口傳來風暴預兆|協助加固纜繩|回艙睡覺|照舊喝個爛醉".split(";") },
+      8: { rule: "怒火要朝對的方向", list: "監工鞭打童工|奪下鞭子擋在前面|向船東告狀|把監工打殘;酒客侮辱你的故鄉|比一場腕力分高下|付帳走人|砸了整間酒館;暴怒湧上心頭時船正進港|對海怒吼後掌舵靠岸|交給別人掌舵|全帆撞進碼頭".split(";") },
+      7: { rule: "航海靠判斷，不靠賭氣", list: "海圖與星象不符|重新測位後修正|沿舊航線走|憑直覺急轉;遇難小艇求救|繞道救起並清點存糧|指示最近港口|搜走財物;船員要求闖暗礁區尋寶|量潮水後派小艇探路|否決提議|滿帆衝進去".split(";") },
+      6: { rule: "風是夥伴，不是奴僕", list: "商船無風停滯多日|借一陣風送他們脫困|分些淡水|索要全部貨款;敵艦尾隨不捨|順風甩開避免死傷|整隊備戰|掀旋風絞碎敵艦;孩子的風箏落海|一縷清風送回|口頭安慰|召來狂風炫技".split(";") },
+      5: { rule: "歌聲引航，不引人沉淪", list: "濃霧中漁船失散|歌唱引他們歸港|敲鐘示警|誘他們駛向你的島;海獸靠近村落|以歌聲安撫使其離去|通知村民上岸|令牠攻擊收租者;水手求你唱歌解鄉愁|唱一首讓人想回家的歌|推辭|唱到他們忘記歸期".split(";") },
+      4: { rule: "祭祀平息災難，不是製造災難", list: "海嘯前兆出現|先警告沿岸再舉儀式|帶信徒避高地|獻祭活人求息;敵國請你降災於鄰港|拒絕牽連平民|拖延答覆|收金降下風暴;儀式引來的力量過盛|分次引導歸於大海|中止儀式|任其傾瀉".split(";") },
+      3: { rule: "王者守護自己的海", list: "海盜劫掠漁村|親率艦隊追剿首惡|派部下處理|淹沒整片海域;海族與漁民爭漁場|劃定界線並親自見證|暫行禁漁|偏袒海族屠漁民;臣下進獻掠來的珍寶|歸還原主並定規矩|封庫不動|嘉獎再掠".split(";") },
+      2: { rule: "天災之力更要克制", list: "大旱之地向你求雨|引來適量雨雲|指點掘井|暴雨成洪示威;叛亂艦隊逼近|以風浪阻其前路勸降|固守港灣|盡數沉沒;情緒牽動著千里天象|遠離陸地平復心緒|閉目忍耐|放聲宣洩".split(";") },
+      1: { rule: "雷霆只落在該落之處", list: "惡神信徒舉行血祭|一道雷精準毀去祭壇|派眷者查探|雷海覆蓋全鎮;凡人直呼你名咒罵|聽清他的苦處|不予理會|劈下雷罰;億萬祈求同時湧入|依輕重緩急回應|暫閉感應|一律以雷聲震散".split(";") }
+    } });
+    const SCENE_WAIT_MS = 30_000;
+    // 效果：[消化倍率, 理智, 污染, 是否算圓滿]
+    const OUTCOMES = {
+      g:    { mult: 1.3, san: 0,   corr: 0,  score: 1,   ritual: true,  text: "魔藥在體內平順地化開。你抓到了扮演的要領。" },
+      s:    { mult: 0.6, san: 0,   corr: 0,  score: 0.5, ritual: false, text: "平安無事，但魔藥幾乎沒有動靜。" },
+      win:  { mult: 1.8, san: -3,  corr: 6,  score: 1,   ritual: true,  text: "冒險成功！靈性暴漲，也沾上了一些污染。" },
+      lose: { mult: 0.4, san: -18, corr: 10, score: 0,   ritual: false, text: "事情失控了，耳邊響起囈語。" },
+      x:    { mult: 0.2, san: -8,  corr: 4,  score: 0,   ritual: false, text: "這不像你該扮演的角色，魔藥在排斥你。" }
+    };
+    let sceneView = null;
+
+    function startScene() {
+      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return pushLog("靈性紊亂，現在無法扮演。");
+      const left = Math.ceil((state.sceneReadyMs - Date.now()) / 1000);
+      if (left > 0) { pushLog(`靈性尚未恢復，還需 ${left} 秒。`); return render(); }
+      const open = openScenes();
+      // 未回應的情境會保留，不能靠退出或重新整理重抽
+      if (!open.includes(state.scene)) state.scene = shuffle(open)[0];
+      const d = sceneData(state.scene);
+      sceneView = { q: d.q, options: shuffle(d.options), result: null };
+      save(); render();
+    }
+
+    function chooseScene(type) {
+      if (!openScenes().includes(state.scene)) { sceneView = null; return; }
+      const d = sceneData(state.scene);
+      const o = OUTCOMES[type === "r" ? (Math.random() < 0.5 + perk("luck") ? "win" : "lose") : type];
+      state.done.push(state.scene);
+      state.scene = null;
+      state.sceneReadyMs = Date.now() + SCENE_WAIT_MS * (1 - perk("cd"));
+      if (type === "g" && !state.rules.includes(d.ruleKey)) state.rules.push(d.ruleKey);
+      sceneView.result = o.text + (type === "g" && state.know.act ? `（守則：${d.rule}）` : "");
+      state.stats.sanity = clamp(state.stats.sanity + o.san * (o.san < 0 ? 1 - perk("san") : 1), 0, 100);
+      state.stats.corruption = clamp(state.stats.corruption + o.corr * (1 - perk("pol")), 0, 100);
+      game.maxRounds = 4; game.score = 4 * o.score;
+      finishMinigame(o);
+    }
+
+    let sceneKey = "";
+    function renderScene() {
+      const box = document.getElementById("scene");
+      const v = state.prologue ? null : sceneView;
+      box.style.display = v ? "block" : "none";
+      const key = v ? v.q + (v.result || "") : "";
+      if (key === sceneKey) return;
+      sceneKey = key;
+      if (!v) return;
+      const seq = state.sequence;
+      document.getElementById("sceneTitle").textContent = v.plain ? v.title : `序列 ${seq}・${seqName(seq)}${state.know.act ? "的扮演" : "的日常"}`;
+      document.getElementById("sceneRule").textContent = v.jump || v.plain || !state.know.act ? "" : state.rules.includes(sceneData(state.scene || state.done.at(-1)).ruleKey) ? `已領悟的守則：${sceneData(state.scene || state.done.at(-1)).rule}` : "守則尚未領悟";
+      document.getElementById("sceneText").textContent = v.result || v.q;
+      const options = v.plain ? [["合上", () => { sceneView = null; render(); }]] : v.jump
+        ? [...neighbors().map(i => [`跳轉：${PATHS[i][9]}之路（${PATHS[i][9 - (seq - 1)]}）`, () => jumpTo(i)]), ["取消", () => { sceneView = null; render(); }]]
+        : v.result
+        ? [["繼續", () => { sceneView = null; render(); }]]
+        : [...v.options.map(([type, label]) => [label, () => chooseScene(type)]), ["暫不回應", () => { sceneView = null; render(); }]];
+      document.getElementById("sceneOptions").replaceChildren(...options.map(([label, pick]) => {
+        const b = document.createElement("button");
+        b.className = "act"; b.textContent = label; b.onclick = pick;
         return b;
       }));
     }
@@ -763,6 +1157,14 @@
         visionActive: false,
         sequence: 9,
         path: 0,
+        scene: null,
+        done: [],
+        seen: [],
+        jumped: false,
+        know: { act: false, digest: false, ritual: false },
+        deeds: 0, wins: 0, relics: 0, fight: null, huntReadyMs: 0,
+        sceneReadyMs: 0,
+        rules: [],
         prologue: newPrologue(),
         stats: {
           digestion: heritage ? 15 : 10,
@@ -784,7 +1186,7 @@
         rescueDeadlineMs: 0,
         heritage: { characteristics: traits, residualPollution: residual },
         clock: { lastWallMs: now, anomaly: false, sawAnomalyLock: false },
-        logs: ["歡迎來到 Pathway to the God。先玩「踐行扮演法」累積消化與扮演契合。"]
+        logs: ["歡迎來到 Pathway to the God。"]
       };
     }
 
@@ -824,6 +1226,18 @@
         visionActive: Boolean(rawObj.visionActive),
         sequence: seq,
         prologue: sanitizePrologue(rawObj.prologue),
+        scene: typeof rawObj.scene === "string" ? rawObj.scene : null,
+        done: Array.isArray(rawObj.done) ? rawObj.done.filter(k => typeof k === "string").slice(0, 200) : [],
+        seen: Array.isArray(rawObj.seen) ? rawObj.seen.filter(i => EVENTS[i]) : [],
+        jumped: Boolean(rawObj.jumped),
+        know: Object.fromEntries(["act", "digest", "ritual"].map(k => [k, rawObj.know ? Boolean(rawObj.know[k]) : seq < 9])),
+        deeds: clamp(safeNum(rawObj.deeds, 0), 0, 9999),
+        wins: clamp(safeNum(rawObj.wins, 0), 0, 9999),
+        relics: clamp(safeNum(rawObj.relics, 0), 0, 5),
+        fight: rawObj.fight && typeof rawObj.fight.name === "string" && Number.isFinite(rawObj.fight.foe) && Number.isFinite(rawObj.fight.hp) ? rawObj.fight : null,
+        huntReadyMs: clamp(safeNum(rawObj.huntReadyMs, 0), 0, now + HUNT_WAIT_MS),
+        sceneReadyMs: clamp(safeNum(rawObj.sceneReadyMs, 0), 0, now + SCENE_WAIT_MS),
+        rules: Array.isArray(rawObj.rules) ? rawObj.rules.filter(k => typeof k === "string") : [],
         path: Number.isInteger(rawObj.path) && PATHS[rawObj.path] ? rawObj.path : 0,
         stats: {
           digestion: clamp(safeNum(rawStats.digestion, 10), 0, 100),
@@ -1135,7 +1549,8 @@
         if (!sub.dataset.text) sub.dataset.text = sub.textContent;
         const left = cooldownLeft(cmd);
         btn.disabled = left > 0;
-        sub.textContent = left > 0 ? `靈性恢復中 ${left} 秒` : sub.dataset.text;
+        const plain = state.know.digest ? sub.dataset.text : String(sub.dataset.text).replace(/(消化|扮演) \+\d+、?/g, "");
+        sub.textContent = left > 0 ? `靈性恢復中 ${left} 秒` : plain;
       }
     }
 
@@ -1174,6 +1589,7 @@
     }
 
     function startMinigame() {
+      if (openScenes().length) return startScene();
       if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") {
         pushLog("靈性紊亂，現在無法扮演。");
         return;
@@ -1189,32 +1605,34 @@
       if (seq === 9) {
         game.mode = "TAROT"; game.maxRounds = 3;
         game.targetIdx = Math.floor(Math.random() * 3);
-        game.hint = "按 [A] 選牌，[B] 翻開找「愚者」";
+        game.hint = "點一張牌，找出「愚者」";
       } else if (seq === 8) {
         game.mode = "KNIFE"; game.maxRounds = 4;
         game.knifeY = 26; game.deadlineMs = Date.now() + 2200 + perk("time");
-        game.hint = "飛刀進入框內時按 [B] 接住";
+        game.hint = "飛刀進入框內時點螢幕接住";
       } else {
         game.mode = "TRICK"; game.maxRounds = 4;
         game.targetIdx = Math.floor(Math.random() * 3);
         game.deadlineMs = Date.now() + 1800 + perk("time");
-        game.hint = "按 [A] 對齊 ★，[B] 切牌";
+        game.hint = "點 ★ 所在的那張牌";
       }
       document.querySelector(".screen-wrap").scrollIntoView?.({ block: "nearest" });
       pushLog(`開始「${gameName(seq)}」。`);
       render();
     }
 
-    function finishMinigame() {
+    function finishMinigame(o = null) {
       const seq = state.sequence;
       const cfg = SEQ_META[seq];
       const st = state.stats;
       const ratio = game.score / game.maxRounds;
       const isGood = ratio >= 0.5;
-      const dGain = isGood ? cfg.dHit * (0.65 + 0.35 * ratio) : cfg.dMiss;
-      const pGain = isGood ? cfg.pHit * (0.65 + 0.35 * ratio) : cfg.pMiss;
-      const cGain = (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55 * (1 - perk("pol"));
-      const sLoss = isGood ? 0 : cfg.sMiss * (1 - perk("san"));
+      const k = o ? o.mult : 1;
+      const counts = o ? o.ritual : true;
+      const dGain = o ? cfg.dHit * k : isGood ? cfg.dHit * (0.65 + 0.35 * ratio) : cfg.dMiss;
+      const pGain = o ? cfg.pHit * k : isGood ? cfg.pHit * (0.65 + 0.35 * ratio) : cfg.pMiss;
+      const cGain = o ? 0 : (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55 * (1 - perk("pol"));
+      const sLoss = o || isGood ? 0 : cfg.sMiss * (1 - perk("san"));
       const moonGain = state.bloodMoon ? BLOOD_MOON.gain + perk("moonG") : 1;
 
       st.digestion = clamp(st.digestion + dGain * moonGain * (1 + perk("dig")), 0, 100);
@@ -1222,12 +1640,13 @@
       st.corruption = clamp(st.corruption + cGain, 0, 100);
       st.sanity = clamp(st.sanity - sLoss, 0, 100);
 
-      if (seq === 7 && isGood) state.ritual.seq7GamesCompleted += 1;
-      if (seq === 5 && game.score >= game.maxRounds - 1) state.ritual.puppetWins += 1;
-      if (seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
-      if (seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
+      if (counts && seq === 7 && isGood) state.ritual.seq7GamesCompleted += 1;
+      if (counts && seq === 5 && game.score >= game.maxRounds - 1) state.ritual.puppetWins += 1;
+      if (counts && seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
+      if (counts && seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
 
-      pushLog(`${gameName(seq)}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain * (1 + perk("dig"))).toFixed(0)}、扮演 +${(pGain * moonGain * (1 + perk("act"))).toFixed(0)}。`);
+      state.deeds += 1;
+      pushLog(!state.know.digest ? "你做完了手邊的事，心神有些微妙的變化。" : `${gameName(seq)}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain * (1 + perk("dig"))).toFixed(0)}、扮演 +${(pGain * moonGain * (1 + perk("act"))).toFixed(0)}。`);
       game.active = false;
       evaluateFsm(Date.now());
       save();
@@ -1290,10 +1709,13 @@
 
       if (state.fsm === "FALLEN_HERITAGE") {
         if (cmd === "promote" || cmd === "rescue") {
+          const { done, rules, seen, know } = state;
           state = defaultState({
             characteristics: [...state.heritage.characteristics],
             residualPollution: state.heritage.residualPollution
           });
+          Object.assign(state, { done, rules, seen, know });
+          state.prologue = newPrologue(seen);
           pushLog("已繼承非凡特性踏入新的輪迴。");
           save(); render();
         }
@@ -1464,27 +1886,33 @@
       const meta = SEQ_META[seq];
 
       banner.classList.remove("alert");
+      const k = state.know;
       if (state.fsm === "MUTATING_OUT_OF_CONTROL") {
         const rem = Math.max(0, Math.ceil((state.rescueDeadlineMs - Date.now()) / 1000));
         banner.classList.add("alert");
-        text.textContent = `失控倒數 ${rem} 秒！立刻按「服用鎮靜藥劑」保命。`;
+        text.textContent = `囈語撕扯著你的意識……只剩 ${rem} 秒，鎮靜藥劑就在手邊。`;
       } else if (state.fsm === "FALLEN_HERITAGE") {
         banner.classList.add("alert");
-        text.textContent = "非凡特性已析出。按「踏入新輪迴」可繼承開局。";
+        text.textContent = "軀殼崩解，非凡特性靜靜析出，等待下一位持有者。";
       } else if (state.stats.corruption >= 70) {
         banner.classList.add("alert");
-        text.textContent = "污染偏高！建議先按「淨化儀式」再繼續修行。";
+        text.textContent = "皮膚下似乎有東西在蠕動。也許該舉行一次淨化。";
       } else if (seq === 0) {
-        text.textContent = `已登臨序列 0・${seqName(0)}！`;
+        text.textContent = `你已是「${seqName(0)}」。`;
+      } else if (!k.act) {
+        text.textContent = "服下魔藥後，耳邊偶爾有細碎的聲音。先照常生活，留意身邊的異狀吧。";
+      } else if (!k.digest) {
+        text.textContent = `像個「${seqName(seq)}」一樣行事時，心神似乎安定些。這是為什麼？`;
       } else if (state.stats.digestion < 100) {
-        text.textContent = `下一步：透過「${gameName(seq)}」扮演，直到魔藥完全消化。`;
+        text.textContent = "魔藥仍在體內翻湧，尚未完全屬於你。";
+      } else if (!k.ritual) {
+        text.textContent = "魔藥已沉寂如自身血肉。更高的道路，也許有人知道。";
       } else {
-        const checks = getRitualChecks(seq);
-        const todo = checks.filter(c => !c.ok);
-        text.textContent = todo.length ? `消化已滿，還差：${todo[0].label}` : `條件已齊！按「晉升儀式」成為序列 ${seq - 1}。`;
+        const todo = getRitualChecks(seq).filter(c => !c.ok);
+        text.textContent = todo.length ? `儀式尚缺一環：${todo[0].label}` : "星象與靈性都已就緒，下一份魔藥在等你。";
       }
 
-      detail.textContent = seq === 0 ? "已達最高序列" : `晉升至序列 ${seq - 1}・${seqName(seq - 1)}`;
+      detail.textContent = !k.ritual ? "關於更高的序列，你還一無所知。" : seq === 0 ? "已達最高序列" : `晉升至序列 ${seq - 1}・${seqName(seq - 1)}`;
       const frag = document.createDocumentFragment();
       for (const c of (seq === 0 ? [{ label: "已達成終局", ok: true }] : getRitualChecks(seq))) {
         const li = document.createElement("li");
@@ -1492,13 +1920,14 @@
         frag.appendChild(li);
       }
       list.replaceChildren(frag);
+      list.style.display = k.ritual ? "" : "none";
     }
 
     function isUsable(cmd) {
       if (state.fsm === "FALLEN_HERITAGE") return cmd === "promote";
       if (cmd === "mask") return state.sequence <= 7 && !(state.sequence < 7 && state.ritual.maskTrickDone);
       if (cmd === "fool") return state.sequence === 1 && !state.ritual.foolTimeRitual;
-      if (cmd === "promote") return state.sequence > 0;
+      if (cmd === "promote") return state.sequence > 0 && state.know.ritual;
       return true;
     }
 
@@ -1553,10 +1982,10 @@
       const fsmBadge = document.getElementById("fsmBadge");
       fsmBadge.textContent = FSM_LABELS[state.fsm] || state.fsm;
       fsmBadge.classList.toggle("warn", state.fsm === "WARN_CORRUPTION" || state.fsm === "MUTATING_OUT_OF_CONTROL" || state.fsm === "FALLEN_HERITAGE");
-
-      document.getElementById("gameSub").textContent = `藉「${gameName(state.sequence)}」消化魔藥`;
       document.getElementById("promoteSub").textContent = state.sequence === 0 ? "已達最高序列" : `目標：序列 ${state.sequence - 1}・${seqName(state.sequence - 1)}`;
       document.querySelector("#btnPromote .act-name").textContent = state.fsm === "FALLEN_HERITAGE" ? "踏入新輪迴" : "晉升儀式";
+      document.getElementById("btnJump").style.display = !state.jumped && state.sequence <= 5 && state.sequence > 0 && state.fsm !== "FALLEN_HERITAGE" && neighbors().length ? "" : "none";
+      document.getElementById("gameSub").textContent = openScenes().length ? "新的扮演情境（只有一次）" : "情境已歷盡，改以練習消化";
       for (const cmd of MENU_CMDS) {
         document.querySelector(`button.act[data-cmd="${cmd}"]`).style.display = isUsable(cmd) ? "" : "none";
       }
@@ -1566,6 +1995,13 @@
       renderOmen();
       renderCooldowns();
       renderPrologue();
+      checkLore();
+      renderScene();
+      renderFight();
+      const bars = document.querySelectorAll(".stats > *");
+      if (bars.length === 4) { bars[0].style.display = state.know.digest ? "" : "none"; bars[3].style.display = state.know.act ? "" : "none"; }
+      document.querySelector("button.act[data-cmd=\"minigame\"] .act-name").textContent = state.know.act ? "踐行扮演法" : "日常見聞";
+      document.getElementById("btnSight").textContent = game.active ? "中止" : state.visionActive ? "關閉靈視" : "開啟靈視";
       renderLogs();
     }
 
@@ -1622,6 +2058,14 @@
     document.getElementById("sim12h").onclick = () => { state.clock.lastWallMs = Date.now() - 12 * 3600 * 1000; settleOffline(state, Date.now()); save(); render(); };
     document.getElementById("simBack").onclick = () => { state.clock.lastWallMs = Date.now() + 60 * 60 * 1000; settleOffline(state, Date.now()); save(); render(); };
     document.getElementById("simMoon").onclick = () => { if (state.bloodMoon) endBloodMoon(); else startBloodMoon(); evaluateFsm(); save(); render(); };
+    document.getElementById("btnJump").onclick = startJump;
+    document.getElementById("btnHunt").onclick = startHunt;
+    document.getElementById("btnSight").onclick = () => document.getElementById("btnC").onclick();
+    canvas.onclick = e => {
+      if (!game.active) return;
+      if (game.mode !== "KNIFE") game.cursor = clamp(Math.floor(e.offsetX / canvas.clientWidth * 3), 0, 2);
+      handleGameB();
+    };
     document.getElementById("simReset").onclick = () => { if (!confirm("確定要清除存檔？此動作無法復原。")) return; localStorage.removeItem(STORAGE_KEY); game.active = false; state = defaultState(); save(); render(); };
 
     document.addEventListener("visibilitychange", () => {
