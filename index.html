@@ -49,7 +49,16 @@
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-      transition: border-color .2s, box-shadow .2s;
+      transition: border-color .2s, box-shadow .2s, transform .15s;
+    }
+    .pathway-card {
+      cursor: pointer;
+      user-select: none;
+    }
+    .pathway-card:hover {
+      border-color: var(--gold);
+      box-shadow: 0 8px 24px rgba(216, 178, 92, 0.18);
+      transform: translateY(-3px);
     }
     .art-banner {
       width: 100%; height: 88px; border-radius: 10px; border: 1px solid var(--border);
@@ -117,12 +126,6 @@
     .enemy-svg {
       width: 80px; height: 80px; border-radius: 12px; background: #231628; border: 1px solid #6b3752;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .spirit-banner {
-      background: #361622; border: 1px solid #d95d6c; color: #ffb3be;
-      border-radius: 8px; padding: 7px 12px; font-size: 13px; margin: 8px 0;
-      display: flex; align-items: center; justify-content: space-between;
-      animation: spirit-empty-pulse 1.1s infinite ease-in-out;
     }
 
     .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; margin-top: 12px; }
@@ -330,20 +333,22 @@
         id: "seer",
         name: "占卜家途徑",
         badge: "詭秘之影",
-        desc: "擅長靈視、替身與絲線操控，在資訊差中反制強敵。",
+        desc: "擅長靈視、替身與絲線操控，靈性充沛且每回合恢復較快。",
+        baseSpirit: 35,
+        spiritRegen: 30,
         seqNames: {
           9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師",
           4: "詭法師", 3: "古代學者", 2: "奇蹟師", 1: "詭秘侍者", 0: "愚者"
         },
         cards: [
-          { id: "s_divine", name: "靈擺占卜", cost: 1, dmg: 6, block: 5, kw: "占卜", desc: "造成 6 傷害、獲得 5 護盾，並推進消化度。" },
-          { id: "s_paper", name: "紙人替身", cost: 1, dmg: 0, block: 12, kw: "替身", desc: "獲得 12 護盾並抽 1 張牌。" },
-          { id: "s_thread", name: "靈線牽引", cost: 2, dmg: 14, block: 4, kw: "絲線", desc: "造成 14 傷害並獲得 4 護盾。" }
+          { id: "s_divine", name: "靈擺占卜", cost: 10, dmg: 60, block: 50, kw: "占卜", desc: "造成 60 傷害、獲得 50 護盾，並推進消化度。" },
+          { id: "s_paper", name: "紙人替身", cost: 10, dmg: 0, block: 120, kw: "替身", desc: "獲得 120 護盾並抽 1 張牌。" },
+          { id: "s_thread", name: "靈線牽引", cost: 20, dmg: 140, block: 40, kw: "絲線", desc: "造成 140 傷害並獲得 40 護盾。" }
         ],
         unlockCards: {
-          8: { id: "s_jump", name: "火焰跳躍", cost: 1, dmg: 12, block: 8, kw: "占卜", desc: "晉升獎勵：造成 12 傷害並獲得 8 護盾。" },
-          6: { id: "s_puppet", name: "秘偶戲法", cost: 2, dmg: 22, block: 10, kw: "絲線", desc: "中序列秘技：造成 22 傷害與 10 護盾。" },
-          4: { id: "s_miracle", name: "奇蹟改寫", cost: 1, dmg: 26, block: 16, kw: "替身", desc: "半神權柄：造成 26 傷害並獲得 16 護盾。" }
+          8: { id: "s_jump", name: "火焰跳躍", cost: 10, dmg: 120, block: 80, kw: "占卜", desc: "晉升獎勵：造成 120 傷害並獲得 80 護盾。" },
+          6: { id: "s_puppet", name: "秘偶戲法", cost: 20, dmg: 220, block: 100, kw: "絲線", desc: "中序列秘技：造成 220 傷害與 100 護盾。" },
+          4: { id: "s_miracle", name: "奇蹟改寫", cost: 12, dmg: 260, block: 160, kw: "替身", desc: "半神權柄：造成 260 傷害並獲得 160 護盾。" }
         }
       },
       demoness: {
@@ -351,63 +356,66 @@
         name: "魔女途徑",
         badge: "災厄之鏡",
         desc: "以黑炎、詛咒與鏡面折射折磨對手，節奏偏慢熱。",
+        baseSpirit: 30,
+        spiritRegen: 28,
         seqNames: {
           9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女",
           4: "絕望魔女", 3: "不老魔女", 2: "災難魔女", 1: "末日魔女", 0: "魔女"
         },
         cards: [
-          { id: "d_flame", name: "黑炎灼燒", cost: 1, dmg: 8, curse: 2, kw: "黑炎", desc: "造成 8 傷害並施加 2 層詛咒。" },
-          { id: "d_mirror", name: "鏡像折射", cost: 1, dmg: 4, block: 9, kw: "鏡面", desc: "獲得 9 護盾並反彈 4 傷害。" },
-          { id: "d_hex", name: "疫病纏繞", cost: 2, dmg: 10, curse: 4, kw: "詛咒", desc: "造成 10 傷害與 4 層詛咒。" }
+          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "造成 80 傷害並施加 20 層詛咒。" },
+          { id: "d_mirror", name: "鏡像折射", cost: 10, dmg: 40, block: 90, kw: "鏡面", desc: "獲得 90 護盾並反彈 40 傷害。" },
+          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "造成 100 傷害與 40 層詛咒。" }
         ],
         unlockCards: {
-          8: { id: "d_blade", name: "隱形刺殺", cost: 1, dmg: 14, curse: 2, kw: "黑炎", desc: "晉升獎勵：造成 14 傷害並施加 2 層詛咒。" },
-          6: { id: "d_plague", name: "災厄蔓延", cost: 2, dmg: 18, curse: 6, kw: "詛咒", desc: "中序列秘技：造成 18 傷害與 6 層詛咒。" },
-          4: { id: "d_endmirror", name: "末日鏡界", cost: 1, dmg: 22, block: 18, curse: 4, kw: "鏡面", desc: "半神權柄：18 護盾、22 傷害與 4 層詛咒。" }
+          8: { id: "d_blade", name: "隱形刺殺", cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "晉升獎勵：造成 140 傷害並施加 20 層詛咒。" },
+          6: { id: "d_plague", name: "災厄蔓延", cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "中序列秘技：造成 180 傷害與 60 層詛咒。" },
+          4: { id: "d_endmirror", name: "末日鏡界", cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "半神權柄：180 護盾、220 傷害與 40 層詛咒。" }
         }
       },
       sailor: {
         id: "sailor",
         name: "水手途徑",
         badge: "風暴之怒",
-        desc: "高體質與雷霆連擊，靠狂暴輸出壓垮戰局。",
+        desc: "高體質與雷霆連擊，靠單回合爆發壓垮戰局。",
+        baseSpirit: 28,
+        spiritRegen: 25,
         seqNames: {
           9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者",
           4: "災難主祭", 3: "海王", 2: "天災", 1: "雷神", 0: "暴君"
         },
         cards: [
-          { id: "w_gale", name: "狂瀾重擊", cost: 1, dmg: 10, block: 2, kw: "風暴", desc: "造成 10 傷害、獲得 2 護盾。" },
-          { id: "w_bolt", name: "怒濤雷霆", cost: 2, dmg: 18, block: 0, kw: "雷霆", desc: "造成 18 傷害，高序列威力更強。" },
-          { id: "w_tide", name: "海嘯護壁", cost: 1, dmg: 3, block: 10, kw: "狂暴", desc: "獲得 10 護盾並造成 3 傷害。" }
+          { id: "w_gale", name: "狂瀾重擊", cost: 10, dmg: 100, block: 20, kw: "風暴", desc: "造成 100 傷害、獲得 20 護盾。" },
+          { id: "w_bolt", name: "怒濤雷霆", cost: 20, dmg: 180, block: 0, kw: "雷霆", desc: "造成 180 傷害，高序列威力更強。" },
+          { id: "w_tide", name: "海嘯護壁", cost: 10, dmg: 30, block: 100, kw: "狂暴", desc: "獲得 100 護盾並造成 30 傷害。" }
         ],
         unlockCards: {
-          8: { id: "w_roar", name: "暴風咆哮", cost: 1, dmg: 15, block: 4, kw: "風暴", desc: "晉升獎勵：造成 15 傷害並獲得 4 護盾。" },
-          6: { id: "w_thunder", name: "狂雷天降", cost: 2, dmg: 28, block: 0, kw: "雷霆", desc: "中序列秘技：造成 28 傷害。" },
-          4: { id: "w_domain", name: "海神領域", cost: 1, dmg: 28, block: 14, kw: "狂暴", desc: "半神權柄：造成 28 傷害與 14 護盾。" }
+          8: { id: "w_roar", name: "暴風咆哮", cost: 10, dmg: 150, block: 40, kw: "風暴", desc: "晉升獎勵：造成 150 傷害並獲得 40 護盾。" },
+          6: { id: "w_thunder", name: "狂雷天降", cost: 20, dmg: 280, block: 0, kw: "雷霆", desc: "中序列秘技：造成 280 傷害。" },
+          4: { id: "w_domain", name: "海神領域", cost: 12, dmg: 280, block: 140, kw: "狂暴", desc: "半神權柄：造成 280 傷害與 140 護盾。" }
         }
       }
     };
 
     const PROMOTION_RULES = {
-      9: { needDigestion: 30, gold: 20, hpCost: 4, madnessAdd: 10, maxHpGain: 15 },
-      8: { needDigestion: 40, gold: 30, hpCost: 6, madnessAdd: 14, maxHpGain: 15 },
-      7: { needDigestion: 55, gold: 45, hpCost: 10, madnessAdd: 18, maxHpGain: 18 },
-      6: { needDigestion: 70, gold: 65, hpCost: 14, madnessAdd: 22, maxHpGain: 20 },
-      5: { needDigestion: 85, gold: 85, hpCost: 18, madnessAdd: 26, maxHpGain: 22 },
-      4: { needDigestion: 100, gold: 110, hpCost: 24, madnessAdd: 30, maxHpGain: 25 },
-      3: { needDigestion: 115, gold: 140, hpCost: 30, madnessAdd: 35, maxHpGain: 28 },
-      2: { needDigestion: 130, gold: 170, hpCost: 36, madnessAdd: 40, maxHpGain: 32 },
-      1: { needDigestion: 150, gold: 200, hpCost: 45, madnessAdd: 45, maxHpGain: 40, maxMadnessReq: 75 }
+      9: { needDigestion: 30, gold: 20, hpCost: 40, madnessAdd: 10, maxHpGain: 150, spiritGain: 8 },
+      8: { needDigestion: 40, gold: 30, hpCost: 60, madnessAdd: 14, maxHpGain: 150, spiritGain: 8 },
+      7: { needDigestion: 55, gold: 45, hpCost: 100, madnessAdd: 18, maxHpGain: 180, spiritGain: 10 },
+      6: { needDigestion: 70, gold: 65, hpCost: 140, madnessAdd: 22, maxHpGain: 200, spiritGain: 12 },
+      5: { needDigestion: 85, gold: 85, hpCost: 180, madnessAdd: 26, maxHpGain: 220, spiritGain: 14 },
+      4: { needDigestion: 100, gold: 110, hpCost: 240, madnessAdd: 30, maxHpGain: 250, spiritGain: 15 },
+      3: { needDigestion: 115, gold: 140, hpCost: 300, madnessAdd: 35, maxHpGain: 280, spiritGain: 16 },
+      2: { needDigestion: 130, gold: 170, hpCost: 360, madnessAdd: 40, maxHpGain: 320, spiritGain: 18 },
+      1: { needDigestion: 150, gold: 200, hpCost: 450, madnessAdd: 45, maxHpGain: 400, spiritGain: 20, maxMadnessReq: 75 }
     };
 
-    // 每個關卡只保留 1 個名稱
     const LINEAR_LOCS = [
-      { id: "harbor", title: "霧港巡哨", type: "combat", enemyHp: 42, enemyAtk: 9, rewardGold: 45, rewardDigest: 22, repeatable: false },
+      { id: "harbor", title: "霧港巡哨", type: "combat", enemyHp: 420, enemyAtk: 90, rewardGold: 45, rewardDigest: 22, repeatable: false },
       { id: "market", title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "clock", title: "舊街鐘樓", type: "combat", enemyHp: 56, enemyAtk: 12, rewardGold: 60, rewardDigest: 28, repeatable: false },
+      { id: "clock", title: "舊街鐘樓", type: "combat", enemyHp: 560, enemyAtk: 120, rewardGold: 60, rewardDigest: 28, repeatable: false },
       { id: "sanctuary", title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "tribunal", title: "教會審判庭", type: "combat", enemyHp: 84, enemyAtk: 16, rewardGold: 85, rewardDigest: 36, repeatable: false },
-      { id: "gate", title: "神棄之門", type: "boss", enemyHp: 135, enemyAtk: 22, rewardGold: 150, rewardDigest: 55, repeatable: false }
+      { id: "tribunal", title: "教會審判庭", type: "combat", enemyHp: 840, enemyAtk: 160, rewardGold: 85, rewardDigest: 36, repeatable: false },
+      { id: "gate", title: "神棄之門", type: "boss", enemyHp: 1350, enemyAtk: 220, rewardGold: 150, rewardDigest: 55, repeatable: false }
     ];
 
     const REROLL_COSTS = [25, 40, 60];
@@ -437,8 +445,9 @@
     function App() {
       const [pathwayId, setPathwayId] = useState(null);
       const [seq, setSeq] = useState(9);
-      const [hp, setHp] = useState(80);
-      const [maxHp, setMaxHp] = useState(80);
+      const [hp, setHp] = useState(800);
+      const [maxHp, setMaxHp] = useState(800);
+      const [maxSpirit, setMaxSpirit] = useState(30);
       const [gold, setGold] = useState(90);
       const [digestion, setDigestion] = useState(0);
       const [madness, setMadness] = useState(12);
@@ -449,7 +458,7 @@
       const [clearedLocs, setClearedLocs] = useState([]);
       const [showDeckModal, setShowDeckModal] = useState(false);
       const [deckFilter, setDeckFilter] = useState("all");
-      const [logs, setLogs] = useState(["歡迎來到灰霧之上。請先選擇一條途徑開始。"]);
+      const [logs, setLogs] = useState(["歡迎來到灰霧之上。點擊任一途徑卡片即可開始。"]);
       const [hoveredCard, setHoveredCard] = useState(null);
 
       const [enemyHit, setEnemyHit] = useState(false);
@@ -483,8 +492,9 @@
         ].map((c, idx) => makeCardInstance({ ...c, pathway: pid, pathwayName: p.name }, idx + 1));
         setPathwayId(pid);
         setSeq(9);
-        setHp(80);
-        setMaxHp(80);
+        setHp(800);
+        setMaxHp(800);
+        setMaxSpirit(p.baseSpirit);
         setGold(90);
         setDigestion(0);
         setMadness(12);
@@ -496,7 +506,7 @@
         setCombat(null);
         setMarket(null);
         setSanctuaryOpen(false);
-        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥，踏入霧港。`]);
+        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥，靈性上限 ${p.baseSpirit}（每回合恢復 ${p.spiritRegen}）。`]);
       };
 
       const unlockNext = (idx) => {
@@ -523,8 +533,7 @@
             rewardDigest: loc.rewardDigest || 22,
             curse: 0,
             block: 0,
-            spirit: 3,
-            maxSpirit: 3,
+            spirit: maxSpirit,
             hand,
             drawPile: activeDeck.slice(4),
             discard: [],
@@ -542,7 +551,6 @@
           addLog("踏入暗巷黑市，享有 1 次免費重新整理。");
         } else if (loc.type === "sanctuary") {
           unlockNext(idx);
-          // 進入灰霧庇護所自動恢復至最佳狀態
           setHp(maxHp);
           setMadness(0);
           setSanctuaryOpen(true);
@@ -563,7 +571,7 @@
 
       const playCard = (card) => {
         if (!combat || combat.spirit < card.cost) return;
-        const seqBonus = Math.max(0, (9 - seq) * 3);
+        const seqBonus = Math.max(0, (9 - seq) * 30);
         const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
         const clashPenalty = card.pathway && card.pathway !== pathwayId ? 4 : 0;
 
@@ -578,8 +586,8 @@
           setMadness(m => {
             const next = m + clashPenalty;
             if (next >= 100) {
-              setHp(h => Math.max(1, h - 12));
-              addLog("【靈性失衡】失控達 100% 觸發反噬！扣除 12 生命，失控回落至 75%。");
+              setHp(h => Math.max(1, h - 120));
+              addLog("【靈性失衡】失控達 100% 觸發反噬！扣除 120 生命，失控回落至 75%。");
               return 75;
             }
             return next;
@@ -623,6 +631,7 @@
 
       const endTurn = () => {
         if (!combat) return;
+        const p = PATHWAYS[pathwayId];
         const rawAtk = combat.enemyAtk;
         const absorbed = Math.min(combat.block, rawAtk);
         const hpLoss = Math.max(0, rawAtk - absorbed);
@@ -630,7 +639,7 @@
 
         const nextHp = hp - hpLoss;
         setHp(nextHp);
-        addLog(`敵方攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}）。`);
+        addLog(`敵方攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}），下回合恢復 ${p.spiritRegen} 靈性。`);
 
         if (nextHp <= 0) {
           addLog("靈性潰散，本局結束。可重新選擇途徑。");
@@ -639,9 +648,10 @@
         }
 
         const pool = [...combat.hand, ...combat.drawPile, ...combat.discard];
+        const nextSpirit = Math.min(maxSpirit, combat.spirit + p.spiritRegen);
         setCombat({
           ...combat,
-          spirit: combat.maxSpirit,
+          spirit: nextSpirit,
           block: 0,
           turn: combat.turn + 1,
           hand: pool.slice(0, 4),
@@ -705,6 +715,7 @@
         setGold(g => g - rule.gold);
         setMaxHp(mh => mh + rule.maxHpGain);
         setHp(h => Math.max(1, h - rule.hpCost + rule.maxHpGain));
+        setMaxSpirit(ms => ms + rule.spiritGain);
         setMadness(m => Math.min(100, m + rule.madnessAdd));
         setDigestion(d => Math.max(0, d - rule.needDigestion));
         setSeq(nextSeq);
@@ -713,19 +724,19 @@
         if (unlock) {
           const newCard = makeCardInstance({ ...unlock, pathway: pathwayId, pathwayName: p.name }, Date.now() % 100000);
           setActiveDeck(prev => [...prev, newCard]);
-          addLog(`晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！生命上限 +${rule.maxHpGain}，並獲得新卡牌「${unlock.name}」！`);
+          addLog(`晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！生命上限 +${rule.maxHpGain}、靈性上限 +${rule.spiritGain}，獲得「${unlock.name}」！`);
         } else {
           const bonusCard = makeCardInstance({
             ...p.cards[0],
             name: `${p.cards[0].name}・昇華`,
-            dmg: (p.cards[0].dmg || 0) + (9 - nextSeq) * 3,
-            block: (p.cards[0].block || 0) + 4,
+            dmg: (p.cards[0].dmg || 0) + (9 - nextSeq) * 30,
+            block: (p.cards[0].block || 0) + 40,
             desc: `序列 ${nextSeq} 昇華牌：強化攻防效果。`,
             pathway: pathwayId,
             pathwayName: p.name
           }, Date.now() % 100000);
           setActiveDeck(prev => [...prev, bonusCard]);
-          addLog(`晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！生命上限 +${rule.maxHpGain}，並獲得「${bonusCard.name}」！`);
+          addLog(`晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！生命上限 +${rule.maxHpGain}、靈性上限 +${rule.spiritGain}，獲得「${bonusCard.name}」！`);
         }
       };
 
@@ -755,7 +766,7 @@
                 <div>
                   <h1 style={{ margin: "0 0 6px" }}>灰霧之上</h1>
                   <p style={{ margin: 0, color: "var(--muted)" }}>
-                    選擇途徑展開旅程。進入灰霧庇護所將自動恢復至最佳狀態。
+                    點擊下方任一途徑卡片直接展開旅程。進入灰霧庇護所將自動恢復至最佳狀態。
                   </p>
                 </div>
                 <NodeIcon type="sanctuary" />
@@ -763,12 +774,21 @@
             </div>
             <div className="grid-3">
               {Object.values(PATHWAYS).map(p => (
-                <div key={p.id} className="card">
+                <div
+                  key={p.id}
+                  className="card pathway-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => startGame(p.id)}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") startGame(p.id); }}
+                >
                   <div className="art-banner"><PathwayArt id={p.id} size={62} /></div>
-                  <span className="tag">{p.badge}</span>
-                  <h2 style={{ margin: "8px 0 6px" }}>{p.name}</h2>
-                  <p style={{ color: "var(--muted)", fontSize: 14 }}>{p.desc}</p>
-                  <button className="btn primary" onClick={() => startGame(p.id)}>以此途徑開始</button>
+                  <div className="row">
+                    <span className="tag">{p.badge}</span>
+                    <span className="tag own">靈性 {p.baseSpirit}｜回靈 +{p.spiritRegen}/回合</span>
+                  </div>
+                  <h2 style={{ margin: "10px 0 6px" }}>{p.name}</h2>
+                  <p style={{ color: "var(--muted)", fontSize: 14, margin: 0 }}>{p.desc}</p>
                 </div>
               ))}
             </div>
@@ -782,13 +802,12 @@
         : 0;
       const filteredReserve = reserveDeck.filter(c => deckFilter === "all" || (c.pathway || pathwayId) === deckFilter);
       const cardMadClass = madness >= 100 ? "mad-extreme" : madness >= 65 ? "mad-high" : madness >= 35 ? "mad-mid" : "";
-      const spiritEmpty = combat && combat.spirit === 0;
-      const currentSpirit = combat ? combat.spirit : 3;
-      const maxSpirit = combat ? combat.maxSpirit : 3;
+      const currentSpirit = combat ? combat.spirit : maxSpirit;
+      const noPlayableCard = combat && combat.hand.every(c => c.cost > combat.spirit);
 
       return (
         <div className={`app ${clashShake ? "clash-shake" : ""}`}>
-          {/* 我方狀態長條圖面板（取代原先頂部重複文字資訊列） */}
+          {/* 我方狀態長條圖面板 */}
           <div className={`card player-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
             <div className="row">
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -798,7 +817,7 @@
                     {p.name}｜序列 {seq}・<span style={{ color: "var(--gold)" }}>{p.seqNames[seq]}</span>
                   </div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    金鎊：{gold}｜消化度：{digestion}
+                    金鎊：{gold}｜消化度：{digestion}｜回靈速率：+{p.spiritRegen}/回合
                     {combat ? `｜護盾：${combat.block}` : ""}
                   </div>
                 </div>
@@ -816,7 +835,7 @@
                 <div className="bar-label"><span>生命</span><strong>{hp} / {maxHp}</strong></div>
                 <div className="bar-track"><div className="bar-fill hp" style={{ width: `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%` }} /></div>
               </div>
-              <div className={`bar-card ${spiritEmpty ? "spirit-empty" : ""}`}>
+              <div className={`bar-card ${noPlayableCard ? "spirit-empty" : ""}`}>
                 <div className="bar-label"><span>靈性</span><strong>{currentSpirit} / {maxSpirit}</strong></div>
                 <div className="bar-track"><div className="bar-fill spirit" style={{ width: `${Math.max(0, Math.min(100, (currentSpirit / maxSpirit) * 100))}%` }} /></div>
               </div>
@@ -869,7 +888,6 @@
           {combat && (
             <div className="card" style={{ marginBottom: 14 }}>
               <div className="combat-split">
-                {/* 敵方資訊獨立區塊 */}
                 <div className="enemy-box">
                   <EnemyArt type={combat.type} isHit={enemyHit} />
                   <div style={{ flex: 1 }}>
@@ -890,24 +908,16 @@
                   </div>
                 </div>
 
-                {/* 我方戰鬥加成摘要（與敵方分開） */}
                 <div className="bar-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 6 }}>
                   <div style={{ fontWeight: 700, color: "var(--gold)" }}>我方戰鬥狀態</div>
                   <div style={{ fontSize: 13, color: "var(--muted)" }}>
-                    序列 {seq}・{p.seqNames[seq]} 傷害加成：<strong>+{Math.max(0, (9 - seq) * 3)}</strong>
+                    序列 {seq}・{p.seqNames[seq]} 傷害加成：<strong>+{Math.max(0, (9 - seq) * 30)}</strong>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--muted)" }}>
                     當前護盾：<strong>{combat.block}</strong>｜失控倍率：<strong>{madness >= 65 ? "1.35x" : madness >= 35 ? "1.15x" : "1.0x"}</strong>
                   </div>
                 </div>
               </div>
-
-              {spiritEmpty && (
-                <div className="spirit-banner">
-                  <span>⚠ 本回合靈性已耗盡，無法再施放卡牌。</span>
-                  <strong>請點擊「結束回合」恢復靈性</strong>
-                </div>
-              )}
 
               <div className="hand">
                 {combat.hand.map(card => {
@@ -941,7 +951,7 @@
                 })}
               </div>
               <div style={{ marginTop: 12 }}>
-                <button className={`btn primary ${spiritEmpty ? "end-turn-pulse" : ""}`} onClick={endTurn}>
+                <button className={`btn primary ${noPlayableCard ? "end-turn-pulse" : ""}`} onClick={endTurn}>
                   結束回合
                 </button>
               </div>
@@ -1003,7 +1013,7 @@
                     晉升預覽：序列 {seq}・{p.seqNames[seq]} → 序列 {seq - 1}・{p.seqNames[seq - 1]}
                   </strong>
                   <p style={{ fontSize: 13, color: "var(--ok)", margin: "6px 0" }}>
-                    獎勵：生命上限 +{rule.maxHpGain}、卡牌基礎傷害 +3、獲得 1 張新序列專屬卡牌
+                    獎勵：生命上限 +{rule.maxHpGain}、靈性上限 +{rule.spiritGain}、卡牌基礎傷害 +30、獲得 1 張新序列專屬卡牌
                   </p>
                   <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0" }}>
                     需求：消化度 ≥ {rule.needDigestion}、金鎊 ≥ {rule.gold}、生命 &gt; {rule.hpCost}
