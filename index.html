@@ -265,7 +265,7 @@
                 <button
                   className="btn primary"
                   onClick={() => {
-                    try { localStorage.removeItem(SAVE_KEY); } catch {}
+                    try { localStorage.removeItem(SAVE_KEY); } catch (_e) {}
                     location.reload();
                   }}
                 >
@@ -517,7 +517,7 @@
         const parsed = JSON.parse(raw);
         if (!parsed || !PATHWAYS[parsed.pathwayId] || !Array.isArray(parsed.activeDeck)) return null;
         return parsed;
-      } catch {
+      } catch (_e) {
         return null;
       }
     }
@@ -571,10 +571,10 @@
           localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
           setSavedMeta(payload);
           setSavedAt(stamp);
-        } catch {}
+        } catch (_e) {}
       }, [pathwayId, seq, bestSeq, hp, maxHp, maxSpirit, gold, digestion, madness, activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx, clearedLocs, victory, stats, logs]);
 
-      const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch {} setSavedMeta(null); setSavedAt(null); };
+      const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (_e) {} setSavedMeta(null); setSavedAt(null); };
       const loadSave = () => {
         const data = readSave();
         if (!data) return;
@@ -823,7 +823,7 @@
                   <h1 style={{ margin: "0 0 6px" }}>灰霧之上</h1>
                   <p style={{ margin: 0, color: "var(--muted)" }}>完整三幕版｜點擊任一途徑卡片直接展開旅程（霧港區域 → 貝克蘭德暗影 → 神棄之地）。</p>
                 </div>
-                <NodeIcon type="sanctuary"/>
+                <NodeIcon type="sanctuary" />
               </div>
             </div>
             {savedMeta && metaPath && (
@@ -843,7 +843,7 @@
             <div className="grid-3">
               {Object.values(PATHWAYS).map(p => (
                 <div key={p.id} className="card pathway-card" role="button" tabIndex={0} onClick={() => startGame(p.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") startGame(p.id); }}>
-                  <div className="art-banner"><PathwayArt id="{p.id}" size="{62}"/></div>
+                  <div className="art-banner"><PathwayArt id={p.id} size={62} /></div>
                   <div className="row"><span className="tag">{p.badge}</span><span className="tag own">靈性 {p.baseSpirit}｜回靈 +{p.spiritRegen}/回合</span></div>
                   <h2 style={{ margin: "10px 0 6px" }}>{p.name}</h2>
                   <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 8px" }}>{p.desc}</p>
@@ -882,7 +882,7 @@
           <div className={`card player-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
             <div className="row">
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <PathwayArt id="{pathwayId}" size="{32}"/>
+                <PathwayArt id={pathwayId} size={32} />
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 700 }}>{p.name}｜序列 {seq}・<span style={{ color: "var(--gold)" }}>{p.seqNames[seq]}</span></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
@@ -919,7 +919,7 @@
                 return (
                   <div key={loc.id} className="map-step">
                     <button disabled={isLocked} className={`loc-btn ${isCleared ? "cleared" : ""} ${loc.repeatable && !isLocked ? "repeatable" : ""} ${currentLocId === loc.id ? "current" : ""}`} onClick={() => enterLoc(loc, globalIdx)}>
-                      <div className="node-head"><strong style={{ fontSize: 14 }}>{loc.title}</strong><NodeIcon type="{loc.type}"/></div>
+                      <div className="node-head"><strong style={{ fontSize: 14 }}>{loc.title}</strong><NodeIcon type={loc.type} /></div>
                       <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap" }}>
                         {isLocked && <span className="tag">未解鎖</span>}
                         {loc.repeatable && !isLocked && <span className="repeat-badge">可重複造訪</span>}
@@ -938,7 +938,7 @@
             <div className="card" style={{ marginBottom: 14 }}>
               <div className="combat-split">
                 <div className="enemy-box">
-                  <EnemyArt isHit="{enemyHit}" type="{combat.type}"/>
+                  <EnemyArt type={combat.type} isHit={enemyHit} />
                   <div style={{ flex: 1 }}>
                     <div className="row" style={{ marginBottom: 6 }}><strong style={{ color: "#ff9aa8", fontSize: 16 }}>{combat.title}</strong><span className="tag clash">第 {combat.turn} 回合</span></div>
                     <div className="bar-label"><span>敵方生命</span><strong>{combat.enemyHp} / {combat.enemyMaxHp}</strong></div>
@@ -960,7 +960,7 @@
                   <button key={card.uid} className={`play-card ${cardMadClass}`} disabled={combat.spirit < card.cost} onMouseEnter={() => setHoveredCard(card.uid)} onMouseLeave={() => setHoveredCard(null)} onClick={() => playCard(card)}>
                     <div>
                       <div className="row"><strong className="card-title">{distortText(card.name, madness, hoveredCard === card.uid)}</strong><span className="tag">{card.cost} 靈性</span></div>
-                      <CardArt kw="{card.kw}"/>
+                      <CardArt kw={card.kw} />
                       <div><span className="tag">{card.kw}</span>{card.pathway && card.pathway !== pathwayId && <span className="tag clash">異途共鳴</span>}</div>
                       <p className="card-desc" style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>{distortText(card.desc, madness, hoveredCard === card.uid)}</p>
                     </div>
@@ -974,7 +974,7 @@
           {market && (
             <div className="card" style={{ marginBottom: 14 }}>
               <div className="row">
-                <h2 style={{ margin: 0 }}><NodeIcon type="market"/>暗巷黑市</h2>
+                <h2 style={{ margin: 0 }}><NodeIcon type="market" />暗巷黑市</h2>
                 <div className="row">
                   <span style={{ fontSize: 13, color: "var(--muted)" }}>剩餘免費刷新：{market.freeRerollsLeft}</span>
                   <button className="btn primary" disabled={nextRerollCost > gold} onClick={rerollMarket}>{nextRerollCost === 0 ? "免費重新整理" : `重新整理（${nextRerollCost} 金鎊）`}</button>
@@ -985,7 +985,7 @@
                 {market.items.map(item => (
                   <div key={item.slotId} className="card" style={{ background: "var(--panel-2)" }}>
                     <div className="row"><strong>{item.name}</strong><span className="tag">{item.cost} 靈性</span></div>
-                    <CardArt kw="{item.kw}"/>
+                    <CardArt kw={item.kw} />
                     <p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p>
                     <button className="btn primary" disabled={gold < item.price} onClick={() => buyMarketCard(item)}>購入（{item.price} 金鎊）</button>
                   </div>
@@ -1034,7 +1034,7 @@
                 <div className="hand">
                   {activeDeck.map(c => (
                     <div key={c.uid} className="play-card">
-                      <div><strong>{c.name}</strong><CardArt kw="{c.kw}"/><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div>
+                      <div><strong>{c.name}</strong><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div>
                       <button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button>
                     </div>
                   ))}
@@ -1043,7 +1043,7 @@
                 <div className="hand">
                   {filteredReserve.map(c => (
                     <div key={c.uid} className="play-card">
-                      <div><strong>{c.name}</strong><CardArt kw="{c.kw}"/><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div>
+                      <div><strong>{c.name}</strong><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div>
                       <div className="row">
                         <button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button>
                         <button className="btn danger" disabled={gold < 25} onClick={() => purgeReserveCard(c.uid)}>剔除（25金鎊）</button>
@@ -1059,7 +1059,7 @@
     }
 
     const rootEl = document.getElementById("root");
-    ReactDOM.createRoot(rootEl).render(<ErrorBoundary><App/></ErrorBoundary>);
+    ReactDOM.createRoot(rootEl).render(<ErrorBoundary><App /></ErrorBoundary>);
   </script>
 </body>
 </html>
