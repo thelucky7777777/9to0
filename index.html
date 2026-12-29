@@ -57,6 +57,18 @@
       box-shadow: 0 8px 24px rgba(216, 178, 92, 0.18);
       transform: translateY(-3px);
     }
+    .save-banner {
+      background: linear-gradient(135deg, #1b2234, #262015);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
     .art-banner {
       width: 100%; height: 88px; border-radius: 10px; border: 1px solid var(--border);
       background: linear-gradient(135deg, #101420, #20283d);
@@ -126,9 +138,9 @@
 
     /* 戰鬥敵我分區 */
     .combat-split {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-bottom: 12px;
     }
-    @media (max-width: 780px) { .combat-split { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .combat-split { grid-template-columns: 1fr; } }
     .enemy-box {
       display: flex; align-items: center; gap: 14px;
       background: #1a121c; border: 1px solid #593045; border-radius: 12px; padding: 12px 14px;
@@ -136,6 +148,17 @@
     .enemy-svg {
       width: 80px; height: 80px; border-radius: 12px; background: #231628; border: 1px solid #6b3752;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .intent-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
+    .intent-pill {
+      padding: 2px 8px; border-radius: 999px; border: 1px solid #75405b;
+      background: #2b1828; color: #ffc2cc; font-weight: 600;
+    }
+    .intent-pill.next {
+      border-color: #46587a; background: #161e2e; color: #b9c9e8; font-weight: 400;
+    }
+    .intent-pill.warn {
+      border-color: #d8b25c; background: #2e2514; color: #f7df9e;
     }
 
     .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; margin-top: 12px; }
@@ -148,6 +171,7 @@
     .tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #262f45; color: #c7d2f0; margin-right: 4px; }
     .tag.clash { background: #3b1c26; color: #ff9aa8; }
     .tag.own { background: #1d352d; color: #7ee3be; }
+    .tag.passive { background: #28233d; color: #d8c8ff; }
     .log {
       background: #090b10; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
       max-height: 165px; overflow-y: auto; font-size: 13px; color: var(--muted);
@@ -161,14 +185,30 @@
     }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-    .victory-banner {
-      background: linear-gradient(135deg, #2b2312, #182330);
+    /* 通關結算面板 */
+    .victory-panel {
+      background: linear-gradient(145deg, #282113, #131c29);
       border: 1px solid var(--gold);
-      border-radius: 12px;
-      padding: 20px;
+      border-radius: 14px;
+      padding: 22px;
       margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .stat-box {
+      background: rgba(12, 16, 26, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
       text-align: center;
     }
+    .stat-box span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-box strong { font-size: 18px; color: var(--gold); }
 
     @keyframes spirit-empty-pulse {
       0%, 100% { box-shadow: 0 0 4px rgba(217, 93, 108, 0.25); }
@@ -231,6 +271,7 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect } = React;
 
+    const SAVE_KEY = "gray_fog_save_v1";
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
 
     function distortText(text, madness, isHovered) {
@@ -243,6 +284,24 @@
         if (frac < ratio) return GLITCH_CHARS[Math.floor(frac * 100) % GLITCH_CHARS.length];
         return ch;
       }).join("");
+    }
+
+    function formatDuration(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function readSavedGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.pathwayId) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
     }
 
     function PathwayArt({ id, size = 44 }) {
@@ -365,7 +424,8 @@
         id: "seer",
         name: "占卜家途徑",
         badge: "詭秘之影",
-        desc: "擅長靈視、替身與絲線操控，靈性充沛且每回合恢復較快。",
+        desc: "靈視預知敵方下一步、回合末留盾；序列 4 起可消耗護盾保命一次。",
+        passiveShort: "靈視預知＋替身留影",
         baseSpirit: 35,
         spiritRegen: 30,
         seqNames: {
@@ -389,7 +449,8 @@
         id: "demoness",
         name: "魔女途徑",
         badge: "災厄之鏡",
-        desc: "以黑炎、詛咒與鏡面折射折磨對手，節奏偏慢熱。",
+        desc: "詛咒不衰減且命中引爆灼燒真傷；格擋成功時反折傷害。",
+        passiveShort: "黑炎蝕骨＋鏡界反折",
         baseSpirit: 30,
         spiritRegen: 28,
         seqNames: {
@@ -413,7 +474,8 @@
         id: "sailor",
         name: "水手途徑",
         badge: "風暴之怒",
-        desc: "高體質與雷霆連擊，靠單回合爆發壓垮戰局。",
+        desc: "同回合連擊增傷；單次重擊觸發威懾降攻，回合末額外回靈。",
+        passiveShort: "怒濤連擊＋威懾蓄勢",
         baseSpirit: 28,
         spiritRegen: 25,
         seqNames: {
@@ -435,6 +497,14 @@
       }
     };
 
+    const INTENT_LABELS = {
+      attack: "攻擊",
+      heavy: "重擊",
+      guard: "凝護",
+      curse: "污染",
+      charge: "蓄力"
+    };
+
     const PROMOTION_RULES = {
       9: { needDigestion: 30, gold: 20, hpCost: 40, madnessAdd: 10, maxHpGain: 150, spiritGain: 8 },
       8: { needDigestion: 40, gold: 30, hpCost: 60, madnessAdd: 14, maxHpGain: 150, spiritGain: 8 },
@@ -447,7 +517,6 @@
       1: { needDigestion: 150, gold: 200, hpCost: 450, madnessAdd: 45, maxHpGain: 400, spiritGain: 20, maxMadnessReq: 75 }
     };
 
-    // 完整三幕線性區域（18 站）
     const ACTS = [
       { id: 1, title: "第一幕・霧港區域", startIdx: 0, endIdx: 5 },
       { id: 2, title: "第二幕・貝克蘭德暗影", startIdx: 6, endIdx: 11 },
@@ -455,27 +524,82 @@
     ];
 
     const LINEAR_LOCS = [
-      // 第一幕
-      { id: "a1_harbor", act: 1, title: "霧港巡哨", type: "combat", enemyHp: 420, enemyAtk: 90, rewardGold: 45, rewardDigest: 24, repeatable: false },
+      {
+        id: "a1_harbor", act: 1, title: "霧港巡哨", type: "combat", enemyHp: 420, rewardGold: 45, rewardDigest: 24, repeatable: false,
+        intents: [{ type: "attack", dmg: 90, label: "巡哨刺擊" }, { type: "guard", block: 60, label: "舉盾警戒" }]
+      },
       { id: "a1_market", act: 1, title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "a1_clock", act: 1, title: "舊街鐘樓", type: "combat", enemyHp: 560, enemyAtk: 120, rewardGold: 60, rewardDigest: 28, repeatable: false },
+      {
+        id: "a1_clock", act: 1, title: "舊街鐘樓", type: "combat", enemyHp: 560, rewardGold: 60, rewardDigest: 28, repeatable: false,
+        intents: [{ type: "curse", dmg: 75, madness: 8, label: "鐘聲低語" }, { type: "attack", dmg: 120, label: "鐵擺橫掃" }]
+      },
       { id: "a1_sanctuary", act: 1, title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "a1_blockade", act: 1, title: "港口封鎖線", type: "elite", enemyHp: 780, enemyAtk: 155, rewardGold: 85, rewardDigest: 38, repeatable: false },
-      { id: "a1_boss", act: 1, title: "霧港守門人", type: "boss", enemyHp: 1150, enemyAtk: 195, rewardGold: 130, rewardDigest: 50, repeatable: false },
-      // 第二幕
-      { id: "a2_slum", act: 2, title: "下城區異象", type: "combat", enemyHp: 980, enemyAtk: 185, rewardGold: 75, rewardDigest: 34, repeatable: false },
+      {
+        id: "a1_blockade", act: 1, title: "港口封鎖線", type: "elite", enemyHp: 780, rewardGold: 85, rewardDigest: 38, repeatable: false,
+        intents: [{ type: "attack", dmg: 155, label: "封鎖齊射" }, { type: "guard", block: 120, label: "鐵鏈壁壘" }, { type: "heavy", dmg: 210, label: "破港巨砲" }]
+      },
+      {
+        id: "a1_boss", act: 1, title: "霧港守門人", type: "boss", enemyHp: 1150, rewardGold: 130, rewardDigest: 50, repeatable: false,
+        intents: [
+          { type: "attack", dmg: 170, label: "門衛揮擊" },
+          { type: "curse", dmg: 110, madness: 10, label: "霧氣侵蝕" },
+          { type: "charge", dmg: 0, label: "灰霧聚攏" },
+          { type: "heavy", dmg: 280, label: "封港重斬" }
+        ]
+      },
+      {
+        id: "a2_slum", act: 2, title: "下城區異象", type: "combat", enemyHp: 980, rewardGold: 75, rewardDigest: 34, repeatable: false,
+        intents: [{ type: "curse", dmg: 120, madness: 9, label: "黑霧纏身" }, { type: "attack", dmg: 185, label: "暗巷突襲" }]
+      },
       { id: "a2_market", act: 2, title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "a2_ball", act: 2, title: "貴族舞會", type: "elite", enemyHp: 1380, enemyAtk: 235, rewardGold: 115, rewardDigest: 48, repeatable: false },
+      {
+        id: "a2_ball", act: 2, title: "貴族舞會", type: "elite", enemyHp: 1380, rewardGold: 115, rewardDigest: 48, repeatable: false,
+        intents: [{ type: "curse", dmg: 150, madness: 12, label: "假面魅惑" }, { type: "attack", dmg: 235, label: "銀刃交錯" }, { type: "guard", block: 200, heal: 80, label: "宴會回春" }]
+      },
       { id: "a2_sanctuary", act: 2, title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "a2_tribunal", act: 2, title: "教會審判庭", type: "combat", enemyHp: 1560, enemyAtk: 260, rewardGold: 120, rewardDigest: 50, repeatable: false },
-      { id: "a2_boss", act: 2, title: "暗影主教", type: "boss", enemyHp: 2150, enemyAtk: 310, rewardGold: 180, rewardDigest: 68, repeatable: false },
-      // 第三幕
-      { id: "a3_silver", act: 3, title: "白銀城外圍", type: "combat", enemyHp: 1950, enemyAtk: 300, rewardGold: 130, rewardDigest: 55, repeatable: false },
+      {
+        id: "a2_tribunal", act: 2, title: "教會審判庭", type: "combat", enemyHp: 1560, rewardGold: 120, rewardDigest: 50, repeatable: false,
+        intents: [{ type: "guard", block: 180, label: "聖徽結界" }, { type: "heavy", dmg: 260, label: "審判裁決" }]
+      },
+      {
+        id: "a2_boss", act: 2, title: "暗影主教", type: "boss", enemyHp: 2150, rewardGold: 180, rewardDigest: 68, repeatable: false,
+        intents: [
+          { type: "guard", block: 240, label: "黑曜聖盾" },
+          { type: "curse", dmg: 180, madness: 15, label: "異端宣告" },
+          { type: "attack", dmg: 270, label: "權杖震擊" },
+          { type: "charge", dmg: 0, label: "暗影聖典" },
+          { type: "heavy", dmg: 410, label: "永夜降臨" }
+        ]
+      },
+      {
+        id: "a3_silver", act: 3, title: "白銀城外圍", type: "combat", enemyHp: 1950, rewardGold: 130, rewardDigest: 55, repeatable: false,
+        intents: [{ type: "attack", dmg: 300, label: "獵魔長矛" }, { type: "guard", block: 240, label: "古盾列陣" }]
+      },
       { id: "a3_market", act: 3, title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "a3_dragon", act: 3, title: "巨龍遺跡", type: "elite", enemyHp: 2550, enemyAtk: 365, rewardGold: 170, rewardDigest: 70, repeatable: false },
+      {
+        id: "a3_dragon", act: 3, title: "巨龍遺跡", type: "elite", enemyHp: 2550, rewardGold: 170, rewardDigest: 70, repeatable: false,
+        intents: [
+          { type: "attack", dmg: 340, label: "龍尾掃擊" },
+          { type: "charge", dmg: 0, label: "古龍吐息蓄力" },
+          { type: "heavy", dmg: 490, label: "龍焰焚城" },
+          { type: "guard", block: 320, label: "逆鱗硬化" }
+        ]
+      },
       { id: "a3_sanctuary", act: 3, title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "a3_ruin", act: 3, title: "神戰廢墟", type: "combat", enemyHp: 2850, enemyAtk: 390, rewardGold: 190, rewardDigest: 75, repeatable: false },
-      { id: "a3_boss", act: 3, title: "神棄之門", type: "boss", enemyHp: 3800, enemyAtk: 460, rewardGold: 300, rewardDigest: 100, repeatable: false }
+      {
+        id: "a3_ruin", act: 3, title: "神戰廢墟", type: "combat", enemyHp: 2850, rewardGold: 190, rewardDigest: 75, repeatable: false,
+        intents: [{ type: "curse", dmg: 240, madness: 14, label: "殘神低語" }, { type: "heavy", dmg: 390, label: "斷劍餘威" }]
+      },
+      {
+        id: "a3_boss", act: 3, title: "神棄之門", type: "boss", enemyHp: 3800, rewardGold: 300, rewardDigest: 100, repeatable: false,
+        intents: [
+          { type: "curse", dmg: 260, madness: 18, label: "門扉侵蝕" },
+          { type: "attack", dmg: 400, label: "裂隙觸手" },
+          { type: "guard", block: 420, label: "神骸護壁" },
+          { type: "charge", dmg: 0, madness: 8, label: "裂隙擴張" },
+          { type: "heavy", dmg: 620, label: "神棄之怒" }
+        ]
+      }
     ];
 
     const REROLL_COSTS = [25, 40, 60];
@@ -502,7 +626,14 @@
       }));
     }
 
+    function getSeerRetentionRatio(seq) {
+      if (seq <= 4) return 0.5;
+      if (seq <= 6) return 0.4;
+      return 0.3;
+    }
+
     function App() {
+      const [savedMeta, setSavedMeta] = useState(() => readSavedGame());
       const [pathwayId, setPathwayId] = useState(null);
       const [seq, setSeq] = useState(9);
       const [hp, setHp] = useState(800);
@@ -523,6 +654,18 @@
       const [logs, setLogs] = useState(["歡迎來到灰霧之上。點擊任一途徑卡片展開三幕旅程。"]);
       const [hoveredCard, setHoveredCard] = useState(null);
 
+      // 結算統計
+      const [runStats, setRunStats] = useState({
+        turns: 0,
+        cardsPlayed: 0,
+        clashCount: 0,
+        enemiesDefeated: 0,
+        totalGoldEarned: 90,
+        lowestSeq: 9,
+        elapsedSec: 0,
+        startedAt: Date.now()
+      });
+
       const [enemyHit, setEnemyHit] = useState(false);
       const [playerHit, setPlayerHit] = useState(false);
       const [clashShake, setClashShake] = useState(false);
@@ -537,6 +680,97 @@
         else if (madness >= 35) document.body.classList.add("madness-mid");
       }, [madness]);
 
+      // 計時器（進行中且未通關時每秒累計）
+      useEffect(() => {
+        if (!pathwayId || victory) return;
+        const timer = setInterval(() => {
+          setRunStats(prev => ({ ...prev, elapsedSec: prev.elapsedSec + 1 }));
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [pathwayId, victory]);
+
+      // 自動存檔至 localStorage
+      useEffect(() => {
+        if (!pathwayId) return;
+        const snapshot = {
+          savedAt: new Date().toLocaleString("zh-Hant", { hour12: false }),
+          pathwayId,
+          seq,
+          hp,
+          maxHp,
+          maxSpirit,
+          gold,
+          digestion,
+          madness,
+          activeDeck,
+          reserveDeck,
+          activeAct,
+          currentLocId,
+          unlockedIdx,
+          clearedLocs,
+          victory,
+          logs,
+          combat,
+          market,
+          sanctuaryOpen,
+          runStats
+        };
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+          setSavedMeta({
+            savedAt: snapshot.savedAt,
+            pathwayId,
+            seq,
+            currentLocId,
+            victory
+          });
+        } catch {}
+      }, [
+        pathwayId, seq, hp, maxHp, maxSpirit, gold, digestion, madness,
+        activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx,
+        clearedLocs, victory, logs, combat, market, sanctuaryOpen, runStats
+      ]);
+
+      const clearSave = (resetToTitle = false) => {
+        try { localStorage.removeItem(SAVE_KEY); } catch {}
+        setSavedMeta(null);
+        if (resetToTitle) {
+          setPathwayId(null);
+          setCombat(null);
+          setMarket(null);
+          setSanctuaryOpen(false);
+          setVictory(false);
+        }
+      };
+
+      const loadSave = () => {
+        const s = readSavedGame();
+        if (!s || !PATHWAYS[s.pathwayId]) return;
+        setPathwayId(s.pathwayId);
+        setSeq(s.seq);
+        setHp(s.hp);
+        setMaxHp(s.maxHp);
+        setMaxSpirit(s.maxSpirit);
+        setGold(s.gold);
+        setDigestion(s.digestion);
+        setMadness(s.madness);
+        setActiveDeck(s.activeDeck || []);
+        setReserveDeck(s.reserveDeck || []);
+        setActiveAct(s.activeAct || 1);
+        setCurrentLocId(s.currentLocId || "a1_harbor");
+        setUnlockedIdx(s.unlockedIdx || 0);
+        setClearedLocs(s.clearedLocs || []);
+        setVictory(Boolean(s.victory));
+        setLogs(s.logs || ["已讀取上次存檔。"]);
+        setCombat(s.combat || null);
+        setMarket(s.market || null);
+        setSanctuaryOpen(Boolean(s.sanctuaryOpen));
+        setRunStats(s.runStats || {
+          turns: 0, cardsPlayed: 0, clashCount: 0, enemiesDefeated: 0,
+          totalGoldEarned: 90, lowestSeq: s.seq, elapsedSec: 0, startedAt: Date.now()
+        });
+      };
+
       const triggerAnim = (setter, ms = 380) => {
         setter(false);
         requestAnimationFrame(() => {
@@ -545,7 +779,7 @@
         });
       };
 
-      const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 40));
+      const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 45));
 
       const startGame = (pid) => {
         const p = PATHWAYS[pid];
@@ -570,7 +804,17 @@
         setCombat(null);
         setMarket(null);
         setSanctuaryOpen(false);
-        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥，靈性上限 ${p.baseSpirit}（每回合恢復 ${p.spiritRegen}）。`]);
+        setRunStats({
+          turns: 0,
+          cardsPlayed: 0,
+          clashCount: 0,
+          enemiesDefeated: 0,
+          totalGoldEarned: 90,
+          lowestSeq: 9,
+          elapsedSec: 0,
+          startedAt: Date.now()
+        });
+        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥（${p.passiveShort}）。`]);
       };
 
       const unlockNext = (idx) => {
@@ -596,20 +840,25 @@
             locIdx: idx,
             title: loc.title,
             type: loc.type,
+            intents: loc.intents,
             enemyHp: loc.enemyHp,
             enemyMaxHp: loc.enemyHp,
-            enemyAtk: loc.enemyAtk,
+            enemyBlock: 0,
+            enemyIntimidated: 0,
             rewardGold: loc.rewardGold || 50,
             rewardDigest: loc.rewardDigest || 24,
             curse: 0,
             block: 0,
             spirit: maxSpirit,
+            comboCount: 0,
+            intimidateSpiritBonus: false,
+            reviveUsed: false,
             hand,
             drawPile: activeDeck.slice(4),
             discard: [],
             turn: 1
           });
-          addLog(`進入「${loc.title}」。`);
+          addLog(`進入「${loc.title}」，首回合意圖：${loc.intents[0].label}。`);
         } else if (loc.type === "market") {
           unlockNext(idx);
           setMarket({
@@ -644,18 +893,70 @@
         setSanctuaryOpen(false);
       };
 
+      const applyDamageToEnemy = (enemyHp, enemyBlock, rawDmg) => {
+        const absorbed = Math.min(enemyBlock, rawDmg);
+        const hpDmg = Math.max(0, rawDmg - absorbed);
+        return {
+          nextHp: Math.max(0, enemyHp - hpDmg),
+          nextBlock: enemyBlock - absorbed,
+          hpDmg
+        };
+      };
+
       const playCard = (card) => {
         if (!combat || combat.spirit < card.cost) return;
         const seqBonus = Math.max(0, (9 - seq) * 30);
         const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
-        const clashPenalty = card.pathway && card.pathway !== pathwayId ? 4 : 0;
+        const isClash = Boolean(card.pathway && card.pathway !== pathwayId);
+        const clashPenalty = isClash ? 4 : 0;
 
-        const dmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult) : 0;
-        if (dmg > 0) triggerAnim(setEnemyHit, 360);
+        setRunStats(prev => ({
+          ...prev,
+          cardsPlayed: prev.cardsPlayed + 1,
+          clashCount: prev.clashCount + (isClash ? 1 : 0)
+        }));
 
-        const newEnemyHp = Math.max(0, combat.enemyHp - dmg - combat.curse);
+        let nextCombo = combat.comboCount;
+        let comboMult = 1;
+        let isAttackCard = (card.dmg || 0) > 0;
+
+        if (isAttackCard && pathwayId === "sailor") {
+          nextCombo += 1;
+          if (nextCombo === 2) comboMult = 1.15;
+          else if (nextCombo >= 3) comboMult = 1.3;
+        }
+
+        const baseDmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult * comboMult) : 0;
+        let burnDmg = 0;
+        if (isAttackCard && pathwayId === "demoness" && combat.curse > 0) {
+          const burnMult = seq <= 4 ? 1.5 : 1.0;
+          const madBurn = madness >= 65 ? 1.2 : 1.0;
+          burnDmg = Math.round(combat.curse * burnMult * madBurn);
+        }
+
+        const totalDmg = baseDmg + burnDmg;
+        if (totalDmg > 0) triggerAnim(setEnemyHit, 360);
+
+        const hitRes = applyDamageToEnemy(combat.enemyHp, combat.enemyBlock, totalDmg);
+        const newEnemyHp = hitRes.nextHp;
+        const newEnemyBlock = hitRes.nextBlock;
         const newBlock = combat.block + (card.block || 0);
         const newCurse = combat.curse + (card.curse || 0);
+
+        let nextIntimidated = combat.enemyIntimidated;
+        let nextIntimidateBonus = combat.intimidateSpiritBonus;
+        if (pathwayId === "sailor" && isAttackCard) {
+          const threshold = seq <= 6 ? 300 : 200;
+          if (baseDmg >= threshold && nextIntimidated === 0) {
+            nextIntimidated = 1;
+            nextIntimidateBonus = true;
+            addLog(`【威懾蓄勢】單次造成 ${baseDmg} 傷害，對敵方施加威懾（下攻 -20%）！`);
+          }
+        }
+
+        if (burnDmg > 0) {
+          addLog(`【黑炎蝕骨】引爆 ${combat.curse} 層詛咒，附加 ${burnDmg} 灼燒傷害。`);
+        }
 
         if (clashPenalty > 0) {
           setMadness(m => {
@@ -687,6 +988,11 @@
         if (newEnemyHp <= 0) {
           setGold(g => g + combat.rewardGold);
           setDigestion(d => Math.min(500, d + combat.rewardDigest));
+          setRunStats(prev => ({
+            ...prev,
+            enemiesDefeated: prev.enemiesDefeated + 1,
+            totalGoldEarned: prev.totalGoldEarned + combat.rewardGold
+          }));
           addLog(`平定「${combat.title}」！獲得 ${combat.rewardGold} 金鎊與 ${combat.rewardDigest} 消化度。`);
           leaveCurrentPanel(true, combat.locIdx);
           return;
@@ -696,6 +1002,10 @@
           ...combat,
           spirit: combat.spirit - card.cost,
           enemyHp: newEnemyHp,
+          enemyBlock: newEnemyBlock,
+          enemyIntimidated: nextIntimidated,
+          intimidateSpiritBonus: nextIntimidateBonus,
+          comboCount: nextCombo,
           block: newBlock,
           curse: newCurse,
           hand: nextHand,
@@ -706,29 +1016,101 @@
 
       const endTurn = () => {
         if (!combat) return;
+        setRunStats(prev => ({ ...prev, turns: prev.turns + 1 }));
         const p = PATHWAYS[pathwayId];
-        const rawAtk = combat.enemyAtk;
-        const absorbed = Math.min(combat.block, rawAtk);
-        const hpLoss = Math.max(0, rawAtk - absorbed);
-        if (hpLoss > 0) triggerAnim(setPlayerHit, 420);
+        const intent = combat.intents[(combat.turn - 1) % combat.intents.length];
+        let enemyHp = combat.enemyHp;
+        let enemyBlock = combat.enemyBlock;
+        let nextBlock = combat.block;
+        let nextReviveUsed = combat.reviveUsed;
 
-        const nextHp = hp - hpLoss;
+        if (intent.block) {
+          enemyBlock += intent.block;
+          addLog(`敵方「${intent.label}」獲得 ${intent.block} 護盾。`);
+        }
+        if (intent.heal) {
+          enemyHp = Math.min(combat.enemyMaxHp, enemyHp + intent.heal);
+          addLog(`敵方「${intent.label}」回復 ${intent.heal} 生命。`);
+        }
+        if (intent.madness) {
+          setMadness(m => Math.min(100, m + intent.madness));
+          addLog(`敵方「${intent.label}」使失控度 +${intent.madness}%。`);
+        }
+
+        let hpLoss = 0;
+        let absorbed = 0;
+        if (intent.dmg && intent.dmg > 0) {
+          let rawAtk = intent.dmg;
+          if (combat.locId === "a3_boss" && enemyHp <= combat.enemyMaxHp * 0.5 && (intent.type === "attack" || intent.type === "heavy")) {
+            rawAtk = Math.round(rawAtk * 1.15);
+          }
+          if (combat.enemyIntimidated > 0) {
+            rawAtk = Math.round(rawAtk * 0.8);
+          }
+          absorbed = Math.min(nextBlock, rawAtk);
+          hpLoss = Math.max(0, rawAtk - absorbed);
+          nextBlock -= absorbed;
+          if (hpLoss > 0) triggerAnim(setPlayerHit, 420);
+
+          if (pathwayId === "demoness" && absorbed > 0) {
+            const reflectRatio = seq <= 6 ? 0.4 : 0.25;
+            const reflectDmg = Math.round(absorbed * reflectRatio);
+            enemyHp = Math.max(0, enemyHp - reflectDmg);
+            triggerAnim(setEnemyHit, 320);
+            addLog(`【鏡界反折】反彈 ${reflectDmg} 傷害給敵方。`);
+          }
+          addLog(`敵方「${intent.label}」造成 ${rawAtk} 傷害（格擋 ${absorbed}，承受 ${hpLoss}）。`);
+        } else if (intent.type === "charge") {
+          addLog(`敵方「${intent.label}」正在蓄勢，請提防下回合重擊。`);
+        }
+
+        if (enemyHp <= 0) {
+          setGold(g => g + combat.rewardGold);
+          setDigestion(d => Math.min(500, d + combat.rewardDigest));
+          setRunStats(prev => ({
+            ...prev,
+            enemiesDefeated: prev.enemiesDefeated + 1,
+            totalGoldEarned: prev.totalGoldEarned + combat.rewardGold
+          }));
+          addLog(`反彈擊破「${combat.title}」！獲得 ${combat.rewardGold} 金鎊與 ${combat.rewardDigest} 消化度。`);
+          leaveCurrentPanel(true, combat.locIdx);
+          return;
+        }
+
+        let nextHp = hp - hpLoss;
+        if (nextHp <= 0 && pathwayId === "seer" && seq <= 4 && !nextReviveUsed && nextBlock > 0) {
+          nextHp = 1;
+          nextBlock = 0;
+          nextReviveUsed = true;
+          addLog("【替身留影】消耗剩餘護盾抵擋致死一擊，保留 1 生命！");
+        }
+
         setHp(nextHp);
-        addLog(`敵方攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}），恢復 ${p.spiritRegen} 靈性。`);
-
         if (nextHp <= 0) {
           addLog("靈性潰散，本局結束。可重新選擇途徑。");
+          clearSave(false);
           setPathwayId(null);
           return;
         }
 
+        const retainedBlock = pathwayId === "seer" ? Math.round(nextBlock * getSeerRetentionRatio(seq)) : 0;
+        const extraSpirit = combat.intimidateSpiritBonus ? 5 : 0;
+        const nextSpirit = Math.min(maxSpirit, combat.spirit + p.spiritRegen + extraSpirit);
+        if (extraSpirit > 0) addLog(`【威懾蓄勢】回合結束額外恢復 ${extraSpirit} 靈性。`);
+
+        const nextTurn = combat.turn + 1;
         const pool = [...combat.hand, ...combat.drawPile, ...combat.discard];
-        const nextSpirit = Math.min(maxSpirit, combat.spirit + p.spiritRegen);
         setCombat({
           ...combat,
+          enemyHp,
+          enemyBlock,
+          enemyIntimidated: Math.max(0, combat.enemyIntimidated - 1),
+          block: retainedBlock,
           spirit: nextSpirit,
-          block: 0,
-          turn: combat.turn + 1,
+          comboCount: 0,
+          intimidateSpiritBonus: false,
+          reviveUsed: nextReviveUsed,
+          turn: nextTurn,
           hand: pool.slice(0, 4),
           drawPile: pool.slice(4),
           discard: []
@@ -794,6 +1176,7 @@
         setMadness(m => Math.min(100, m + rule.madnessAdd));
         setDigestion(d => Math.max(0, d - rule.needDigestion));
         setSeq(nextSeq);
+        setRunStats(prev => ({ ...prev, lowestSeq: Math.min(prev.lowestSeq, nextSeq) }));
 
         const unlock = p.unlockCards[nextSeq];
         if (unlock) {
@@ -834,6 +1217,8 @@
       };
 
       if (!pathwayId) {
+        const savedLoc = savedMeta ? LINEAR_LOCS.find(l => l.id === savedMeta.currentLocId) : null;
+        const savedPath = savedMeta ? PATHWAYS[savedMeta.pathwayId] : null;
         return (
           <div className="app">
             <div className="card" style={{ marginBottom: 16 }}>
@@ -847,6 +1232,24 @@
                 <NodeIcon type="sanctuary" />
               </div>
             </div>
+
+            {savedMeta && savedPath && (
+              <div className="save-banner">
+                <div>
+                  <div style={{ fontWeight: 700, color: "var(--gold)" }}>
+                    偵測到自動存檔：{savedPath.name}・序列 {savedMeta.seq}（{savedLoc ? savedLoc.title : "旅途中"}）
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                    儲存時間：{savedMeta.savedAt}{savedMeta.victory ? "・已通關" : ""}
+                  </div>
+                </div>
+                <div className="row">
+                  <button className="btn primary" onClick={loadSave}>繼續上次旅程</button>
+                  <button className="btn danger" onClick={() => clearSave(false)}>清除存檔</button>
+                </div>
+              </div>
+            )}
+
             <div className="grid-3">
               {Object.values(PATHWAYS).map(p => (
                 <div
@@ -863,7 +1266,8 @@
                     <span className="tag own">靈性 {p.baseSpirit}｜回靈 +{p.spiritRegen}/回合</span>
                   </div>
                   <h2 style={{ margin: "10px 0 6px" }}>{p.name}</h2>
-                  <p style={{ color: "var(--muted)", fontSize: 14, margin: 0 }}>{p.desc}</p>
+                  <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 8px" }}>{p.desc}</p>
+                  <span className="tag passive">{p.passiveShort}</span>
                 </div>
               ))}
             </div>
@@ -882,15 +1286,30 @@
       const actInfo = ACTS[activeAct - 1];
       const visibleLocs = LINEAR_LOCS.slice(actInfo.startIdx, actInfo.endIdx + 1);
 
+      const curIntent = combat ? combat.intents[(combat.turn - 1) % combat.intents.length] : null;
+      const nextIntent = combat ? combat.intents[combat.turn % combat.intents.length] : null;
+
       return (
         <div className={`app ${clashShake ? "clash-shake" : ""}`}>
           {victory && (
-            <div className="victory-banner">
-              <h2 style={{ margin: "0 0 8px", color: "var(--gold)" }}>登臨灰霧之巔</h2>
-              <p style={{ margin: "0 0 12px", color: "var(--text)" }}>
-                你以「{p.name}」序列 {seq}・{p.seqNames[seq]} 之姿通過完整三幕試煉，平定神棄之門！
+            <div className="victory-panel">
+              <h2 style={{ margin: "0 0 6px", color: "var(--gold)" }}>通關結算・登臨灰霧之巔</h2>
+              <p style={{ margin: 0, color: "var(--text)", fontSize: 14 }}>
+                「{p.name}」最終停留在序列 {seq}・{p.seqNames[seq]}，成功平定神棄之門。
               </p>
-              <button className="btn primary" onClick={() => setPathwayId(null)}>開啟新旅程</button>
+              <div className="stats-grid">
+                <div className="stat-box"><span>通關耗時</span><strong>{formatDuration(runStats.elapsedSec)}</strong></div>
+                <div className="stat-box"><span>最高序列</span><strong>序列 {runStats.lowestSeq}</strong></div>
+                <div className="stat-box"><span>擊破敵人</span><strong>{runStats.enemiesDefeated}</strong></div>
+                <div className="stat-box"><span>總回合數</span><strong>{runStats.turns}</strong></div>
+                <div className="stat-box"><span>打出卡牌</span><strong>{runStats.cardsPlayed}</strong></div>
+                <div className="stat-box"><span>異途共鳴</span><strong>{runStats.clashCount}</strong></div>
+                <div className="stat-box"><span>累計金鎊</span><strong>{runStats.totalGoldEarned}</strong></div>
+              </div>
+              <div className="row" style={{ justifyContent: "center" }}>
+                <button className="btn primary" onClick={() => clearSave(true)}>清除存檔並開新局</button>
+                <button className="btn" onClick={() => setPathwayId(null)}>返回主畫面</button>
+              </div>
             </div>
           )}
 
@@ -904,7 +1323,7 @@
                     {p.name}｜序列 {seq}・<span style={{ color: "var(--gold)" }}>{p.seqNames[seq]}</span>
                   </div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    金鎊：{gold}｜消化度：{digestion}｜回靈速率：+{p.spiritRegen}/回合
+                    金鎊：{gold}｜消化度：{digestion}｜回靈：+{p.spiritRegen}/回合｜已自動存檔
                     {combat ? `｜護盾：${combat.block}` : ""}
                   </div>
                 </div>
@@ -913,7 +1332,8 @@
                 <button className="btn" onClick={() => setShowDeckModal(true)}>
                   編輯牌組（{activeDeck.length}／{reserveDeck.length}）
                 </button>
-                <button className="btn" onClick={() => setPathwayId(null)}>重開</button>
+                <button className="btn" onClick={() => setPathwayId(null)}>主畫面</button>
+                <button className="btn danger" onClick={() => clearSave(true)}>重開</button>
               </div>
             </div>
 
@@ -989,7 +1409,7 @@
             </div>
           </div>
 
-          {combat && (
+          {combat && curIntent && (
             <div className="card" style={{ marginBottom: 14 }}>
               <div className="combat-split">
                 <div className="enemy-box">
@@ -1006,8 +1426,22 @@
                     <div className="bar-track" style={{ marginBottom: 8 }}>
                       <div className="bar-fill enemy" style={{ width: `${Math.max(0, Math.min(100, (combat.enemyHp / combat.enemyMaxHp) * 100))}%` }} />
                     </div>
-                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                      攻擊意圖：<strong style={{ color: "#ff9aa8" }}>{combat.enemyAtk}</strong>｜詛咒層數：<strong style={{ color: "#c678dd" }}>{combat.curse}</strong>
+                    <div className="intent-row">
+                      <span className={`intent-pill ${curIntent.type === "heavy" || curIntent.type === "charge" ? "warn" : ""}`}>
+                        本回：{INTENT_LABELS[curIntent.type]}・{curIntent.label}
+                        {curIntent.dmg ? ` (${curIntent.dmg})` : ""}
+                        {curIntent.block ? ` +${curIntent.block}盾` : ""}
+                      </span>
+                      {pathwayId === "seer" && nextIntent && (
+                        <span className="intent-pill next">
+                          靈視下回：{INTENT_LABELS[nextIntent.type]}
+                          {seq <= 6 ? `・${nextIntent.label}${nextIntent.dmg ? ` (${nextIntent.dmg})` : ""}` : ""}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>
+                      敵盾：<strong>{combat.enemyBlock}</strong>｜詛咒：<strong>{combat.curse}</strong>
+                      {combat.enemyIntimidated > 0 && <span style={{ color: "#8fd3ff" }}>｜威懾(-20%攻)</span>}
                     </div>
                   </div>
                 </div>
@@ -1020,6 +1454,21 @@
                   <div style={{ fontSize: 13, color: "var(--muted)" }}>
                     當前護盾：<strong>{combat.block}</strong>｜失控倍率：<strong>{madness >= 65 ? "1.35x" : madness >= 35 ? "1.15x" : "1.0x"}</strong>
                   </div>
+                  {pathwayId === "seer" && (
+                    <div style={{ fontSize: 12, color: "#f0d388" }}>
+                      留盾 {Math.round(getSeerRetentionRatio(seq) * 100)}%{seq <= 4 ? `｜保命：${combat.reviveUsed ? "已用" : "可用"}` : ""}
+                    </div>
+                  )}
+                  {pathwayId === "demoness" && (
+                    <div style={{ fontSize: 12, color: "#ff9aa8" }}>
+                      蝕骨倍率：{seq <= 4 ? "1.5x" : "1.0x"}｜反折：{seq <= 6 ? "40%" : "25%"}
+                    </div>
+                  )}
+                  {pathwayId === "sailor" && (
+                    <div style={{ fontSize: 12, color: "#8fd3ff" }}>
+                      本回連擊：{combat.comboCount}｜蓄勢門檻：{seq <= 6 ? 300 : 200}
+                    </div>
+                  )}
                 </div>
               </div>
 
