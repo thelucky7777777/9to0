@@ -2,2110 +2,671 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Pathway to the God</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>灰霧尖塔：途徑與序列原型</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
   <style>
     :root {
-      --bg: #0f1215;
-      --shell: #1d2228;
-      --brass: #b8954c;
-      --brass-dim: #7b6230;
-      --text: #e6e2d8;
-      --muted: #a2aab0;
-      --danger: #d96b78;
+      --bg: #0c0e14;
+      --panel: #151924;
+      --panel-2: #1c2231;
+      --border: #2c354d;
+      --text: #e6e9f2;
+      --muted: #9aa4bd;
+      --gold: #d8b25c;
+      --danger: #d95d6c;
+      --ok: #57c49a;
     }
-
-    * { box-sizing: border-box; user-select: none; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #171c2b 0%, var(--bg) 65%);
+      color: var(--text);
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at top, #1d252c, var(--bg) 70%);
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      padding: 16px;
     }
-
-    .device {
-      width: 100%;
-      max-width: 440px;
-      background: linear-gradient(160deg, #283038, var(--shell));
-      border: 2px solid var(--brass);
-      border-radius: 24px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 0 2px #0c0f12;
-      touch-action: manipulation;
+    .app { max-width: 1120px; margin: 0 auto; padding: 18px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px;
+      margin-bottom: 16px;
     }
-
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
+    .stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; }
+    .stat strong { color: var(--gold); }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 13px; cursor: pointer; font-size: 14px; transition: .15s;
     }
-
-    .title-group {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    .btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: #2c2414; border-color: var(--gold); color: #f6df9e; }
+    .btn.danger { background: #2c151b; border-color: var(--danger); color: #ffc5cc; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
     }
-
-    .title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--brass);
-      letter-spacing: 0.05em;
+    .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+    .node {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      text-align: left; color: var(--text); cursor: pointer;
     }
-
-    .seq-info {
-      font-size: 12px;
-      color: var(--text);
+    .node.done { opacity: .55; border-style: dashed; }
+    .node.current { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; margin-top: 12px; }
+    .play-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer;
+      text-align: left; color: var(--text);
     }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .status-pill {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(184,149,76,0.45);
-      background: rgba(0,0,0,0.28);
-      color: #f3e5c2;
-    }
-
-    .status-pill.warn {
-      border-color: var(--danger);
-      color: #ffb8c0;
-      background: rgba(92,20,28,0.45);
-    }
-
-    button.icon-btn {
-      appearance: none;
-      border: 1px solid rgba(184,149,76,0.5);
-      background: rgba(255,255,255,0.06);
-      color: #f3e5c2;
-      padding: 4px 8px;
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 11px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    button.icon-btn:hover { border-color: var(--brass); }
-
-    .screen-wrap {
-      position: relative;
-      border-radius: 14px;
-      padding: 10px;
-      background: #101417;
-      border: 2px solid var(--brass-dim);
-      overflow: hidden;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 8px;
-      image-rendering: pixelated;
-    }
-
-    .guide-banner {
-      margin-top: 10px;
-      background: rgba(184,149,76,0.12);
-      border: 1px solid rgba(184,149,76,0.4);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
-      line-height: 1.45;
-      color: #f5e8c8;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .guide-banner.alert {
-      background: rgba(92,20,28,0.38);
-      border-color: var(--danger);
-      color: #ffd0d6;
-    }
-
-    .stats {
-      margin-top: 10px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      font-size: 12px;
-    }
-
-    .stat {
-      background: rgba(0,0,0,0.28);
-      border: 1px solid rgba(184,149,76,0.25);
-      border-radius: 8px;
-      padding: 7px 9px;
-    }
-
-    .stat-label { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
-    .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
-    .bar > i { display: block; height: 100%; background: var(--brass); transition: width 0.2s; }
-
-    .controls {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    button.key {
-      appearance: none;
-      border: 1px solid var(--brass);
-      background: linear-gradient(180deg, #3b3324, #221d14);
-      color: #f3e5c2;
-      padding: 10px 6px;
-      border-radius: 10px;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    button.key:active { transform: translateY(1px); filter: brightness(0.92); }
-
-    .section-title {
-      margin-top: 12px;
-      margin-bottom: 6px;
-      font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
-
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 7px;
-    }
-
-    button.act {
-      appearance: none;
-      border: 1px solid rgba(184,149,76,0.42);
-      background: rgba(255,255,255,0.04);
-      color: var(--text);
-      padding: 8px 9px;
-      border-radius: 8px;
-      font-family: inherit;
-      text-align: left;
-      cursor: pointer;
-      touch-action: manipulation;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    button.act:hover:not(:disabled) { border-color: var(--brass); background: rgba(184,149,76,0.1); }
-    button.act:disabled { opacity: 0.42; cursor: not-allowed; }
-    button.act.primary { border-color: var(--brass); background: rgba(184,149,76,0.18); color: #f8ebc8; }
-    button.act.danger { border-color: rgba(217,107,120,0.7); background: rgba(92,20,28,0.32); color: #ffd4d9; }
-
-    .act-name { font-size: 12px; font-weight: 700; }
-    .act-sub { font-size: 10px; color: var(--muted); }
-
-    .drawer {
-      margin-top: 10px;
-      background: rgba(0,0,0,0.35);
-      border: 1px solid rgba(184,149,76,0.3);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 11px;
-      line-height: 1.55;
-      display: none;
-    }
-
-    .drawer.open { display: block; }
-
-    .drawer-tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .drawer-tabs button {
-      flex: 1;
-      padding: 5px 6px;
-      font-size: 11px;
-      border-radius: 6px;
-      border: 1px solid rgba(184,149,76,0.35);
-      background: rgba(255,255,255,0.03);
-      color: var(--muted);
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .drawer-tabs button.active {
-      background: rgba(184,149,76,0.2);
-      color: #f6e7c5;
-      border-color: var(--brass);
-    }
-
-    .tool-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .tool-row button.act { flex-direction: row; align-items: center; padding: 6px 8px; }
-
-    .checklist {
-      margin: 6px 0 0;
-      padding-left: 16px;
-      color: var(--text);
-    }
-
+    .play-card:hover:not(:disabled) { border-color: var(--gold); }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #262f45; color: #c7d2f0; margin-right: 4px; }
+    .tag.clash { background: #3b1c26; color: #ff9aa8; }
     .log {
-      margin-top: 10px;
-      background: rgba(0,0,0,0.35);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 11px;
-      line-height: 1.5;
-      color: #cfd5d8;
-      max-height: 76px;
-      overflow-y: auto;
+      background: #090b10; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      max-height: 160px; overflow-y: auto; font-size: 13px; color: var(--muted);
     }
-
-    .log > div { word-break: break-word; }
-    #prologueOptions button.act, #sceneOptions button.act { min-height: 52px; font-size: 14px; justify-content: center; }
-    #pathSelect { width: 100%; margin-bottom: 8px; padding: 8px; font: inherit; font-size: 13px; background: #14181c; color: #f3e5c2; border: 1px solid var(--brass-dim); border-radius: 8px; }
-    summary.section-title { cursor: pointer; padding: 6px 0; }
-    body { display: block; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
-    .device { margin: 0 auto; }
-    .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; background: #14181c; border-top: 1px solid var(--brass);
-      padding: 10px max(10px, calc((100% - 440px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)); }
-    button.key { min-height: 52px; }
-    .controls { display: none !important; }
-    body { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    #btnSight, #btnHunt { width: 100%; min-height: 48px; margin-bottom: 8px; justify-content: center; }
-    #fightOptions button.act { min-height: 56px; font-size: 15px; justify-content: center; }
-    progress { width: 100%; height: 14px; }
-    canvas#lcd { touch-action: manipulation; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 20px;
+      width: min(820px, 100%); max-height: 85vh; overflow-y: auto;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .bar { height: 8px; background: #232a3d; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar > div { height: 100%; background: var(--gold); transition: width .2s; }
+    .bar.danger > div { background: var(--danger); }
   </style>
 </head>
 <body>
-  <div id="prologue" style="display:none; position:fixed; inset:0; z-index:20; overflow-y:auto; background:#101417; padding:calc(28px + env(safe-area-inset-top, 0px)) 18px 28px;">
-    <div style="max-width:440px; margin:0 auto; display:grid; gap:14px; line-height:1.7;">
-      <strong id="prologueTitle" style="color:var(--brass);"></strong>
-      <div id="prologueText" style="font-size:16px;"></div>
-      <div id="prologueOptions" style="display:grid; gap:10px;"></div>
-      <button class="icon-btn" id="prologueImport" style="margin-top:24px; justify-self:center;">匯入舊存檔</button>
-    </div>
-  </div>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
 
-  <div id="scene" style="display:none; position:fixed; inset:0; z-index:19; overflow-y:auto; background:#101417; padding:calc(28px + env(safe-area-inset-top, 0px)) 18px 28px;">
-    <div style="max-width:440px; margin:0 auto; display:grid; gap:14px; line-height:1.7;">
-      <strong id="sceneTitle" style="color:var(--brass);"></strong>
-      <div id="sceneRule" style="font-size:12px; color:var(--muted);"></div>
-      <div id="sceneText" style="font-size:16px;"></div>
-      <div id="sceneOptions" style="display:grid; gap:10px;"></div>
-    </div>
-  </div>
-
-  <div id="fight" style="display:none; position:fixed; inset:0; z-index:18; overflow-y:auto; background:#101417; padding:calc(28px + env(safe-area-inset-top, 0px)) 18px 28px;">
-    <div style="max-width:440px; margin:0 auto; display:grid; gap:12px; line-height:1.6;">
-      <strong id="fightTitle" style="color:var(--brass);"></strong>
-      <progress id="foeBar" max="1"></progress>
-      <div id="fightIntent" style="font-size:16px;"></div>
-      <div id="fightMsg" style="min-height:3.2em;"></div>
-      <div id="meText"></div>
-      <progress id="meBar" max="1"></progress>
-      <div id="fightOptions" style="display:grid; gap:10px;"></div>
-    </div>
-  </div>
-
-  <div class="device">
-    <div class="header">
-      <div class="title-group">
-        <span class="title">PATHWAY TO THE GOD</span>
-        <span class="seq-info" id="seqBadge">序列 9 · 占卜家</span>
-      </div>
-      <div class="header-right">
-        <span class="status-pill" id="fsmBadge">靈性穩定</span>
-        <button class="icon-btn" id="btnGuide">手記</button>
-        <button class="icon-btn" id="btnTools">存檔</button>
-      </div>
-    </div>
-
-    <div id="perkText" style="font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.5;"></div>
-
-    <div class="screen-wrap">
-      <canvas id="lcd" width="240" height="140"></canvas>
-    </div>
-
-    <div class="guide-banner" id="guideBanner">
-      <span id="guideText">指引載入中…</span>
-    </div>
-
-    <div class="guide-banner alert" id="omenBox" style="display:none;">
-      <div id="omenText"></div>
-      <div class="tool-row">
-        <button class="act" id="omenGaze">凝視</button>
-        <button class="act" id="omenResist">抵抗</button>
-        <button class="act" id="omenListen">聆聽</button>
-      </div>
-    </div>
-
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-label"><span>魔藥消化</span><span id="vD">0%</span></div>
-        <div class="bar"><i id="bD" style="width:0%"></i></div>
-      </div>
-      <div class="stat">
-        <div class="stat-label"><span>理智</span><span id="vS">100%</span></div>
-        <div class="bar"><i id="bS" style="width:100%"></i></div>
-      </div>
-      <div class="stat">
-        <div class="stat-label"><span>污染</span><span id="vC">0%</span></div>
-        <div class="bar"><i id="bC" style="width:0%"></i></div>
-      </div>
-      <div class="stat">
-        <div class="stat-label"><span>扮演契合</span><span id="vP">0%</span></div>
-        <div class="bar"><i id="bP" style="width:0%"></i></div>
-      </div>
-    </div>
-
-    <div class="controls">
-      <button class="key" id="btnA">[A] 切換</button>
-      <button class="key" id="btnB">[B] 確認</button>
-      <button class="key" id="btnC">[C] 靈視/中止</button>
-    </div>
-
-    <button class="act" id="btnSight">開啟靈視</button>
-    <button class="act" id="btnHunt">⚔️ 夜間巡行</button>
-
-    <details id="actionBox" open>
-    <summary class="section-title">行動</summary>
-    <div class="actions">
-      <button class="act primary" data-cmd="minigame">
-        <span class="act-name">踐行扮演法</span>
-        <span class="act-sub" id="gameSub">消化魔藥的主要途徑</span>
-      </button>
-      <button class="act" data-cmd="promote" id="btnPromote">
-        <span class="act-name">晉升儀式</span>
-        <span class="act-sub" id="promoteSub">魔藥完全消化後晉升</span>
-      </button>
-      <button class="act" data-cmd="feed">
-        <span class="act-name">吃黑麵包</span>
-        <span class="act-sub">消化 +6、理智 +5、污染 +3</span>
-      </button>
-      <button class="act" data-cmd="clean">
-        <span class="act-name">淨化儀式</span>
-        <span class="act-sub">降低污染 -22</span>
-      </button>
-      <button class="act" data-cmd="meditate">
-        <span class="act-name">靜心冥想</span>
-        <span class="act-sub">理智 +14、污染 -6、修復時間異常</span>
-      </button>
-      <button class="act" data-cmd="act">
-        <span class="act-name">日常扮演</span>
-        <span class="act-sub">扮演 +6、消化 +4、污染 +4</span>
-      </button>
-      <button class="act" id="btnJump" style="display:none;"><span class="act-name">跳轉晉升</span><span class="act-sub">達成晉升條件後，改走相鄰途徑</span></button>
-      <button class="act" data-cmd="mask" id="btnMask">
-        <span class="act-name">無面演出</span>
-        <span class="act-sub">序列 7 以上可用</span>
-      </button>
-      <button class="act" data-cmd="fool" id="btnFool">
-        <span class="act-name">愚弄時間</span>
-        <span class="act-sub">序列 1 終局儀式（需血月+靈視）</span>
-      </button>
-    </div>
-
-    <div class="actions" id="rescueRow" style="display:none; grid-template-columns:1fr; margin-top:7px;">
-      <button class="act danger" data-cmd="rescue">
-        <span class="act-name">服用鎮靜藥劑</span>
-        <span class="act-sub">理智 +30、污染 -15，壓下失控徵兆</span>
-      </button>
-    </div>
-
-    </details>
-
-    <div class="drawer" id="drawer">
-      <div class="drawer-tabs">
-        <button class="active" id="tabGuide">晉升指引</button>
-        <button id="tabSave">存檔備份</button>
-        <button id="tabSim">除錯工具</button>
-      </div>
-
-      <div id="panelGuide">
-        <div><strong>目前目標：</strong><span id="guideDetail"></span></div>
-        <ul class="checklist" id="ritualList"></ul>
-        <div style="margin-top:6px; color:var(--muted);">
-          提示：沉睡期間最多計算 12 小時；若切出太久或污染過高，回來記得先淨化或冥想。
-        </div>
-      </div>
-
-      <div id="panelSave" style="display:none;">
-        <div>遊戲會自動存檔在本機瀏覽器，建議換裝置前先匯出 JSON 備份。</div>
-        <div class="tool-row">
-          <button class="act" id="exportSave"><span class="act-name">匯出存檔 JSON</span></button>
-          <button class="act" id="importSave"><span class="act-name">匯入存檔 JSON</span></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden />
-        </div>
-      </div>
-
-      <div id="panelSim" style="display:none;">
-        <div>指定途徑（除錯用）</div>
-        <select id="pathSelect" aria-label="指定途徑"></select>
-        <div>僅供除錯，會直接改變目前的遊戲狀態。</div>
-        <div class="tool-row">
-          <button class="act" id="sim12h"><span class="act-name">+12h 離線</span></button>
-          <button class="act" id="simBack"><span class="act-name">模擬調錶</span></button>
-          <button class="act" id="simMoon"><span class="act-name">切換血月</span></button>
-          <button class="act" id="simOracle"><span class="act-name">原始月亮神示</span></button>
-          <button class="act" id="simWhite"><span class="act-name">純白巨月</span></button>
-          <button class="act" id="simReset"><span class="act-name">重置存檔</span></button>
-        </div>
-      </div>
-    </div>
-
-    <details><summary class="section-title">非凡日誌</summary><div class="log" id="log"></div></details>
-  </div>
-
-  <script>
-    const STORAGE_KEY = "sefirah_terminal_proto_v1";
-    const MAX_IMPORT_BYTES = 256 * 1024;
-    const DELTA_MAX_MIN = 720;
-    const PARAMS = { rC: 1.5, cTh: 50, alpha: 0.08, rS: 1.2, rD: 3.0 };
-    // 血月節奏（已依遊戲時間壓縮，可自行調整）
-    const BLOOD_MOON = {
-      durationMs: 3 * 60_000,   // 每次持續
-      cooldownMs: 10 * 60_000,  // 兩次之間至少間隔
-      chancePerSec: 1 / 900,    // 冷卻後每秒觸發機率
-      swellMs: 3000,            // 膨脹動畫
-      gain: 1.25,               // 靈界增強：扮演收益
-      sanityHit: 6,
-      corruptionHit: 5
-    };
-    // 行動冷卻（秒）
-    const COOLDOWN_SEC = { feed: 60, clean: 90, act: 45, meditate: 60 };
-    // 高位異象（序列 2 以上，即序列 2、1、0）
-    const OMEN = {
-      oracle: { durationMs: 60_000, chancePerSec: 1 / 900 },
-      white:  { durationMs: 8_000,  chancePerSec: 1 / 1500 },
-      gapMs: 5 * 60_000
-    };
-    const AUTOSAVE_MS = 5000;
-    const PATHS = [
-      "占卜家,小丑,魔術師,無面人,秘偶大師,詭法師,古代學者,奇蹟師,詭秘侍者,愚者",
-      "學徒,戲法大師,占星人,記錄官,旅行家,秘法師,漫遊者,旅法師,星之匙,門",
-      "偷盜者,詐騙師,解密學者,盜火人,竊夢家,寄生者,欺瞞導師,命運木馬,時之蟲,錯誤",
-      "觀眾,讀心者,心理醫生,催眠師,夢境行者,操縱師,織夢人,洞察者,作家,空想家",
-      "歌頌者,祈光人,太陽神官,公證人,光之祭司,無暗者,正義導師,逐光者,純白天使,太陽",
-      "水手,暴怒之民,航海家,風眷者,海洋歌者,災難主祭,海王,天災,雷神,暴君",
-      "閱讀者,推理學員,守知者,博學者,秘術導師,預言家,洞悉者,智天使,全知之眼,白塔",
-      "秘祈人,傾聽者,隱修士,薔薇主教,牧羊人,黑騎士,三首聖堂,穢語長老,暗天使,倒吊人",
-      "不眠者,午夜詩人,夢魘,安魂師,靈巫,守夜人,恐懼主教,隱秘之僕,厄難騎士,黑暗",
-      "收屍人,掘墓人,通靈者,死靈導師,看門人,不死者,擺渡人,死亡執政官,蒼白皇帝,死神",
-      "戰士,格鬥家,武器大師,黎明騎士,守護者,獵魔者,銀騎士,榮耀者,神明之手,黃昏巨人",
-      "獵人,挑釁者,縱火家,陰謀家,收割者,鐵血騎士,戰爭主教,天氣術士,征服者,紅祭司",
-      "刺客,教唆者,女巫,歡愉魔女,痛苦魔女,絕望魔女,不老魔女,災難魔女,末日魔女,原初魔女",
-      "窺秘人,格鬥學者,巫師,卷軸教授,星象師,神秘學家,預言大師,賢者,知識皇帝,隱者",
-      "通識者,考古學家,鑒定師,機械專家,天文學家,煉金術士,奧秘學者,知識導師,啟蒙者,完美者",
-      "怪物,機器,幸運兒,災禍教士,贏家,厄運法師,混亂行者,先知,水銀之蛇,命運之輪",
-      "耕種者,醫師,豐收祭司,生物學家,德魯伊,古代煉金師,抬棺人,荒蕪主母,自然行者,母親",
-      "藥師,馴獸師,吸血鬼,魔藥教授,深紅學者,巫王,召喚大師,創生者,美神,月亮",
-      "罪犯,冷血者,連環殺手,惡魔,欲望使徒,魔鬼,囈語者,鮮血大公,污穢君王,深淵",
-      "囚犯,瘋子,狼人,活屍,怨魂,木偶,沉默門徒,古代邪物,神孽,被縛者",
-      "律師,野蠻人,賄賂者,腐化男爵,混亂導師,墮落伯爵,狂亂法師,熵之公爵,弒序親王,黑皇帝",
-      "仲裁人,治安官,審訊者,法官,懲戒騎士,律令法師,混亂獵手,平衡者,秩序之手,審判者",
-      "惡棍,園丁,邪術師,播種者,女妖,夫人,孕神者,至高者,樹神,混沌原胎",
-      "吝嗇鬼,性癮病人,演員,受勳者,墮落樹精",
-      "掮客,陰影商人,公訴人,野心家,暗箱,監督者",
-      "舞蹈家,托缽僧侶,受契之人,苦修士,獵命師,環中人,受難者,罪人",
-      "失夢人,樂師,窺命師,啞巴,逝者",
-      "天文愛好者,拜星人,祭星師,領航員,潮汐學者",
-      "流浪漢,貪吃者,美食家,廚師,剝奪者",
-    ].map(r => r.split(","));
-    const MAIN_PATHS = 22;
-    const seqName = n => PATHS[state.path][9 - n] || "（未公開）";
-    const gameName = n => `${seqName(n)}的扮演`;
-    const emblemImages = {};
-
-    // 序列 0 徽記：本遊戲原創幾何圖形；若有自備圖片 icons/編號.png 則優先使用
-    function drawEmblem(cx, cy, r, ink) {
-      const i = state.path;
-      let img = emblemImages[i];
-      if (!img && typeof Image !== "undefined") { img = emblemImages[i] = new Image(); img.src = `icons/${i + 1}.png`; }
-      if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2); return; }
-      const sides = 3 + (i % 6), rings = 1 + Math.floor(i / 6);
-      ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 1;
-      for (let k = 0; k < rings; k++) {
-        ctx.beginPath(); ctx.arc(cx, cy, r - k * 3, 0, 2 * Math.PI); ctx.stroke();
+    const PATHWAYS = {
+      seer: {
+        id: "seer",
+        name: "占卜家途徑",
+        badge: "詭秘之影",
+        desc: "擅長靈視、替身與絲線操控，在資訊差中反制強敵。",
+        cards: [
+          { id: "s_divine", name: "靈擺占卜", cost: 1, dmg: 6, block: 5, kw: "占卜", desc: "造成 6 傷害、獲得 5 護盾，並推進消化度。" },
+          { id: "s_paper", name: "紙人替身", cost: 1, dmg: 0, block: 12, kw: "替身", desc: "獲得 12 護盾並抽 1 張牌。" },
+          { id: "s_thread", name: "靈線牽引", cost: 2, dmg: 14, block: 4, kw: "絲線", desc: "造成 14 傷害並獲得 4 護盾。" }
+        ]
+      },
+      demoness: {
+        id: "demoness",
+        name: "魔女途徑",
+        badge: "災厄之鏡",
+        desc: "以黑炎、詛咒與鏡面折射折磨對手，節奏偏慢熱。",
+        cards: [
+          { id: "d_flame", name: "黑炎灼燒", cost: 1, dmg: 8, curse: 2, kw: "黑炎", desc: "造成 8 傷害並施加 2 層詛咒。" },
+          { id: "d_mirror", name: "鏡像折射", cost: 1, dmg: 4, block: 9, kw: "鏡面", desc: "獲得 9 護盾並反彈 4 傷害。" },
+          { id: "d_hex", name: "疫病纏繞", cost: 2, dmg: 10, curse: 4, kw: "詛咒", desc: "造成 10 傷害與 4 層詛咒。" }
+        ]
+      },
+      sailor: {
+        id: "sailor",
+        name: "水手途徑",
+        badge: "風暴之怒",
+        desc: "高體質與雷霆連擊，靠狂暴輸出壓垮戰局。",
+        cards: [
+          { id: "w_gale", name: "狂瀾重擊", cost: 1, dmg: 10, block: 2, kw: "風暴", desc: "造成 10 傷害、獲得 2 護盾。" },
+          { id: "w_bolt", name: "怒濤雷霆", cost: 2, dmg: 18, block: 0, kw: "雷霆", desc: "造成 18 傷害，高序列威力更強。" },
+          { id: "w_tide", name: "海嘯護壁", cost: 1, dmg: 3, block: 10, kw: "狂暴", desc: "獲得 10 護盾並造成 3 傷害。" }
+        ]
       }
-      ctx.beginPath();
-      for (let k = 0; k <= sides; k++) {
-        const a = -Math.PI / 2 + k * 2 * Math.PI / sides;
-        ctx.lineTo(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
-      }
-      ctx.stroke(); ctx.restore();
-    }
+    };
 
-    // 途徑能力（本遊戲原創設定）。數值為序列 0 的完整效果，序列 9 時為一半。
-    const PERKS = [
-      ["靈界直覺", { luck: 0.2, moonG: 0.1 }],
-      ["空間漫遊", { cd: 0.3, time: 300 }],
-      ["竊取命運", { dig: 0.25, pol: -0.15 }],
-      ["心理暗示", { san: 0.5, act: 0.15 }],
-      ["陽光淨化", { clean: 14, moonP: -0.3 }],
-      ["風暴之怒", { dig: 0.3, san: -0.25 }],
-      ["博聞強識", { off: 0.6, act: 0.15 }],
-      ["放牧靈魂", { act: 0.35, pol: -0.15 }],
-      ["安眠庇護", { med: 10, san: 0.3 }],
-      ["死亡親和", { save: 90000, san: 0.3 }],
-      ["守護之軀", { pol: 0.3, save: 30000 }],
-      ["戰爭謀略", { time: 500, dig: 0.1 }],
-      ["魅惑扮演", { act: 0.3, moonG: 0.15 }],
-      ["隱秘知識", { omen: 1, dig: 0.1, san: -0.15 }],
-      ["精密儀器", { time: 400, cd: 0.2 }],
-      ["命運眷顧", { moonP: 1, luck: 0.15 }],
-      ["豐饒生機", { med: 6, clean: 8 }],
-      ["緋紅恩澤", { moonG: 0.5, moonP: 0.2 }],
-      ["欲望燃燒", { dig: 0.35, pol: -0.25 }],
-      ["束縛異變", { pol: 0.4, act: -0.1 }],
-      ["秩序扭曲", { cd: 0.4, san: -0.15 }],
-      ["律令裁決", { san: 0.35, clean: 8 }],
-      ["母神孕育", { off: 0.5, moonG: 0.2 }],
-      ["欲望交易", { dig: 0.2, act: 0.2, pol: -0.3 }],
-      ["暗中斡旋", { cd: 0.25, luck: 0.15 }],
-      ["宿命之舞", { moonP: 0.6, time: 200 }],
-      ["夢中窺命", { off: 0.8, san: -0.15 }],
-      ["星象感應", { omen: 0.6, moonP: 0.4 }],
-      ["原始飢餓", { dig: 0.4, san: -0.35 }]
+    const SEQ_ORDER = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+    const PROMOTION_RULES = {
+      9: { needDigestion: 30, gold: 15, hpCost: 4, madnessAdd: 4, label: "序列 8" },
+      8: { needDigestion: 40, gold: 25, hpCost: 6, madnessAdd: 6, label: "序列 7" },
+      7: { needDigestion: 55, gold: 40, hpCost: 10, madnessAdd: 9, label: "序列 6" },
+      6: { needDigestion: 70, gold: 60, hpCost: 14, madnessAdd: 12, label: "序列 5" },
+      5: { needDigestion: 85, gold: 85, hpCost: 18, madnessAdd: 16, label: "序列 4" },
+      4: { needDigestion: 100, gold: 110, hpCost: 24, madnessAdd: 20, label: "序列 3" },
+      3: { needDigestion: 115, gold: 140, hpCost: 30, madnessAdd: 24, label: "序列 2" },
+      2: { needDigestion: 130, gold: 170, hpCost: 36, madnessAdd: 28, label: "序列 1" },
+      1: { needDigestion: 150, gold: 200, hpCost: 45, madnessAdd: 32, maxMadnessReq: 75, label: "序列 0（成神儀式）" }
+    };
+
+    const NODES = [
+      { id: 1, title: "霧港巡哨", type: "combat", enemyHp: 42, enemyAtk: 9 },
+      { id: 2, title: "暗巷黑市", type: "market" },
+      { id: 3, title: "灰霧庇護所", type: "sanctuary" },
+      { id: 4, title: "教會審判者", type: "combat", enemyHp: 78, enemyAtk: 15 },
+      { id: 5, title: "灰霧庇護所", type: "sanctuary" },
+      { id: 6, title: "神棄之門", type: "boss", enemyHp: 135, enemyAtk: 22 }
     ];
-    const PERK_TEXT = {
-      dig: ["扮演消化", "%"], act: ["扮演扮演", "%"], pol: ["污染抗性", "%"], san: ["失敗理智保護", "%"],
-      moonP: ["血月機率", "%"], moonG: ["血月收益", "%"], cd: ["靈性恢復加速", "%"], off: ["離線消化", "%"],
-      omen: ["異象機率", "%"], luck: ["失手補中機率", "%"], clean: ["淨化效果", ""], med: ["冥想理智", ""],
-      time: ["反應時間（秒）", "s"], save: ["搶救時限（秒）", "s"]
-    };
-    function perk(key, s = state) {
-      return (PERKS[s.path][1][key] || 0) * (0.5 + (9 - s.sequence) / 18) * (s.jumped ? 1.3 : 1);
-    }
-    function perkSummary() {
-      const [name, mods] = PERKS[state.path];
-      return `【${name}】` + Object.keys(mods).map(k => {
-        const [label, unit] = PERK_TEXT[k];
-        const v = perk(k);
-        const n = unit === "%" ? `${Math.round(v * 100)}%` : unit === "s" ? (v / 1000).toFixed(1) : v.toFixed(0);
-        return `${label} ${v > 0 ? "+" : ""}${n}`;
-      }).join("、");
+
+    const REROL_COSTS = [25, 40, 60];
+
+    function makeCardInstance(template, uid) {
+      return { ...template, uid: `${template.id}_${uid}` };
     }
 
-    const EVENTS = `半夜，隔壁傳來低語|貼牆偷聽 13 7|提燈敲門 8 21|蒙頭繼續睡 15 3
-煤氣路燈下撿到一個錢包|原封交給巡警 21 4|抽走幾張鈔票 2 18|翻看裡面的信推敲主人 6 3
-舊書攤上只買得起一本|《星象入門》 0 27|《蒸汽機圖解》 14 1|《王國法典》 20 21
-酒館裡有人鬧事|上前拉開 10 5|煽風點火看好戲 11 12|觀察誰先動手 3 6
-房東催繳房租|據理力爭 20 7|去碼頭打零工 10 8|開口借錢周轉 24 23
-夢見一扇沒見過的門|推開它 1 13|在門前占一卦 0 15|跪下祈禱 7 4
-碼頭起了暴風雨|幫忙拉纜繩 5 10|躲進倉庫清點貨物 14 2|站在雨中大喊 5 11
-公園裡有隻受傷的鴿子|替牠包紮 17 16|靜靜陪牠到最後 9 8|研究牠的骨骼 14 17
-巡迴馬戲團招臨時工|扮小丑 0 3|練飛刀 12 11|當魔術師助手 2 1
-鄰居的葬禮|幫忙守靈 9 8|安慰家屬 3 4|留意遺產分配 20 24
-一位陌生人請你帶路|抄近路帶他去 1 5|先套出他的來歷 3 12|收費帶路 24 2
-窗台的盆栽枯了|換土重新栽種 16 4|餵它自己調的藥水 17 13|把枯葉夾進筆記 6 9
-紡織廠的蒸汽機突然停擺|拆開檢修 14 6|敲兩下碰運氣 15 1|號召工友討公道 21 11
-下雨天遇到乞丐|分他半塊麵包 4 16|聽他講瘋話 19 26|快步走開 18 12
-被人誣陷偷竊|當場找出破綻 6 21|逃得遠遠的 1 2|默默記下對方的臉 12 18
-緋紅滿月之夜睡不著|出門散步 8 25|對月發呆 17 19|寫日記 6 26
-慈善舞會的抽籤盒只剩三張|抽最皺的那張 15 0|讓別人先抽 3 16|偷看一眼再抽 2 13
-黑夜女神教堂的鐘聲響起|進去唱詩 4 7|在門口等人散場 8 9|爬上鐘樓 10 27
-朋友欠錢不還|上門理論 11 10|立下字據 20 21|設個局讓他吐出來 12 24
-地下室傳出抓撓聲|拿起火鉗下去 10 19|用板子封死 19 9|放點食物引牠出來 16 18
-撿到一張塔羅牌|收進口袋 0 2|拿去問占卜師 13 15|丟進火爐 11 4
-街頭有人佈道|認真聽完 7 4|當眾指出漏洞 6 20|混在人群裡觀察 3 2
-你的影子似乎慢了半拍|盯著它看 19 13|點更多蠟燭 4 14|假裝沒看見 8 15
-黑市商人兜售怪藥|買來研究 17 14|殺價轉賣 24 18|悄悄報警 21 8
-森林裡迷了路|看星星辨位 27 5|跟著野獸足跡 11 16|閉眼隨便走 15 1
-熟人請你作偽證|斷然拒絕 21 4|開個好價錢 20 18|答應但留下把柄 12 7
-閣樓有祖父的遺物|一把生鏽的劍 10 11|一本手抄咒文 13 7|一只停走的懷錶 1 9
-工作時目睹上司舞弊|收集證據 6 21|藉此要好處 20 2|裝作不知道 3 19
-鏡子裡的你笑了一下|回它一個笑 25 0|打碎鏡子 11 19|記錄發生時間 6 14
-河邊漂來一只木箱|撈起來打開 15 2|叫水手幫忙 5 10|任它漂走祝它平安 4 16
-集市上的舞者邀你共舞|跟上節奏 25 12|婉拒後在旁打拍子 3 5|問她舞步的由來 7 26
-有人低聲許諾讓你心想事成|問清代價 20 13|伸手答應 23 22|轉身離開 4 8
-肚子餓得發慌|忍到發薪日 19 10|什麼都吞得下去 28 18|自己摘野菜 16 17
-昨晚的夢怎麼也想不起來|畫下殘留的畫面 26 3|去找催眠師 3 13|喝杯咖啡忘了它 5 14
-一顆紅色流星劃過紅月|許願 15 0|追蹤墜落地點 27 1|祈求別砸到人 4 7
-菜園裡長出人形的根莖|細心照料 22 16|挖出來入藥 17 9|一把火燒掉 11 4
-債主僱人堵你|正面迎擊 10 11|翻牆脫身 1 12|談一筆交易 24 7
-圖書館閉館時你被鎖在裡面|通宵讀書 6 26|撬鎖出去 2 1|聽書架間的動靜 13 9
-遇到一位苦修僧|跟他打坐 25 19|施捨一枚硬幣 4 24|嘲笑他自討苦吃 18 23
-海上傳來歌聲|划船靠近 5 26|塞住耳朵 8 14|跟著哼唱 4 25
-義診缺人手|幫忙熬藥 17 16|安撫病人情緒 3 8|處理遺體 9 19
-賭場的朋友要你助陣|看穿莊家手法 2 6|全押直覺 15 18|扮成富商虛張聲勢 0 24
-失蹤者的告示貼滿街頭|循線追查 6 11|舉行招魂儀式 9 7|夜裡巡邏 8 21
-一封沒有署名的邀請函|盛裝赴約 0 12|先調查寄件人 13 3|回信索取訂金 24 23
-紅月彷彿在注視你|向它伸出手 27 22|低頭默念真名 7 17|立刻回家鎖門 8 19
-母親的舊種子袋|種下它們 16 22|分送鄰居 4 16|高價賣掉 24 2
-劇院缺一名臨演|演得入戲忘我 0 25|躲在後台看眾生相 3 26|幫忙做機關道具 14 1
-老兵向你傳授一招|苦練到天亮 10 5|改成偷襲招式 12 18|問他戰場的死者 9 11
-停電的夜裡只剩一根火柴|點燃它照路 4 11|留著以防萬一 19 14|摸黑前進 8 1
-麵包坊的香氣讓你停下腳步|吃到盡興 28 23|只看不買 19 8|偷學配方 2 17`.split("\n").map(row => {
-      const [q, ...opts] = row.split("|");
-      return { q, opts: opts.map(o => { const p = o.split(" "); return { text: p[0], paths: p.slice(1).map(Number) }; }) };
-    });
-    const OMENS = "灰霧中的高背椅;一把沒有鎖孔的鑰匙;指尖多出的一枚硬幣;觀眾席上唯一的空位;掌心久久不散的暖光;耳裡不退的潮聲;自行翻頁的白紙;陰影裡的呼喚;數不完的清醒長夜;腳邊安靜的黑羽;黃昏中的巨大背影;燒紅的鐵矛;紅裙掠過巷口;一隻盯著你的獨眼;齒輪咬合的聲音;自己轉動的骰子;破土而出的嫩芽;銀盆裡的緋紅倒影;掌紋間的焦痕;夢中的鎖鏈;一紙寫滿漏洞的契約;一座從不傾斜的天平;搖籃裡傳出的花香;枝頭誘人的果實;陌生人遞來的名片;停不下來的腳步;聽不見歌詞的搖籃曲;一顆向你眨眼的星;永遠填不滿的空碗".split(";");
-    const PROLOGUE_STEPS = 5;
-
-    function shuffle(a) {
-      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-      return a;
-    }
-    function newPrologue(seen = []) {
-      let pool = [...EVENTS.keys()].filter(i => !seen.includes(i));
-      if (pool.length < PROLOGUE_STEPS) pool = [...EVENTS.keys()];
-      return { ids: shuffle(pool).slice(0, PROLOGUE_STEPS), picks: [], omens: null, mortal: false };
-    }
-    function sanitizePrologue(p) {
-      if (!p || !Array.isArray(p.ids) || p.ids.length !== PROLOGUE_STEPS || !p.ids.every(i => EVENTS[i])) return null;
-      const picks = Array.isArray(p.picks) ? p.picks.filter(x => [0, 1, 2].includes(x)).slice(0, PROLOGUE_STEPS) : [];
-      const omens = Array.isArray(p.omens) && p.omens.length && p.omens.every(i => OMENS[i]) ? p.omens.slice(0, 3) : null;
-      return { ids: p.ids, picks, omens: picks.length === PROLOGUE_STEPS ? omens : null, mortal: Boolean(p.mortal) };
-    }
-    // 取傾向最高的三條途徑；外神傾向累積 4 點以上才會出現
-    function rankPaths(p, traits) {
-      const score = {};
-      p.picks.forEach((c, n) => EVENTS[p.ids[n]].opts[c].paths.forEach(i => score[i] = (score[i] || 0) + 1));
-      const outer = Object.keys(score).filter(i => i >= 22).reduce((sum, i) => sum + score[i], 0);
-      // 上一輪的非凡特性讓同一途徑更容易出現
-      traits.forEach(t => {
-        const i = PATHS.findIndex(path => path.includes(t.replace(/^SEQ\d_|特性$/g, "")));
-        if (score[i]) score[i] += 0.5;
-      });
-      return shuffle(Object.keys(score).map(Number).filter(i => i < 22 || outer >= 3))
-        .sort((a, b) => score[b] - score[a]).slice(0, 3);
-    }
-
-    let prologueKey = "";
-    function renderPrologue() {
-      const box = document.getElementById("prologue");
-      const p = state.prologue;
-      box.style.display = p ? "block" : "none";
-      const key = p ? `${p.ids}|${p.picks}|${p.omens}|${p.mortal}` : "";
-      if (key === prologueKey) return;
-      prologueKey = key;
-      if (!p) return;
-      let title, text, options;
-      const step = p.picks.length;
-      if (p.mortal) {
-        title = "結局・平凡人";
-        text = "你把魔藥倒進水溝。往後的日子沒有囈語，也沒有紅月下的戰鬥。";
-        options = [["重新開始人生", () => { state.prologue = newPrologue(state.seen); }]];
-      } else if (step < PROLOGUE_STEPS) {
-        const ev = EVENTS[p.ids[step]];
-        title = `平凡人的日子 ${step + 1}/${PROLOGUE_STEPS}`;
-        text = ev.q;
-        options = ev.opts.map((o, c) => [o.text, () => {
-          p.picks.push(c);
-          state.seen.push(p.ids[step]);
-          if (p.picks.length === PROLOGUE_STEPS) p.omens = rankPaths(p, state.heritage.characteristics);
-        }]);
-      } else {
-        if (!p.omens) p.omens = rankPaths(p, state.heritage.characteristics);
-        title = "命運的徵兆";
-        text = "三份魔藥擺在眼前。哪一個徵兆在呼喚你？";
-        options = p.omens.map(i => [OMENS[i], () => {
-          state.path = i;
-          state.prologue = null;
-          pushLog(`你喝下魔藥，成為序列 9・${seqName(9)}。`);
-        }]);
-        options.push(["拒絕魔藥", () => { p.mortal = true; }]);
+    function rollMarketItems(mainPathway, seed) {
+      const all = Object.values(PATHWAYS).flatMap(p => p.cards.map(c => ({ ...c, pathway: p.id, pathwayName: p.name })));
+      const picks = [];
+      for (let i = 0; i < 3; i++) {
+        const item = all[(seed * 7 + i * 13) % all.length];
+        const isClash = item.pathway !== mainPathway;
+        picks.push({
+          ...item,
+          slotId: `${item.id}_${seed}_${i}`,
+          price: isClash ? 45 : 30,
+          isClash
+        });
       }
-      document.getElementById("prologueTitle").textContent = title;
-      document.getElementById("prologueText").textContent = text;
-      document.getElementById("prologueOptions").replaceChildren(...options.map(([label, pick]) => {
-        const b = document.createElement("button");
-        b.className = "act";
-        b.textContent = label;
-        b.onclick = () => { pick(); save(); render(); };
-        return b;
-      }));
+      return picks;
     }
 
-    // 占卜家途徑的扮演情境
-    const SCENES = {
-      9: { rule: "占卜可以指引方向，但結果不能盡信，也不替人決定命運。", list: `婦人求問失蹤的丈夫在哪裡|占出方位，提醒她結果僅供參考|s:說些寬心的話送她離開|x:斬釘截鐵宣告他已死亡
-商人要你替他決定是否押上全部家產|攤開牌義與風險，讓他自己抉擇|r:開啟靈視窺探這筆生意背後|x:拍胸脯保證穩賺不賠
-你自己的占卜顯示今晚有血光|記下啟示，換別的方法交叉驗證|s:整晚鎖門不出|r:循著啟示親自去查看`.split("\n") },
-      8: { rule: "小丑以笑容示人，越是失控的場面越要掌握節奏。", list: `表演途中你失手摔落，全場哄笑|順勢誇張爬起，把失誤演成橋段|s:鞠躬道歉後繼續|x:惱怒地瞪向觀眾
-追兵堵住巷口|笑著拋出紙牌，趁對方分神脫身|r:正面迎上去玩一場飛刀|x:跪地求饒
-剛收到故友的死訊，卻輪到你上場|帶著笑演完，下台後再面對悲傷|s:請同伴代班|x:在台上失聲痛哭`.split("\n") },
-      7: { rule: "魔術要事先佈置，讓人看你想讓他看的地方。", list: `你要潛入一場戒備森嚴的宴會|先佈置好退路與道具，再登場|r:憑臨場手法硬闖|x:大搖大擺報上真名
-對手逼你當眾亮出底牌|亮一張早已備好的假底牌|s:推說今天沒帶牌|x:老實攤開所有手段
-孩子求你變個戲法|精心準備一場讓他驚喜的小魔術|s:隨手變枚硬幣|x:當場拆穿戲法原理`.split("\n") },
-      6: { rule: "無面人可以扮成任何人，但必須記得自己是誰。", list: `你需要頂替一名稅務官三天|先觀察他的習慣，並每晚默念自己的名字|r:直接換臉上工，邊做邊學|x:沉浸其中，認定自己就是他
-被你扮演之人的家人哭著抱住你|溫和抽身，不佔有不屬於你的情感|s:藉口公務匆匆離開|x:留下來當他們的親人
-照鏡子時想不起原本的長相|翻出舊照片與筆記，重建自我|s:暫停一切偽裝|r:再換幾張臉碰碰運氣`.split("\n") },
-      5: { rule: "秘偶師在幕後操線，絕不讓絲線纏住自己。", list: `敵人據點裡有多名守衛|遠遠牽引一具秘偶探路，本體不現身|r:同時操控全部守衛|x:親自衝進去交手
-秘偶生前的熟人認出了它|讓秘偶自然應對，悄悄引開話題|s:收回秘偶撤退|x:出面坦承一切
-你發覺自己開始模仿秘偶的僵硬動作|切斷絲線，靜坐分辨彼此|s:換一具秘偶|r:加深連結徹底掌握它`.split("\n") },
-      4: { rule: "詭法師的每一手都出乎意料，戰鬥是一場演出。", list: `血月下，怨靈包圍了劇院|以舞台為陷阱，讓牠們互相撞進火焰|r:在舞台中央召喚歷史的影像|x:原地硬拼到底
-強敵已摸清你的慣用招式|故意重演舊招，再於最後一刻翻轉|s:傳送撤離|x:照舊招式再打一次
-觀眾席坐著一位身分不明的貴客|即興改戲，引他自己露出破綻|s:草草收場|r:邀他上台對戲`.split("\n") },
-      3: { rule: "古代學者向歷史借力，卻不活在過去。", list: `你能從歷史中召來逝去摯友的投影|請他協助一事，然後好好道別|r:召來更古老的強者|x:天天召他作伴
-遺跡石碑記載著被抹去的紀元|考據多方史料後才下結論|s:拓印帶走暫不解讀|r:直接誦讀碑文
-有人出高價請你改寫一段史實|拒絕，並記下他為何想改|s:避而不見|x:收錢照辦`.split("\n") },
-      2: { rule: "奇蹟師實現願望，也看清願望的代價。", list: `瀕死的母親許願想再見兒子一面|實現這個心願，不添加她沒求的事|r:連她的病一併抹去|x:用幻影敷衍她
-貪婪的領主許願坐擁無盡黃金|照字面實現，讓他自嘗後果|s:裝作沒聽見|x:無條件滿足他
-全城向你祈求停止降雨|先查明雨的來由，再施以奇蹟|s:只護住低窪人家|r:一舉撥開整片天空`.split("\n") },
-      1: { rule: "詭秘侍者守護隱秘，讓歷史在幕後安靜流轉。", list: `信徒想公開你的存在|抹去流言，只留下含蓄的指引|s:斷絕與他聯繫|x:降下神蹟昭告天下
-時間的縫隙裡傳來古老呼喚|先穩固錨點，再謹慎傾聽|s:封住縫隙|r:直接踏入其中
-灰霧之上，你感到人性正在流失|回憶平凡日子裡的一餐一飯|s:陷入長眠|x:捨棄多餘的情感`.split("\n") }
-    };
-    // 其他途徑：守則;低序列;中序列;高序列
-    const PATH_SCENES = `門後永遠另有一條路;朋友被反鎖在起火的閣樓|找出另一個出口帶他走|留在原地喊人|死撞那扇門;遺跡出現一扇不在圖上的門|記下座標再試探|立刻踏進去|封死並銷毀紀錄;星界中有人向你呼救|先定好歸途再援手|只回傳方位|不留錨點直奔而去
-可以偷走機會，別讓自己被偷走;扒手盯上了你|反手摸走他的工具|護住口袋快走|扭住他痛打;敵人正要施展殺招|竊走他的念頭|硬搶他的一切|老實正面對決;命運露出一道縫隙|只竊取必要的片刻|袖手旁觀|替自己偷個圓滿結局
-做觀眾，不輕易上台;宴會上兩人暗中較勁|靜靜觀察微表情|藉故離席|跳出來評理;病人拒絕開口|引導他自己說出來|直接潛入他的心海|斥責他不配合;一座城陷入集體恐慌|暗中梳理眾人情緒|閉門自保|改寫全城人的心智
-讚美光明，言行一致;鄰里受怨靈驚擾|高聲頌唱淨化|分發聖徽了事|裝神弄鬼斂財;同伴隱瞞了一樁罪行|要求他坦白並見證|當場用烈焰審判|替他圓謊;黑夜長得反常|點亮信眾心中的光|守住教堂|以身化日照徹四方
-聽從本心的風浪，但掌得住舵;水手向你挑釁|一拳回敬後請他喝酒|忍氣走開|懷恨下毒;暴風逼近商船|迎風指揮全船|召雷劈開烏雲|棄船先逃;海王之名引來朝拜|以威勢立下海上規矩|避居深海|掀起巨浪懲戒全港
-知識要經過理解與驗證;案發現場有一枚怪腳印|比對證據再推論|交給警察|憑直覺指控;禁書在你手中低語|抄錄目錄後封存|通讀全書|撕下幾頁變賣;學院要你給出預言|說明推論的前提與極限|婉拒|窺探全知之景
-傾聽可以，不可盲信;耳邊傳來誘人的低語|記錄下來並遠離|摀住耳朵|照著去做;迷途者請你放牧他的靈魂|先得到他本人同意|強行收納|騙他簽下誓言;主的神諭要你獻祭|辨明神諭的來源|沉默祈禱|立即遵行
-在黑夜中守護安眠;孩子夜夜被惡夢纏身|入夢陪他走出去|給他一碗熱湯|嚇唬他別哭;墓園出現夢魘|輕聲安撫使其消散|潛入最深的夢|放任牠遊蕩;秘密即將危害無辜|將它隱藏於黑暗|增派守夜人|抹去全城的記憶
-死亡是歸宿，不是玩物;無名屍無人認領|整理遺容好好安葬|報官了事|搜刮隨葬品;亡魂不肯離去|傾聽遺願後引渡|強行奴役牠|打散牠;瘟疫奪走無數生命|為亡者開啟安息之路|封鎖墓園|召喚亡者大軍
-戰士為守護而揮劍;惡霸欺壓攤販|擋在前面逼退他|去叫巡警|收錢當打手;怪物突襲村莊|列陣掩護村民撤離|單挑首領|丟下村民追擊;黃昏降臨戰場|守住最後防線|按兵觀望|發動毀滅一擊
-獵人耐心佈局，挑準時機;仇家在酒館叫囂|一句話激他走進陷阱|不理會他|當眾縱火;叛軍向你投誠|試探虛實再收編|委以重任|盡數處決;戰爭一觸即發|先斷敵糧道|固守要塞|焚盡敵國都城
-身在暗處，刀出無聲;目標身邊護衛重重|混入僕役等待空隙|遠遠監視|大喊著衝上去;情報販子要出賣你|散播假情報反制|色誘套話|哀求他保密;瘟疫可作武器|只針對首惡下手|收手離開|讓疾病蔓延全城
-不窺視不該看的東西;一本筆記自己翻開了|戴上護目鏡謹慎記錄|合上收好|盯著讀到天亮;星象顯示異常|反覆驗算再通報|直視那顆星|隨口編個解釋;隱者之塔邀你交換秘密|以等價知識交換|婉拒|索取禁忌真名
-求知並讓知識有用;古董商拿出可疑遺物|逐項鑒定材質年代|建議他別賣|按他心意說是真品;蒸汽機屢屢爆裂|拆解找出根因|加裝未測試的改良|敲打幾下交差;王國索求毀滅兵器|附上限制與解法|拖延交稿|全盤交出
-順著命運，不強求;骰子連擲三次都是一|今天暫緩豪賭|改玩紙牌|灌鉛作弊;災禍預感湧上心頭|提醒旁人並讓開|賭一把衝過去|把災禍推給別人;命運之河出現岔口|靜待水流自定|截取一段觀看|強行改道
-順應生長的時節;佃農的麥子病了|檢查土壤再對症|建議休耕|灑下未知藥劑;荒地需要復耕|依地力輪作|用靈性催生|放火榨乾地力;大地發生饑荒|讓萬物依序豐收|開倉濟糧|催生無盡血肉作物
-生命有價，藥方有度;傷者流血不止|先止血再配藥|送他去診所|拿他試藥;滿月下血族邀宴|守禮節也守底線|盡情暢飲|偷取他們的血;有人求長生之藥|講明代價再決定|拒絕調配|以眾人之血煉藥
-駕馭惡意，不被惡意駕馭;債主羞辱了你|記下帳目伺機討回|轉身走人|當街捅人;惡魔低語要你墮落|借其力而守一線|全然放縱|向惡魔下跪;慾望之潮淹沒城市|只收割惡徒之慾|閉門壓抑|引爆全城慾望
-束縛是為了不傷人;滿月讓你渾身發燙|提早把自己鎖好|服安神藥|上街發洩;怨念附上舊人偶|以自身承接再化解|放任怨魂附體|掐滅無辜者的影子;古代邪物要掙脫封印|以身加固鎖鏈|召人協防|解開封印借力
-在規則的縫隙中行走;房東拿出苛刻租約|找出條款漏洞反制|付錢息事|一把火燒了租約;官員暗示要好處|讓他先越線再握住把柄|重金收買|舉拳相向;舊秩序即將崩塌|扭曲規則為己所用|靜觀其變|徹底毀滅一切律法
-秩序之內，人人平等;兩名小販爭攤位|查明先後公正裁定|各打五十大板|偏袒給錢的人;貴族子弟犯了法|依律拘捕|動用禁令壓制全場|裝作沒看見;混亂蔓延王國|頒布可遵守的律令|守住法庭|審判所有可疑者
-保留一點屬於人的惡作劇;花園長出人面果|圍起來別讓人碰|澆點水觀察|分給鄰居嘗鮮;陌生婦人說你將孕育奇蹟|拒絕接受恩賜|追問到底|欣然承受;樹根伸入城市地下|斬斷分支穩住本體|遠離此地|任它扎根全城
-每一口都要付帳，別讓貪念記帳;朋友向你借一便士|立據後借他|推說沒帶|借一還十;寶庫大門虛掩|只取應得的一份|搬空寶庫|連守衛的命也收;萬物皆標上價碼|拒賣不可賣之物|歇業一天|收購全城靈魂
-交易須兩廂情願;客人急著買禁藥|說清風險再談價|暫不接單|趁火打劫;兩家仇敵都來委託|只做不害命的中介|兩頭通吃|出賣雙方;神明遞來契約|逐字審讀保留退路|原物奉還|以他人作抵押
-舞步由自己決定;鼓聲讓雙腳停不下來|踩著自己的節拍收尾|扶牆忍住|拉路人共舞至昏厥;苦修者邀你受戒|量力守戒|三天不食不眠|嘲笑戒律;命環開始收束|看清因果再落步|原地靜坐|斬斷旁人的命線
-分清夢與醒;同一場夢做了三次|寫下差異作記號|不去想它|把夢當預言宣揚;樂聲引人入眠|改奏醒神之曲|循聲深入夢境|任聽眾沉睡;窺見某人的死期|不妄加干涉|暗中提醒|代他改命
-仰望星空，但雙腳踩地;新星突然出現|記錄方位連夜觀測|明晚再看|向它祈禱;潮汐異常上漲|推算時刻通知漁民|出海探查|散布末日說;群星向你低語|只讀軌跡不回應|合上天窗|應答群星
-填飽肚子，別讓飢餓作主;宴席上香氣撲鼻|細嚼慢嚥適可而止|餓著離開|掀桌搶食;食材裡混著靈性生物|烹熟辨明再嘗|生吞下肚|餵給客人;飢餓蔓延整座城|分享手藝與糧食|閉門節食|吞噬所見一切`.split("\n").map(row => {
-      const [rule, ...list] = row.split(";");
-      return { rule, list };
-    });
-    const TYPES = [["s", "x"], ["r", "x"], ["s", "r"]];
-    // 相鄰途徑：序列 4 以上可跳轉晉升（每輪一次）
-    const NEIGHBORS = [[0,1,2],[3,4,5,6,7],[8,9,10],[11,12],[13,14],[16,17],[18,19],[20,21]];
-    const neighbors = () => (NEIGHBORS.find(g => g.includes(state.path)) || []).filter(i => i !== state.path);
+    function App() {
+      const [pathwayId, setPathwayId] = useState(null);
+      const [seq, setSeq] = useState(9);
+      const [hp, setHp] = useState(80);
+      const [maxHp, setMaxHp] = useState(80);
+      const [gold, setGold] = useState(90);
+      const [digestion, setDigestion] = useState(0);
+      const [madness, setMadness] = useState(12);
+      const [activeDeck, setActiveDeck] = useState([]);
+      const [reserveDeck, setReserveDeck] = useState([]);
+      const [nodeIdx, setNodeIdx] = useState(0);
+      const [doneNodes, setDoneNodes] = useState([]);
+      const [showDeckModal, setShowDeckModal] = useState(false);
+      const [deckFilter, setDeckFilter] = useState("all");
+      const [logs, setLogs] = useState(["歡迎來到灰霧尖塔。請先選擇一條途徑開始。"]);
 
-    // 尚未回答過的情境；每題一輩子只出現一次
-    function openScenes() {
-      const seq = state.sequence, p = state.path;
-      if (!seq) return [];
-      const deep = p === 0 ? SCENES : DEEP_SCENES[p];
-      const all = deep ? deep[seq].list.map((_, i) => `${p}:${seq}:${i}`) : [`${p}:${seq >= 7 ? 0 : seq >= 4 ? 1 : 2}`];
-      return all.filter(k => !state.done.includes(k));
-    }
-    function sceneData(key) {
-      const [p, a, b] = key.split(":").map(Number);
-      if (p === 0) {
-        const [q, good, ...o] = SCENES[a].list[b].split("|");
-        return { q, rule: SCENES[a].rule, ruleKey: `0:${a}`, options: [["g", good], ...o.map(x => [x[0], x.slice(2)])] };
-      }
-      if (DEEP_SCENES[p] && b !== undefined) {
-        const [q, good, x, y] = DEEP_SCENES[p][a].list[b].split("|");
-        return { q, rule: DEEP_SCENES[p][a].rule, ruleKey: `${p}:${a}`, options: [["g", good], [TYPES[b][0], x], [TYPES[b][1], y]] };
-      }
-      const [q, good, x, y] = PATH_SCENES[p - 1].list[a].split("|");
-      return { q, rule: PATH_SCENES[p - 1].rule, ruleKey: `${p}`, options: [["g", good], [TYPES[a][0], x], [TYPES[a][1], y]] };
-    }
+      // 戰鬥狀態
+      const [combat, setCombat] = useState(null);
+      // 黑市狀態
+      const [market, setMarket] = useState(null);
+      // 庇護所狀態
+      const [sanctuaryOpen, setSanctuaryOpen] = useState(false);
 
-    function startJump() {
-      sceneView = { jump: true, q: "相鄰途徑的魔藥在呼喚。跳轉後能力更強，但理智 -20、污染 +15，每輪僅一次。", result: null };
-      render();
-    }
-    function jumpTo(i) {
-      const before = state.sequence;
-      sceneView = null;
-      runCommand("promote");
-      if (state.sequence < before) {
-        state.path = i; state.jumped = true; state.scene = null;
-        state.stats.sanity = clamp(state.stats.sanity - 20, 0, 100);
-        state.stats.corruption = clamp(state.stats.corruption + 15, 0, 100);
-        pushLog(`跳轉晉升！踏入「${PATHS[i][9]}」之路，成為序列 ${state.sequence}・${seqName(state.sequence)}。`);
-        evaluateFsm(Date.now()); save(); render();
-      }
-    }
+      const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 30));
 
-    const DEEP_SCENES = { 1: {
-      9: { rule: "門是用來走過的，先確認回來的路", list: "鄰居被鎖在屋外|開門後請他確認屋內無恙|陪他等鎖匠|順手進去翻找;一扇舊門後傳來風聲|先做記號再開|直接跨過去|把門拆了;老師要你示範穿牆|選一面熟悉的薄牆|改天再示範|往未知的厚牆裡鑽".split(";") },
-      8: { rule: "戲法要讓人驚喜，也要收得回來", list: "宴席冷場|露一手小戲法炒熱氣氛|安靜用餐|把主人的帽子點燃;劫匪攔住馬車|閃光迷眼後帶眾人脫身|跟他們硬拼|獨自溜走;孩子以為你無所不能|變個戲法並說明有極限|推說很忙|答應讓亡犬復活".split(";") },
-      7: { rule: "星象是參考，腳步由自己走", list: "旅伴問明日能否啟程|依星象指出風險供他斟酌|請他看天色|斷言必定平安;水晶球裡出現陌生的眼睛|立刻遮蓋並記下時刻|凝視回去|邀朋友一起看;兩顆星同時黯淡|對照多次觀測再下判斷|冒險占問星界|編造吉兆收錢".split(";") },
-      6: { rule: "記下所見，但不妄用所記", list: "目睹強者施展秘術|記錄後註明代價與風險|當場照抄施放|拿記錄去勒索;記錄冊只剩最後一頁|留給保命用的能力|現在就用掉炫耀|記下禁忌存在的名字;同伴要借你的冊子|陪他使用並說明限制|整本借出|撕頁高價賣掉".split(";") },
-      5: { rule: "旅途再遠，記得家在哪裡", list: "急件要送到海的另一邊|確認座標後分段傳送|託人代送|盲目一躍;迷失在靈界之中|循著記住的錨點返回|跟隨陌生的呼喚|胡亂連續穿梭;通緝犯出重金求你帶他出境|問清罪狀再決定|拒絕後離開|收錢把他丟進荒海".split(";") },
-      4: { rule: "秘法需要嚴謹的推演", list: "新的法術模型始終不穩|重新推導每一步|直接灌注靈性|找路人試驗;星界傳來知識的回響|過濾污染再抄錄|全部聽完|焚毀所有筆記;弟子求你傳授高深秘法|先考驗他的心性|暫緩傳授|當場灌輸給他".split(";") },
-      3: { rule: "漫遊是為了見識，不是迷失", list: "你在異界遇見陌生文明|依當地禮俗觀察|躲回現世|自稱神明受拜;宇宙深處有目光投來|切斷聯繫立即返航|回望那道目光|把座標公開;故鄉已經物是人非|拜訪舊地重拾記憶|不再回去|抹去自己的過往".split(";") },
-      2: { rule: "為迷路的人指路，也守住門戶", list: "一支船隊困在異空間|開出一條安全歸途|指示方向讓他們自尋|封閉出口;有存在叩擊現實的屏障|加固屏障並警示各方|開一道縫看看|撤走所有封印;教會請你幫忙轉移難民|分批護送並留退路|只送付得起的人|一次傳送全城".split(";") },
-      1: { rule: "鑰匙能開門，也必須能鎖門", list: "封印深處傳來求救|核實身分後才考慮開啟|置之不理|立刻解開全部封印;群星排列出一扇門|先確認門後之物|試著推開一線|敞開迎接;你的血脈呼喚同族歸來|指引他們繞開污染|保持沉默|強行拉他們回來".split(";") }
-    }, 2: {
-      9: { rule: "取之有度，手法乾淨", list: "富商的懷錶在眼前晃蕩|取走後只留下足夠的教訓|收手走開|連他的救命藥一併拿走;同行偷了孤兒的錢|不動聲色偷回去還給孩子|報告巡警|分一半贓款;目標的宅邸燈火通明|耐心踩點再行動|硬闖進去|放火製造混亂".split(";") },
-      8: { rule: "謊言要有真實的骨架", list: "守衛盤問你的來歷|用幾分真話編出身分|轉身離開|胡扯自己是王子;老婦把積蓄交給你投資|找個理由勸她收回|編一套故事收下|連她房子也騙走;你的謊言快被拆穿|順勢拋出更合理的解釋|承認部分事實|反咬對方說謊".split(";") },
-      7: { rule: "每道鎖都有它的邏輯", list: "一封密碼信落到手中|找出規律後核對|猜個大意就回覆|偽稱已解開;古墓機關層層相扣|先拆解聯動再動手|憑手感硬試|炸開墓門;秘密會危及解謎的人|只解到安全處為止|束之高閣|公開全部內容".split(";") },
-      6: { rule: "火種要用在該照亮之處", list: "暴君藏著救命的藥方|盜出抄本分給醫者|靜待時機|獨佔藥方牟利;你能暫借敵人的能力|借來脫困後歸還分寸|全部佔為己有|拿去欺凌弱者;神殿聖火無人看守|取一縷火星研究|整座偷走|熄滅聖火嫁禍他人".split(";") },
-      5: { rule: "夢可以窺探，不可沉溺", list: "證人忘了關鍵一幕|入夢取回記憶並復原|請他慢慢回想|篡改成你要的版本;孩子的美夢香甜誘人|留給他自己|嘗一小口|整個偷走;仇人在夢中毫無防備|只取走他的惡念|盜走他全部記憶|困他永眠".split(";") },
-      4: { rule: "寄居於人，不可忘了自己", list: "宿主開始察覺異樣|悄然離開不留傷害|繼續潛伏|壓制他的意識;重傷的宿主命在旦夕|分出力量救他再撤|立刻換一具身體|吞噬他的一切;多個分身彼此意見不合|收回分身整理自我|放任各行其是|讓最兇的那個作主".split(";") },
-      3: { rule: "最好的欺瞞是讓對方自願相信", list: "敵軍逼近無辜村莊|讓他們以為此地早已荒廢|引他們繞遠路|騙村民出去擋刀;弟子用謊言傷了同伴|教他謊言也有代價|不予過問|稱讚他做得漂亮;天道規則盯上了你|以假象誤導規則本身|暫時蟄伏|拿信徒頂替".split(";") },
-      2: { rule: "命運可以借道，不可奪盡", list: "有人註定明日遇難|偷換一處小岔路|旁觀|把他的厄運轉給路人;你看見自己的敗局|藏身事件內部靜候轉機|逃離整段命運|抹去所有見證者;好運落在貧苦少女身上|讓她安然收下|借走一點再還|全部竊走".split(";") },
-      1: { rule: "時間偷得再多，也有歸還之日", list: "垂死者想多活一刻道別|替他借來短暫時光|目送他離去|奪他親人的壽命;歷史中有一段無主的歲月|取用前先留下錨點|直接吞下|改寫整個紀元;古老的同類想寄生於你|辨明真假後斬斷聯繫|封閉自身|與他交換本體".split(";") }
-    } };
-    Object.assign(DEEP_SCENES, { 8: {
-      9: { rule: "黑夜是用來守望的", list: "深夜巷口有人徘徊|提燈上前詢問|繞路回家|躲起來嚇他;你整夜毫無睡意|巡視街坊一圈|硬躺到天亮|喝到爛醉;更夫病倒了|代他守完這一夜|叫醒鄰居輪班|偷走他的工錢".split(";") },
-      8: { rule: "詩句能安撫人，也能傷人", list: "受驚的孩子不肯睡|低聲吟一段安眠的句子|讓他點著燈|講恐怖故事;酒館即將鬥毆|以詩句平息雙方怒氣|悄悄離開|吟詩煽動他們;戀人求你代寫情詩|問清真心再下筆|抄舊作交差|用靈性蠱惑對方".split(";") },
-      7: { rule: "惡夢要直面，不可餵養", list: "士兵夜夜重回戰場|陪他在夢裡走完那一戰|給他安眠藥|放大他的恐懼;一場惡夢正在鄰居間蔓延|找出源頭的做夢者|闖遍每個夢|任它擴散取樂;惡徒熟睡在你面前|只讓他看見自己的罪|讓他永遠醒不來|窺遍他的私密".split(";") },
-      6: { rule: "安息是給生者與亡者的慰藉", list: "墳前寡婦泣不成聲|陪她把話說完|勸她節哀後離開|假扮亡夫哄她;怨靈在舊宅哭喊|先聽牠的怨再安撫|直接驅散|拘作僕役;戰後亡魂滿野|徹夜主持安魂|只超渡顯貴|抽取魂力自用".split(";") },
-      5: { rule: "靈性之舞不可失控", list: "靈界生物循歌聲而來|以符咒劃界後交談|裝作看不見|敞開身體任牠進入;友人要你招喚亡親|先講明風險和時限|推說做不到|招來替身冒充;你的靈感異常高漲|記錄後佩戴護符壓制|趁機窺探星空|徹夜狂舞".split(";") },
-      4: { rule: "守夜人以自身擋在黑暗前", list: "失控者闖進民宅|先疏散住戶再制伏|等同僚到場|任他傷人以便取證;封印物發出呼喚|照守則雙人看管|借來一用|帶回家收藏;城中流言將引發恐慌|隱去危險細節安定人心|置之不理|抹去所有知情者記憶".split(";") },
-      3: { rule: "讓恐懼有界限", list: "異端聚會正在進行|以威壓驅散不傷性命|暗中記名|讓全場陷入瘋狂;信徒因畏懼而盲從|鼓勵他說出疑問|維持現狀|加深他的恐懼;敵人跪地求饒|收起恐懼交付審判|放他離去|讓他嚇至崩潰".split(";") },
-      2: { rule: "秘密應當被妥善收藏", list: "有人偶然窺見非凡|將那段記憶溫和隱去|叮囑他別說|讓他整個人消失;禁忌知識的手稿流出|收回並隱藏抄本|燒毀了事|通讀後轉述;盟友託你藏一件至寶|藏好並立下歸還之約|婉拒|據為己有".split(";") },
-      1: { rule: "厄難由我承受，不向外傾倒", list: "瘟病詛咒纏上村落|引到自身後慢慢化解|勸村民遷走|轉嫁給鄰村;戰馬嗅到不祥|提前示警並斷後|改道避開|讓部下去探路;命中大劫將至|獨自赴約遠離他人|藏身教堂|拉仇敵墊背".split(";") }
-    }, 9: {
-      9: { rule: "尊重每一具遺體", list: "無名屍被隨意堆放|逐一登記擦淨|按規定收走|摸走陪葬銀幣;停屍房夜裡有敲擊聲|先唸安魂詞再查看|鎖門等天亮|用鐵鎚猛敲;家屬無力付葬費|先行安葬再說|請教會接手|扣下遺體討錢".split(";") },
-      8: { rule: "入土為安", list: "墓穴挖出陌生屍骨|另擇淨地重葬|原樣填回|賣給醫學院;盜墓賊正在作業|出聲喝止並修復墳塋|通知守墓人|入夥分贓;土裡伸出一隻手|鎮住後查明死因|立刻回填|拖出來研究取樂".split(";") },
-      7: { rule: "聽亡者說話，也聽完就放手", list: "冤魂指認兇手|核對物證再轉告警方|勸牠放下|附牠的話四處宣揚;富人要你逼問遺產藏處|徵得亡魂同意才轉述|推辭|施法拷問亡魂;你分不清耳邊是人是鬼|以錨定之物確認現實|閉門不出|與亡靈徹夜長談".split(";") },
-      6: { rule: "死靈是借用的力量，用後歸還", list: "橋樑坍塌急需人手|召骸骨救人後安葬|召喚後任其逗留|在鬧市列隊炫耀;敵人遺體可供驅使|只送其歸葬|暫借斥候|煉成永久奴僕;學徒想學喚屍|先教他敬畏死亡|暫不傳授|讓他拿親人練習".split(";") },
-      5: { rule: "看守生死之門，不偏私", list: "親友求你放亡者回來|溫言拒絕並送他一程|避而不談|開門換取謝禮;門後的東西想出來|合力加固門扉|獨自探查|開門看清楚;瀕死者哀求延命|助他安然交代後事|施以陰氣續命|扣住他的靈魂".split(";") },
-      4: { rule: "不死不代表可以漠視生命", list: "友人逐漸老去而你不變|珍惜相聚的每一日|悄然遠離|把他變成亡靈;戰場上你承受致命一擊|藉機護住同伴撤退|假死脫身|屠盡對方;百年後無人記得你|寫下名字與舊事|沉睡棺中|拋棄人性".split(";") },
-      3: { rule: "擺渡只送該走的人", list: "船資不足的亡魂|照樣載他過河|請他再等等|把他推入冥河;活人想偷渡冥界尋妻|帶他短暫告別後送回|拒絕靠岸|收下壽命放行;河中無數手臂攀船|穩住航向引渡牠們|加速駛離|以槳擊碎".split(";") },
-      2: { rule: "死亡的秩序高於私怨", list: "冥界出現叛亂|依律審理首惡|暫時封鎖|盡數湮滅;仇人的名字出現在名冊上|按時辰辦理不提前|交給下屬|立刻勾去;人間戰禍使亡者暴增|增設通道有序安置|任其滯留|吞噬以省事".split(";") },
-      1: { rule: "帝王亦須敬畏終末", list: "臣屬請你征服生者之國|拒絕挑起無謂死亡|暫緩議事|揮軍化生為死;有人獻上永生祭品|退還並赦免祭品|不予回應|欣然收納;你聽見自己心跳停了許久|回想生前牽掛之人|長眠王座|讓冥氣遍佈大地".split(";") }
-    }, 10: {
-      9: { rule: "拳頭用來守護，不用來欺人", list: "酒客欺負女侍|上前制住他|叫老闆處理|打斷他的手;新兵向你挑戰|點到為止並指點|婉拒|當眾羞辱他;鎮上徵人修城牆|出力搬石|捐幾個銅幣|趁亂拿走工具".split(";") },
-      8: { rule: "技藝要以紀律約束", list: "擂台對手露出舊傷|避開傷處取勝|棄權|專攻傷口;街頭混混圍住學徒|卸開他們的力道護人離開|大聲呼救|追著打到重傷;晨練與宿醉的抉擇|照常練完全套|改練半套|服禁藥逞強".split(";") },
-      7: { rule: "武器是責任的延伸", list: "鐵匠請你試一把魔劍|先驗明代價再握|建議他封存|當街揮舞;你的佩劍染上邪氣|淨化保養後再用|換一把備用|任它吸血變強;獵人向你借槍打賭|拒絕拿性命下注|收押金出借|加入賭局".split(";") },
-      6: { rule: "迎接黎明，挺身在前", list: "黑夜中怪物逼近營地|舉光列陣護住傷員|熄火躲藏|丟下傷員突圍;隊友恐懼得無法動彈|站到他身前鼓舞|派他後退|斥罵他懦夫;疑似陷阱的求救信號|帶裝備謹慎馳援|先派斥候|單騎衝入".split(";") },
-      5: { rule: "守護者寸步不讓", list: "城門下擠滿難民|盤查後分批放入|暫閉城門|驅趕射殺;貴族要你丟下平民先護送他|兩邊都安排護衛|交副手處理|收金先走;盾牌已現裂痕|換陣輪替守住|收縮防線|棄盾猛攻".split(";") },
-      4: { rule: "獵魔者狩獵邪惡，不成為邪惡", list: "被附身的少年持刀|設法逼出邪靈保住人|捆起來等教會|連人一起斬殺;魔物幼體蜷縮在角落|確認危害後妥善封存|放任不管|剖取材料取樂;你沾上魔血後嗜戰|靜修調配藥劑壓制|繼續狩獵|尋找活人發洩".split(";") },
-      3: { rule: "銀甲映照本心", list: "敵將提議單挑決勝|約定不傷軍民後應戰|拖延等援軍|暗中設伏;同僚冒領戰功|當面陳明事實|不與爭辯|拔劍相向;百姓視你為神|請他們仍要自立自衛|默默離開|收取供奉".split(";") },
-      2: { rule: "榮耀來自所守之人", list: "凱旋遊行上有亡者家屬痛哭|下馬致哀|派人撫卹|命人趕走她;國王要你征討弱小鄰邦|陳述利害力主和議|稱病推辭|領軍屠城;你的傳說被誇大|說出同袍的功勞|一笑置之|再添幾筆虛構".split(";") },
-      1: { rule: "神力需以凡心駕馭", list: "山崩將埋沒村鎮|以身擋住爭取撤離|指揮疏散|一擊削平整座山帶村;信徒要你裁決私怨|讓他們依法解決|不予理會|抬手抹去一方;力量日漸超出掌控|刻意放輕每個動作|閉關不出|盡情揮灑".split(";") }
-    } });
-    // 世界知識：經歷累積到門檻才揭露
-    const LORE = [
-      { key: "act", at: 2, title: "羅塞爾日記・殘頁", text: "一頁用怪異方塊字寫成的日記，你竟然讀得懂：「魔藥的名稱不只是名稱，它是鑰匙。照著它去活，但別忘了那只是扮演。」（你領悟了扮演法）" },
-      { key: "digest", at: 5, title: "羅塞爾日記・殘頁", text: "「喝下去不等於擁有。只有完全消化，失控的陰影才會退開。靜下心，你能感覺到它化開了多少。」（你能感知魔藥消化了）" },
-      { key: "ritual", at: 9, title: "灰霧上的聚會", text: "緋紅光芒將你拉到一張古老長桌旁。以代號相稱的陌生人彼此交換情報：晉升需要完整消化、配方與儀式。（晉升條件已記入手記）" }
-    ];
-    function checkLore() {
-      if (state.prologue || game.active || sceneView || state.fight) return;
-      const next = LORE.find(l => !state.know[l.key]);
-      if (!next || state.deeds < next.at) return;
-      state.know[next.key] = true;
-      sceneView = { plain: true, title: next.title, q: next.text, result: null };
-      pushLog(`新的見聞：${next.title}`);
-      save();
-    }
-
-    // ── 戰鬥 ──
-    const FOES = ["遊蕩怨靈", "下水道活屍", "失控的非凡者", "靈界爬蟲", "邪教刺客", "碼頭水鬼"];
-    const INTENTS = { strike: "牠正要撲上來", charge: "牠在蓄力，下一擊很重", open: "牠露出了破綻", heavy: "重擊來了！" };
-    const HUNT_WAIT_MS = 45_000;
-    const LOOT = [
-      { w: 35, name: "黑麵包與熱湯", note: "理智 +10", use: st => st.sanity += 10 },
-      { w: 30, name: "淨化聖水", note: "污染 -12", use: st => st.corruption -= 12 },
-      { w: 20, name: "非凡材料", note: "與魔藥共鳴", use: st => st.digestion += 12 },
-      { w: 10, name: "日記殘頁", note: "見聞大增", use: () => state.deeds += 3 },
-      { w: 5,  name: "封印物", note: "攻擊永久提升（最多 5 件）", use: () => state.relics = Math.min(5, state.relics + 1) }
-    ];
-    const rank = () => 9 - state.sequence;
-    function startHunt() {
-      if ((state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") && !state.fight) { pushLog("以現在的狀態出門，太危險了。"); return render(); }
-      if (!state.fight) {
-        const left = Math.ceil((state.huntReadyMs - Date.now()) / 1000);
-        if (left > 0) { pushLog(`街上暫時平靜，${left} 秒後再去。`); return render(); }
-        const foeHp = Math.round((65 + rank() * 26) * (state.bloodMoon ? 1.3 : 1));
-        const hp = Math.round(60 + rank() * 6 + state.stats.sanity * 0.4);
-        state.fight = { name: FOES[Math.floor(Math.random() * FOES.length)], foe: foeHp, foeMax: foeHp, hp, hpMax: hp, intent: "strike", guard: false, over: "", msg: "煤氣燈忽明忽暗，有東西擋住了去路。" };
-      }
-      fightOpen = true;
-      save(); render();
-    }
-    function fightTurn(move) {
-      const f = state.fight;
-      if (!f || f.over) return;
-      if (move === "flee") { f.over = "flee"; f.msg = "你撤進小巷。"; state.stats.sanity = clamp(state.stats.sanity - 5, 0, 100); }
-      else {
-        let dmg = 0;
-        if (move !== "guard") {
-          dmg = (12 + rank() * 4 + state.relics * 3) * (move === "skill" ? 2.2 : 1) * (f.intent === "open" ? 2 : 1) * (f.guard ? 1.5 : 1);
-          dmg = Math.round(dmg * (0.85 + Math.random() * 0.3));
-          if (move === "skill") state.stats.sanity = clamp(state.stats.sanity - 8, 0, 100);
-        }
-        f.guard = move === "guard";
-        f.foe = Math.max(0, f.foe - dmg);
-        let hurt = f.intent === "strike" ? 17 + rank() * 3 : f.intent === "heavy" ? 52 + rank() * 7 : 0;
-        if (f.guard) hurt = Math.round(hurt * 0.2);
-        if (!f.foe) { f.over = "win"; f.msg = "怪物潰散，原地留下一只寶箱。"; }
-        else {
-          f.hp = Math.max(0, f.hp - hurt);
-          f.msg = `${move === "guard" ? "你穩住架勢" : `你造成 ${dmg} 傷害`}${hurt ? `，承受 ${hurt}` : ""}。`;
-          const r = Math.random();
-          f.intent = f.intent === "charge" ? "heavy" : r < 0.5 ? "strike" : r < 0.75 ? "charge" : "open";
-          if (!f.hp) {
-            f.over = "lose"; f.msg = "你重傷倒地，勉強撿回一命。";
-            state.stats.sanity = clamp(state.stats.sanity - 25, 0, 100);
-            state.stats.corruption = clamp(state.stats.corruption + 12, 0, 100);
-          }
-          navigator.vibrate?.(hurt > 15 ? 80 : 0);
-        }
-      }
-      if (f.over) state.huntReadyMs = Date.now() + HUNT_WAIT_MS;
-      evaluateFsm(Date.now()); save(); render();
-    }
-    function openChest() {
-      const f = state.fight;
-      if (f?.over !== "win") return;
-      let r = Math.random() * 100;
-      const item = LOOT.find(l => (r -= l.w) < 0) || LOOT[0];
-      item.use(state.stats);
-      for (const k of ["sanity", "corruption", "digestion"]) state.stats[k] = clamp(state.stats[k], 0, 100);
-      state.wins += 1; state.deeds += 1;
-      f.over = "opened"; f.msg = `寶箱裡是【${item.name}】：${item.note}`;
-      pushLog(f.msg); evaluateFsm(Date.now()); save(); render();
-    }
-    let fightOpen = false, fightKey = "";
-    function renderFight() {
-      const f = state.fight, box = document.getElementById("fight");
-      const show = Boolean(f && fightOpen && !state.prologue);
-      box.style.display = show ? "block" : "none";
-      const key = show ? JSON.stringify(f) : "";
-      if (key === fightKey) return;
-      fightKey = key;
-      if (!show) return;
-      document.getElementById("fightTitle").textContent = `${f.name}　${f.foe}/${f.foeMax}`;
-      document.getElementById("foeBar").value = f.foe / f.foeMax;
-      document.getElementById("meBar").value = f.hp / f.hpMax;
-      document.getElementById("meText").textContent = `你的體力 ${f.hp}/${f.hpMax}`;
-      document.getElementById("fightMsg").textContent = f.msg;
-      document.getElementById("fightIntent").textContent = f.over ? "" : INTENTS[f.intent];
-      const close = () => { state.fight = null; fightOpen = false; save(); render(); };
-      const options = !f.over ? [["攻擊", () => fightTurn("hit")], ["防禦（下次反擊加強）", () => fightTurn("guard")], [`${seqName(state.sequence)}的秘技（理智 -8）`, () => fightTurn("skill")], ["撤退", () => fightTurn("flee")]]
-        : f.over === "win" ? [["🎁 開啟寶箱", openChest]] : [["返回", close]];
-      document.getElementById("fightOptions").replaceChildren(...options.map(([label, pick]) => {
-        const b = document.createElement("button");
-        b.className = "act"; b.textContent = label; b.onclick = pick;
-        return b;
-      }));
-    }
-
-    Object.assign(DEEP_SCENES, { 3: {
-      9: { rule: "看戲的人不搶戲", list: "晚餐時房東神色有異|不動聲色觀察他的手|直接問他怎麼了|當眾點破他的心事;兩位熟人請你評理|聽完雙方再委婉回應|藉口離席|挑撥看他們反應;劇院散場有人獨坐|遠遠留意他是否需要幫助|走自己的路|盯著他直到他不安".split(";") },
-      8: { rule: "聽見心聲，不等於有權說出口", list: "商人笑著盤算詐你|裝作不知並收緊條款|取消交易|當場喊出他的念頭;朋友心裡嫌棄你的禮物|記下喜好下次改進|不再送禮|逼他承認;人群中閃過殺意|提醒巡警留意那人|換條路走|大聲揭穿引起騷動".split(";") },
-      7: { rule: "醫者先傾聽，不替病人決定", list: "退伍兵夜夜驚醒|讓他按自己步調訴說|開安神藥打發|強迫他重述慘況;婦人堅稱亡子仍在|溫和陪她面對事實|順著她扮演兒子|嘲笑她瘋了;你自己開始分不清他人情緒|暫停看診整理自我|換個病人|拿病人練習壓制".split(";") },
-      6: { rule: "暗示是為了幫人，不是擺布", list: "失眠者求你催眠|先說明過程取得同意|教他數羊|順手植入服從指令;嫌犯不肯開口|引導回憶並讓人見證|交給法官|逼他認下罪名;舞會上有人糾纏友人|分散其注意助友脫身|帶友人離開|令他當眾出醜".split(";") },
-      5: { rule: "夢是別人的家，作客要守禮", list: "孩子困在惡夢迷宮|陪他找到出口|喚醒他了事|拆毀整座夢境;你在夢中看見重大秘密|止步並悄悄退出|繼續深挖|拿去要脅;一場夢境正吞噬鄰里|定位源頭逐一喚醒|守在床邊|闖入所有人的夢".split(";") },
-      4: { rule: "線在手上，更要知道何時鬆手", list: "暴徒即將衝擊商鋪|平息他們的怒火|緊閉店門|讓他們自相殘殺;下屬對你盲目追隨|鼓勵他保有主見|放任不管|加深他的依賴;敵方首腦猶豫不決|放大他的和平念頭|按兵不動|令他親手毀掉盟友".split(";") },
-      3: { rule: "織出的夢要能讓人醒來", list: "瀕死老人想再看故鄉|為他織一場歸鄉之夢|握著他的手|用美夢囚住他;王子逃避現實求你造夢|限定時辰讓他醒來面對|拒絕|讓他永遠沉睡;整村人渴望忘記災難|留下希望而不抹去教訓|各自回家|改寫全村記憶".split(";") },
-      2: { rule: "看透一切，仍保有溫度", list: "摯友對你隱瞞病情|裝作不知並默默照應|直接逼問|冷眼分析他的恐懼;你一眼看穿議會的陰謀|讓關鍵人物自行發現|置身事外|公開所有人的私念;情緒的潮水對你毫無波瀾|回到人群做件小事|獨處沉思|把眾人當成實驗品".split(";") },
-      1: { rule: "落筆之前，想想筆下的人", list: "一名少女的厄運唾手可改|只添一個合理的轉機|不寫任何字|寫成曲折悲劇取樂;國王求你寫他常勝|寫下他需付出的代價|拒絕動筆|照寫並抹去敵國;故事人物似乎在反抗你|尊重他的選擇修改結局|封存手稿|強行扭回原情節".split(";") }
-    }, 4: {
-      9: { rule: "歌聲給人勇氣", list: "礦工下井前面露懼色|領唱一段安心的聖歌|祝他好運|嘲笑他膽小;鄰居爭吵不休|以歌聲緩和氣氛|關窗不理|高唱壓過他們並指責;教堂要你收奉獻|如實記帳|請別人代收|暗扣幾便士".split(";") },
-      8: { rule: "為人祈來光，不為自己索取", list: "迷路商隊困在黑夜|點起光引路|指個大概方向|先談價錢;病弱老人畏寒|祈一縷暖意陪他|添件毯子|要他信教才肯幫;怨靈纏上漁家|召日光驅邪並守一夜|送張護符|放火燒屋".split(";") },
-      7: { rule: "神官言出必行", list: "信徒告解罪行|勸他自首並陪同|替他保密了事|藉此要脅;瘟氣瀰漫的地窖|逐處淨化|封住入口|連屋帶人燒掉;節慶典禮遇上陰雨|照常主持安撫眾人|延期|宣稱是罪人招來".split(";") },
-      6: { rule: "公證之事，不偏不倚", list: "兩商人請你見證契約|逐條朗讀確認無欺|照章蓋印|收錢漏看陷阱;熟人要你倒填日期|直言拒絕|推說沒空|照辦換人情;爭產雙方各執一詞|當場查驗真偽|建議和解|替出價高者背書".split(";") },
-      5: { rule: "祭司先照顧最暗處的人", list: "貧民窟疫病蔓延|親往救治並淨化水源|捐藥給教會|封鎖任其自滅;異端少年被群眾圍住|護下他交付審理|不介入|帶頭施刑;你的光令他人無法直視|收斂光芒靠近傾聽|保持距離|要眾人俯首".split(";") },
-      4: { rule: "無暗不代表無寬恕", list: "邪祟藏身孤兒院|疏散孩子後精準淨化|守在門外監視|整院焚淨;部下因恐懼撒謊|容他坦白補過|記過處分|以聖焰灼燒;深淵裂口湧出污穢|以身為燈封住裂口|召集援軍|引爆周遭一切".split(";") },
-      3: { rule: "正義要先教人明白", list: "盜匪首領被俘|公開審明並給辯白機會|移交當局|立地處決;學徒執法過苛|示範何謂分寸|口頭告誡|鼓勵他更狠;貴族操弄律法|蒐證後當眾揭露|上書陳情|以烈光抹除".split(";") },
-      2: { rule: "追逐光，也容得下影", list: "永夜降臨邊境|升起光輝護民撤離|固守聖所|棄邊民保聖物;古神低語誘你熄滅信念|以誓言自持|封閉感官|聆聽到底;信眾為你爭鬥|現身止爭要他們自省|沉默不應|偏袒最虔誠者".split(";") },
-      1: { rule: "純白之中仍記得人名", list: "凡人母親求你降臨救子|降下恰到好處的光|賜一件聖物|要她獻上一生;一城罪惡滔天|分辨善惡後淨化污染|降下警示|焚盡全城;情感在聖光中漸淡|默念舊友姓名|長久靜默|捨棄人性".split(";") }
-    }, 5: {
-      9: { rule: "水手敬畏風浪，也照應同伴", list: "同船新人暈船誤事|替他分擔並教訣竅|向大副報告|踹他一腳;甲板遊戲有人出千|當面挑明|退出牌局|把他丟下海;港口傳來風暴預兆|協助加固纜繩|回艙睡覺|照舊喝個爛醉".split(";") },
-      8: { rule: "怒火要朝對的方向", list: "監工鞭打童工|奪下鞭子擋在前面|向船東告狀|把監工打殘;酒客侮辱你的故鄉|比一場腕力分高下|付帳走人|砸了整間酒館;暴怒湧上心頭時船正進港|對海怒吼後掌舵靠岸|交給別人掌舵|全帆撞進碼頭".split(";") },
-      7: { rule: "航海靠判斷，不靠賭氣", list: "海圖與星象不符|重新測位後修正|沿舊航線走|憑直覺急轉;遇難小艇求救|繞道救起並清點存糧|指示最近港口|搜走財物;船員要求闖暗礁區尋寶|量潮水後派小艇探路|否決提議|滿帆衝進去".split(";") },
-      6: { rule: "風是夥伴，不是奴僕", list: "商船無風停滯多日|借一陣風送他們脫困|分些淡水|索要全部貨款;敵艦尾隨不捨|順風甩開避免死傷|整隊備戰|掀旋風絞碎敵艦;孩子的風箏落海|一縷清風送回|口頭安慰|召來狂風炫技".split(";") },
-      5: { rule: "歌聲引航，不引人沉淪", list: "濃霧中漁船失散|歌唱引他們歸港|敲鐘示警|誘他們駛向你的島;海獸靠近村落|以歌聲安撫使其離去|通知村民上岸|令牠攻擊收租者;水手求你唱歌解鄉愁|唱一首讓人想回家的歌|推辭|唱到他們忘記歸期".split(";") },
-      4: { rule: "祭祀平息災難，不是製造災難", list: "海嘯前兆出現|先警告沿岸再舉儀式|帶信徒避高地|獻祭活人求息;敵國請你降災於鄰港|拒絕牽連平民|拖延答覆|收金降下風暴;儀式引來的力量過盛|分次引導歸於大海|中止儀式|任其傾瀉".split(";") },
-      3: { rule: "王者守護自己的海", list: "海盜劫掠漁村|親率艦隊追剿首惡|派部下處理|淹沒整片海域;海族與漁民爭漁場|劃定界線並親自見證|暫行禁漁|偏袒海族屠漁民;臣下進獻掠來的珍寶|歸還原主並定規矩|封庫不動|嘉獎再掠".split(";") },
-      2: { rule: "天災之力更要克制", list: "大旱之地向你求雨|引來適量雨雲|指點掘井|暴雨成洪示威;叛亂艦隊逼近|以風浪阻其前路勸降|固守港灣|盡數沉沒;情緒牽動著千里天象|遠離陸地平復心緒|閉目忍耐|放聲宣洩".split(";") },
-      1: { rule: "雷霆只落在該落之處", list: "惡神信徒舉行血祭|一道雷精準毀去祭壇|派眷者查探|雷海覆蓋全鎮;凡人直呼你名咒罵|聽清他的苦處|不予理會|劈下雷罰;億萬祈求同時湧入|依輕重緩急回應|暫閉感應|一律以雷聲震散".split(";") }
-    } });
-    const SCENE_WAIT_MS = 30_000;
-    // 效果：[消化倍率, 理智, 污染, 是否算圓滿]
-    const OUTCOMES = {
-      g:    { mult: 1.3, san: 0,   corr: 0,  score: 1,   ritual: true,  text: "魔藥在體內平順地化開。你抓到了扮演的要領。" },
-      s:    { mult: 0.6, san: 0,   corr: 0,  score: 0.5, ritual: false, text: "平安無事，但魔藥幾乎沒有動靜。" },
-      win:  { mult: 1.8, san: -3,  corr: 6,  score: 1,   ritual: true,  text: "冒險成功！靈性暴漲，也沾上了一些污染。" },
-      lose: { mult: 0.4, san: -18, corr: 10, score: 0,   ritual: false, text: "事情失控了，耳邊響起囈語。" },
-      x:    { mult: 0.2, san: -8,  corr: 4,  score: 0,   ritual: false, text: "這不像你該扮演的角色，魔藥在排斥你。" }
-    };
-    let sceneView = null;
-
-    function startScene() {
-      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return pushLog("靈性紊亂，現在無法扮演。");
-      const left = Math.ceil((state.sceneReadyMs - Date.now()) / 1000);
-      if (left > 0) { pushLog(`靈性尚未恢復，還需 ${left} 秒。`); return render(); }
-      const open = openScenes();
-      // 未回應的情境會保留，不能靠退出或重新整理重抽
-      if (!open.includes(state.scene)) state.scene = shuffle(open)[0];
-      const d = sceneData(state.scene);
-      sceneView = { q: d.q, options: shuffle(d.options), result: null };
-      save(); render();
-    }
-
-    function chooseScene(type) {
-      if (!openScenes().includes(state.scene)) { sceneView = null; return; }
-      const d = sceneData(state.scene);
-      const o = OUTCOMES[type === "r" ? (Math.random() < 0.5 + perk("luck") ? "win" : "lose") : type];
-      state.done.push(state.scene);
-      state.scene = null;
-      state.sceneReadyMs = Date.now() + SCENE_WAIT_MS * (1 - perk("cd"));
-      if (type === "g" && !state.rules.includes(d.ruleKey)) state.rules.push(d.ruleKey);
-      sceneView.result = o.text + (type === "g" && state.know.act ? `（守則：${d.rule}）` : "");
-      state.stats.sanity = clamp(state.stats.sanity + o.san * (o.san < 0 ? 1 - perk("san") : 1), 0, 100);
-      state.stats.corruption = clamp(state.stats.corruption + o.corr * (1 - perk("pol")), 0, 100);
-      game.maxRounds = 4; game.score = 4 * o.score;
-      finishMinigame(o);
-    }
-
-    let sceneKey = "";
-    function renderScene() {
-      const box = document.getElementById("scene");
-      const v = state.prologue ? null : sceneView;
-      box.style.display = v ? "block" : "none";
-      const key = v ? v.q + (v.result || "") : "";
-      if (key === sceneKey) return;
-      sceneKey = key;
-      if (!v) return;
-      const seq = state.sequence;
-      document.getElementById("sceneTitle").textContent = v.plain ? v.title : `序列 ${seq}・${seqName(seq)}${state.know.act ? "的扮演" : "的日常"}`;
-      document.getElementById("sceneRule").textContent = v.jump || v.plain || !state.know.act ? "" : state.rules.includes(sceneData(state.scene || state.done.at(-1)).ruleKey) ? `已領悟的守則：${sceneData(state.scene || state.done.at(-1)).rule}` : "守則尚未領悟";
-      document.getElementById("sceneText").textContent = v.result || v.q;
-      const options = v.plain ? [["合上", () => { sceneView = null; render(); }]] : v.jump
-        ? [...neighbors().map(i => [`跳轉：${PATHS[i][9]}之路（${PATHS[i][9 - (seq - 1)]}）`, () => jumpTo(i)]), ["取消", () => { sceneView = null; render(); }]]
-        : v.result
-        ? [["繼續", () => { sceneView = null; render(); }]]
-        : [...v.options.map(([type, label]) => [label, () => chooseScene(type)]), ["暫不回應", () => { sceneView = null; render(); }]];
-      document.getElementById("sceneOptions").replaceChildren(...options.map(([label, pick]) => {
-        const b = document.createElement("button");
-        b.className = "act"; b.textContent = label; b.onclick = pick;
-        return b;
-      }));
-    }
-
-    const VALID_FSM = new Set([
-      "IDLE_ALIVE",
-      "WARN_CORRUPTION",
-      "MUTATING_OUT_OF_CONTROL",
-      "FALLEN_HERITAGE"
-    ]);
-
-    const SEQ_META = {
-      9: { name: "占卜家",   kSeq: 1.00, pReq: 60,  warnS: 25, game: "猜愚者牌",   pHit: 16, dHit: 14, cHit: 4,  pMiss: 4, dMiss: 3, cMiss: 7,  sMiss: 4 },
-      8: { name: "小丑",     kSeq: 1.15, pReq: 65,  warnS: 25, game: "接飛刀",     pHit: 20, dHit: 18, cHit: 6,  pMiss: 5, dMiss: 4, cMiss: 9,  sMiss: 8 },
-      7: { name: "魔術師",   kSeq: 1.30, pReq: 75,  warnS: 25, game: "紙牌替身",   pHit: 24, dHit: 22, cHit: 8,  pMiss: 6, dMiss: 5, cMiss: 11, sMiss: 10 },
-      6: { name: "無面人",   kSeq: 1.45, pReq: 80,  warnS: 25, game: "無面共鳴",   pHit: 25, dHit: 23, cHit: 9,  pMiss: 6, dMiss: 5, cMiss: 12, sMiss: 11 },
-      5: { name: "秘偶大師", kSeq: 1.60, pReq: 85,  warnS: 25, game: "靈體之線",   pHit: 26, dHit: 24, cHit: 10, pMiss: 7, dMiss: 5, cMiss: 13, sMiss: 12 },
-      4: { name: "詭法師",   kSeq: 1.95, pReq: 88,  warnS: 30, game: "靈之蟲演繹", pHit: 28, dHit: 25, cHit: 11, pMiss: 7, dMiss: 6, cMiss: 14, sMiss: 13 },
-      3: { name: "古代學者", kSeq: 2.25, pReq: 92,  warnS: 35, game: "歷史殘影",   pHit: 29, dHit: 26, cHit: 12, pMiss: 8, dMiss: 6, cMiss: 15, sMiss: 14 },
-      2: { name: "奇蹟師",   kSeq: 2.60, pReq: 95,  warnS: 40, game: "許願星辰",   pHit: 30, dHit: 28, cHit: 13, pMiss: 8, dMiss: 6, cMiss: 16, sMiss: 15 },
-      1: { name: "詭秘侍者", kSeq: 3.00, pReq: 100, warnS: 45, game: "灰霧國度",   pHit: 32, dHit: 30, cHit: 14, pMiss: 9, dMiss: 7, cMiss: 17, sMiss: 16 },
-      0: { name: "愚者",     kSeq: 3.50, pReq: 100, warnS: 50, game: "源堡共鳴",   pHit: 34, dHit: 32, cHit: 15, pMiss: 9, dMiss: 7, cMiss: 18, sMiss: 18 }
-    };
-
-    const FSM_LABELS = {
-      IDLE_ALIVE: "靈性穩定",
-      WARN_CORRUPTION: "失控徵兆",
-      MUTATING_OUT_OF_CONTROL: "瀕臨失控",
-      FALLEN_HERITAGE: "特性已析出"
-    };
-
-    function clamp(v, lo, hi) {
-      if (!Number.isFinite(v)) return lo;
-      return Math.max(lo, Math.min(hi, v));
-    }
-
-    function safeNum(v, fallback) {
-      return Number.isFinite(v) ? v : fallback;
-    }
-
-    function defaultState(heritage = null) {
-      const now = Date.now();
-      const residual = heritage ? clamp(safeNum(heritage.residualPollution, 0) * 0.5, 0, 25) : 0;
-      const traits = Array.isArray(heritage?.characteristics)
-        ? heritage.characteristics.filter(t => typeof t === "string").slice(-20)
-        : [];
-      return {
-        version: 3,
-        fsm: "IDLE_ALIVE",
-        view: "VIEW_HOME",
-        menuIdx: 0,
-        bloodMoon: false,
-        bloodMoonStartMs: 0,
-        lastBloodMoonEndMs: now,
-        omen: null,
-        lastOmenMs: now,
-        cooldowns: {},
-        visionActive: false,
-        sequence: 9,
-        path: 0,
-        scene: null,
-        done: [],
-        seen: [],
-        jumped: false,
-        know: { act: false, digest: false, ritual: false },
-        deeds: 0, wins: 0, relics: 0, fight: null, huntReadyMs: 0,
-        sceneReadyMs: 0,
-        rules: [],
-        prologue: newPrologue(),
-        stats: {
-          digestion: heritage ? 15 : 10,
-          sanity: clamp(92 - residual, 20, 100),
-          corruption: clamp(8 + residual, 0, 100),
-          acting: heritage ? 20 : 15
-        },
-        ritual: {
-          seq7GamesCompleted: 0,
-          maskTrickDone: false,
-          puppetWins: 0,
-          bloodMoonShow: 0,
-          offlineCycles12h: 0,
-          miracleSaves: 0,
-          kingdomTrials: 0,
-          foolTimeRitual: false,
-          rescueUsedInCycle: false
-        },
-        rescueDeadlineMs: 0,
-        heritage: { characteristics: traits, residualPollution: residual },
-        clock: { lastWallMs: now, anomaly: false, sawAnomalyLock: false },
-        logs: ["歡迎來到 Pathway to the God。"]
+      const startGame = (pid) => {
+        const p = PATHWAYS[pid];
+        const starter = [
+          p.cards[0], p.cards[0], p.cards[1], p.cards[1], p.cards[2], p.cards[0]
+        ].map((c, idx) => makeCardInstance({ ...c, pathway: pid, pathwayName: p.name }, idx + 1));
+        setPathwayId(pid);
+        setSeq(9);
+        setHp(80);
+        setMaxHp(80);
+        setGold(90);
+        setDigestion(0);
+        setMadness(12);
+        setActiveDeck(starter);
+        setReserveDeck([]);
+        setNodeIdx(0);
+        setDoneNodes([]);
+        setCombat(null);
+        setMarket(null);
+        setSanctuaryOpen(false);
+        setLogs([`飲下「${p.name}」序列 9 魔藥，踏入灰霧。`]);
       };
-    }
 
-    function sanitizeState(rawObj) {
-      const base = defaultState();
-      if (!rawObj || typeof rawObj !== "object" || Array.isArray(rawObj)) return null;
-      const rawStats = rawObj.stats && typeof rawObj.stats === "object" ? rawObj.stats : {};
-      const rawRitual = rawObj.ritual && typeof rawObj.ritual === "object" ? rawObj.ritual : {};
-      const rawHeritage = rawObj.heritage && typeof rawObj.heritage === "object" ? rawObj.heritage : {};
-      const rawClock = rawObj.clock && typeof rawObj.clock === "object" ? rawObj.clock : {};
-      const seq = Object.prototype.hasOwnProperty.call(SEQ_META, rawObj.sequence) ? rawObj.sequence : 9;
-      const fsm = VALID_FSM.has(rawObj.fsm) ? rawObj.fsm : "IDLE_ALIVE";
-      const menuIdx = Number.isInteger(rawObj.menuIdx) ? ((rawObj.menuIdx % 9) + 9) % 9 : 0;
-      const logs = Array.isArray(rawObj.logs)
-        ? rawObj.logs.filter(x => typeof x === "string").map(x => x.slice(0, 160)).slice(0, 30)
-        : base.logs;
-      const traits = Array.isArray(rawHeritage.characteristics)
-        ? rawHeritage.characteristics.filter(t => typeof t === "string").map(t => t.slice(0, 60)).slice(-20)
-        : [];
-      const now = Date.now();
-      const lastWallMs = clamp(safeNum(rawClock.lastWallMs, now), now - 30 * 24 * 3600 * 1000, now + 24 * 3600 * 1000);
-
-      return {
-        version: 3,
-        fsm,
-        view: typeof rawObj.view === "string" ? rawObj.view.slice(0, 32) : "VIEW_HOME",
-        menuIdx,
-        bloodMoon: Boolean(rawObj.bloodMoon),
-        bloodMoonStartMs: clamp(safeNum(rawObj.bloodMoonStartMs, 0), 0, now),
-        lastBloodMoonEndMs: clamp(safeNum(rawObj.lastBloodMoonEndMs, now), 0, now),
-        omen: rawObj.omen && (rawObj.omen.type === "oracle" || rawObj.omen.type === "white")
-          ? { type: rawObj.omen.type, untilMs: clamp(safeNum(rawObj.omen.untilMs, 0), 0, now + OMEN[rawObj.omen.type].durationMs) }
-          : null,
-        lastOmenMs: clamp(safeNum(rawObj.lastOmenMs, now), 0, now),
-        cooldowns: Object.fromEntries(Object.entries(COOLDOWN_SEC).map(([k, sec]) =>
-          [k, clamp(safeNum(rawObj.cooldowns?.[k], 0), 0, now + sec * 1000)])),
-        visionActive: Boolean(rawObj.visionActive),
-        sequence: seq,
-        prologue: sanitizePrologue(rawObj.prologue),
-        scene: typeof rawObj.scene === "string" ? rawObj.scene : null,
-        done: Array.isArray(rawObj.done) ? rawObj.done.filter(k => typeof k === "string").slice(0, 200) : [],
-        seen: Array.isArray(rawObj.seen) ? rawObj.seen.filter(i => EVENTS[i]) : [],
-        jumped: Boolean(rawObj.jumped),
-        know: Object.fromEntries(["act", "digest", "ritual"].map(k => [k, rawObj.know ? Boolean(rawObj.know[k]) : seq < 9])),
-        deeds: clamp(safeNum(rawObj.deeds, 0), 0, 9999),
-        wins: clamp(safeNum(rawObj.wins, 0), 0, 9999),
-        relics: clamp(safeNum(rawObj.relics, 0), 0, 5),
-        fight: rawObj.fight && typeof rawObj.fight.name === "string" && Number.isFinite(rawObj.fight.foe) && Number.isFinite(rawObj.fight.hp) ? rawObj.fight : null,
-        huntReadyMs: clamp(safeNum(rawObj.huntReadyMs, 0), 0, now + HUNT_WAIT_MS),
-        sceneReadyMs: clamp(safeNum(rawObj.sceneReadyMs, 0), 0, now + SCENE_WAIT_MS),
-        rules: Array.isArray(rawObj.rules) ? rawObj.rules.filter(k => typeof k === "string") : [],
-        path: Number.isInteger(rawObj.path) && PATHS[rawObj.path] ? rawObj.path : 0,
-        stats: {
-          digestion: clamp(safeNum(rawStats.digestion, 10), 0, 100),
-          sanity: clamp(safeNum(rawStats.sanity, 92), 0, 100),
-          corruption: clamp(safeNum(rawStats.corruption, 8), 0, 100),
-          acting: clamp(safeNum(rawStats.acting, 15), 0, 100)
-        },
-        ritual: {
-          seq7GamesCompleted: Math.floor(clamp(safeNum(rawRitual.seq7GamesCompleted, 0), 0, 999)),
-          maskTrickDone: Boolean(rawRitual.maskTrickDone),
-          puppetWins: Math.floor(clamp(safeNum(rawRitual.puppetWins, 0), 0, 999)),
-          bloodMoonShow: Math.floor(clamp(safeNum(rawRitual.bloodMoonShow, 0), 0, 999)),
-          offlineCycles12h: Math.floor(clamp(safeNum(rawRitual.offlineCycles12h, 0), 0, 999)),
-          miracleSaves: Math.floor(clamp(safeNum(rawRitual.miracleSaves, 0), 0, 999)),
-          kingdomTrials: Math.floor(clamp(safeNum(rawRitual.kingdomTrials, 0), 0, 999)),
-          foolTimeRitual: Boolean(rawRitual.foolTimeRitual),
-          rescueUsedInCycle: Boolean(rawRitual.rescueUsedInCycle)
-        },
-        rescueDeadlineMs: clamp(safeNum(rawClock.rescueDeadlineMs ?? rawObj.rescueDeadlineMs, 0), 0, now + 3600 * 1000),
-        heritage: {
-          characteristics: traits,
-          residualPollution: clamp(safeNum(rawHeritage.residualPollution, 0), 0, 50)
-        },
-        clock: {
-          lastWallMs,
-          anomaly: Boolean(rawClock.anomaly),
-          sawAnomalyLock: Boolean(rawClock.sawAnomalyLock)
-        },
-        logs: logs.length ? logs : base.logs
-      };
-    }
-
-    let state = defaultState();
-    state = loadAndSettle();
-    let game = {
-      active: false, mode: null, round: 1, maxRounds: 3, score: 0,
-      cursor: 0, targetIdx: 0, knifeY: 0, knifeCaught: false, deadlineMs: 0, hint: ""
-    };
-
-    function pushLog(msg) {
-      const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
-      state.logs.unshift(`[${t}] ${msg}`);
-      state.logs = state.logs.slice(0, 30);
-    }
-
-    function seqMultiplier(seq) { return SEQ_META[seq]?.kSeq ?? 1; }
-
-    let lastSaveMs = 0;
-
-    // 手機切走再回來時，先結算離開的時間，再存檔
-    function autosave() {
-      if (document.visibilityState === "hidden") return;
-      if (Date.now() - state.clock.lastWallMs > AUTOSAVE_MS * 3) settleOffline(state, Date.now());
-      save();
-    }
-
-    function save() {
-      state.clock.lastWallMs = Date.now();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        lastSaveMs = Date.now();
-      }
-      catch { pushLog("存檔寫入失敗（儲存空間受限）。"); }
-    }
-
-    function exportSaveJson() {
-      save();
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `pathway-save-${stamp}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      pushLog("已匯出 JSON 存檔。");
-      render();
-    }
-
-    async function importSaveFile(file) {
-      if (!file) return;
-      if (file.size > MAX_IMPORT_BYTES) {
-        pushLog("匯入失敗：檔案超過 256 KB。");
-        render();
-        return;
-      }
-      try {
-        const sanitized = sanitizeState(JSON.parse(await file.text()));
-        if (!sanitized) { pushLog("匯入失敗：存檔格式不合法。"); render(); return; }
-        game.active = false;
-        state = sanitized;
-        settleOffline(state, Date.now());
-        evaluateFsm(Date.now());
-        save();
-        pushLog(`已匯入存檔（序列 ${state.sequence}・${seqName(state.sequence)}）。`);
-        render();
-      } catch {
-        pushLog("匯入失敗：無法解析 JSON。");
-        render();
-      }
-    }
-
-    function settleOffline(s, nowWallMs) {
-      if (s.prologue) { s.clock.lastWallMs = nowWallMs; return; }
-      const prevWall = safeNum(s.clock?.lastWallMs, nowWallMs);
-      if (nowWallMs < prevWall - 1000) {
-        s.clock.anomaly = true;
-        s.clock.sawAnomalyLock = true;
-        pushLog("時間出現異常的倒流，沉睡變化已暫停；「靜心冥想」可解除。");
-        return;
-      }
-      const rawMin = Math.max(0, (nowWallMs - prevWall) / 60000);
-      if (rawMin < 0.05) return;
-      const dt = Math.min(rawMin, DELTA_MAX_MIN);
-      if (s.clock.anomaly) { s.clock.lastWallMs = nowWallMs; return; }
-      if (dt >= DELTA_MAX_MIN) s.ritual.offlineCycles12h += 1;
-      const st = s.stats;
-      const kSeq = seqMultiplier(s.sequence);
-      st.corruption = clamp(st.corruption + PARAMS.rC * kSeq * (dt / 60), 0, 100);
-      const excessC = Math.max(0, st.corruption - PARAMS.cTh);
-      st.sanity = clamp(st.sanity - (PARAMS.rS + excessC * PARAMS.alpha) * (dt / 60), 0, 100);
-      const canDigest = st.sanity > 30 ? 1 : 0;
-      st.digestion = clamp(st.digestion + PARAMS.rD * (0.5 + 0.5 * (st.acting / 100)) * (1 + perk("off", s)) * canDigest * (dt / 60), 0, 100);
-      s.clock.lastWallMs = nowWallMs;
-      pushLog(`你沉睡了 ${dt.toFixed(0)} 分鐘（最多計 12 小時）。`);
-      evaluateFsm(nowWallMs);
-    }
-
-    function triggerFallen() {
-      if (state.fsm === "FALLEN_HERITAGE") return;
-      game.active = false;
-      state.view = "VIEW_HOME";
-      state.fsm = "FALLEN_HERITAGE";
-      state.rescueDeadlineMs = 0;
-      const trait = `SEQ${state.sequence}_${seqName(state.sequence)}特性`;
-      state.heritage.characteristics.push(trait);
-      state.heritage.residualPollution = clamp(state.stats.corruption * 0.6, 10, 50);
-      pushLog(`徹底失控，留下「${trait}」。按「踏入新輪迴」可繼承特性。`);
-      save();
-    }
-
-    function evaluateFsm(nowMs = Date.now()) {
-      if (state.fsm === "FALLEN_HERITAGE") return false;
-      const { sanity, corruption } = state.stats;
-      const warnS = SEQ_META[state.sequence]?.warnS ?? 25;
-      let changed = false;
-
-      if (sanity <= 0) {
-        if (state.fsm !== "MUTATING_OUT_OF_CONTROL") {
-          game.active = false;
-          state.view = "VIEW_HOME";
-          state.fsm = "MUTATING_OUT_OF_CONTROL";
-          state.rescueDeadlineMs = nowMs + 120_000 + perk("save");
-          pushLog("理智歸零！請盡快按「服用鎮靜藥劑」。");
-          changed = true;
-        } else if (nowMs >= state.rescueDeadlineMs) {
-          triggerFallen();
-          return true;
-        }
-        return changed;
-      }
-
-      if (state.fsm === "MUTATING_OUT_OF_CONTROL" && sanity > 10) {
-        state.fsm = "IDLE_ALIVE";
-        state.rescueDeadlineMs = 0;
-        state.ritual.miracleSaves += 1;
-        pushLog("你撐過了失控，靈性已穩固。");
-        changed = true;
-      }
-
-      if (corruption >= 70 || sanity <= warnS) {
-        if (state.fsm !== "WARN_CORRUPTION") { state.fsm = "WARN_CORRUPTION"; changed = true; }
-      } else if (state.fsm === "WARN_CORRUPTION") {
-        state.fsm = "IDLE_ALIVE";
-        changed = true;
-      }
-      return changed;
-    }
-
-    function loadAndSettle() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        // 讀檔前先留一份備份
-        try { localStorage.setItem(STORAGE_KEY + "_backup", raw); } catch {}
-        const sanitized = sanitizeState(JSON.parse(raw));
-        if (!sanitized) return defaultState();
-        state = sanitized;
-        settleOffline(sanitized, Date.now());
-        return sanitized;
-      } catch { return defaultState(); }
-    }
-
-    function startBloodMoon() {
-      state.bloodMoon = true;
-      state.bloodMoonStartMs = Date.now();
-      state.stats.sanity = clamp(state.stats.sanity - BLOOD_MOON.sanityHit, 0, 100);
-      state.stats.corruption = clamp(state.stats.corruption + BLOOD_MOON.corruptionHit, 0, 100);
-      pushLog("緋紅之月驟然膨脹，血月降臨！耳邊響起囈語，靈界之力增強。");
-    }
-
-    function endBloodMoon(atMs = Date.now()) {
-      state.bloodMoon = false;
-      state.lastBloodMoonEndMs = atMs;
-      pushLog("血色褪去，紅月回歸原本的盈虧。");
-    }
-
-    function tickBloodMoon(now, elapsedMs) {
-      if (state.prologue) return false;
-      if (state.bloodMoon) {
-        const end = state.bloodMoonStartMs + BLOOD_MOON.durationMs;
-        if (now < end) return false;
-        endBloodMoon(Math.min(end, now));
-        return true;
-      }
-      if (game.active || document.visibilityState === "hidden") return false;
-      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return false;
-      if (now - state.lastBloodMoonEndMs < BLOOD_MOON.cooldownMs) return false;
-      const seconds = Math.min(elapsedMs, 1000) / 1000;
-      if (Math.random() >= BLOOD_MOON.chancePerSec * (1 + perk("moonP")) * seconds) return false;
-      startBloodMoon();
-      evaluateFsm(now);
-      return true;
-    }
-
-    function startOmen(type) {
-      state.omen = { type, untilMs: Date.now() + OMEN[type].durationMs };
-      if (type === "oracle") {
-        if (!state.bloodMoon) startBloodMoon();
-        pushLog("「原始月亮」降下神示，血色圓光覆蓋半個天空！");
-      } else {
-        pushLog("一輪純白巨月一閃而現！");
-      }
-      evaluateFsm(Date.now());
-    }
-
-    function resolveOmen(choice) {
-      const o = state.omen;
-      if (!o || state.fsm === "FALLEN_HERITAGE") return;
-      const st = state.stats;
-      const add = (k, v) => { st[k] = clamp(st[k] + v, 0, 100); };
-      if (o.type === "white") {
-        if (choice === "gaze") {
-          add("sanity", 20); add("corruption", -30);
-          pushLog("你凝視純白巨月，心靈被洗滌：理智 +20、污染 -30。");
-        } else pushLog("純白巨月消失了，你沒能看清它。");
-      } else if (choice === "resist") {
-        if (st.sanity >= 60) {
-          add("digestion", 20); add("corruption", 5);
-          pushLog("你守住自我並解讀神示：消化 +20、污染 +5。");
-        } else {
-          add("sanity", -20); add("corruption", 15);
-          pushLog("理智不足，抵抗失敗：理智 -20、污染 +15。");
-        }
-      } else if (choice === "listen") {
-        add("digestion", 35); add("corruption", 25); add("sanity", -20);
-        pushLog("你聆聽神示：消化 +35、污染 +25、理智 -20。");
-      } else {
-        add("sanity", -10); add("corruption", 10);
-        pushLog("你在神示中恍神：理智 -10、污染 +10。");
-      }
-      state.omen = null;
-      state.lastOmenMs = Date.now();
-      evaluateFsm(Date.now());
-      save(); render();
-    }
-
-    function tickOmen(now, elapsedMs) {
-      if (state.prologue) return false;
-      if (state.omen) {
-        if (now >= state.omen.untilMs) resolveOmen("timeout");
-        return;
-      }
-      if (state.sequence > 2 || game.active || document.visibilityState === "hidden") return;
-      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") return;
-      if (now - state.lastOmenMs < OMEN.gapMs) return;
-      const sec = elapsedMs / 1000;
-      for (const type of ["oracle", "white"]) {
-        if (Math.random() < OMEN[type].chancePerSec * (1 + perk("omen")) * sec) { startOmen(type); save(); return; }
-      }
-    }
-
-    function renderOmen() {
-      const box = document.getElementById("omenBox");
-      const o = state.omen;
-      box.style.display = o ? "block" : "none";
-      if (!o) return;
-      const left = Math.max(0, Math.ceil((o.untilMs - Date.now()) / 1000));
-      document.getElementById("omenText").textContent = o.type === "white"
-        ? `純白巨月！${left} 秒內把握機會。`
-        : `原始月亮神示（${left} 秒）：抵抗需理智 ≥ 60。`;
-      document.getElementById("omenGaze").style.display = o.type === "white" ? "" : "none";
-      document.getElementById("omenResist").style.display = o.type === "oracle" ? "" : "none";
-      document.getElementById("omenListen").style.display = o.type === "oracle" ? "" : "none";
-    }
-
-    function cooldownLeft(cmd) {
-      // 失控或時鐘鎖定時，冥想不受冷卻限制
-      if (cmd === "meditate" && (state.fsm === "MUTATING_OUT_OF_CONTROL" || state.clock.anomaly)) return 0;
-      return Math.max(0, Math.ceil(((state.cooldowns[cmd] || 0) - Date.now()) / 1000));
-    }
-
-    function renderCooldowns() {
-      for (const cmd of Object.keys(COOLDOWN_SEC)) {
-        const btn = document.querySelector(`button.act[data-cmd="${cmd}"]`);
-        const sub = btn.querySelector(".act-sub");
-        if (!sub.dataset.text) sub.dataset.text = sub.textContent;
-        const left = cooldownLeft(cmd);
-        btn.disabled = left > 0;
-        const plain = state.know.digest ? sub.dataset.text : String(sub.dataset.text).replace(/(消化|扮演) \+\d+、?/g, "");
-        sub.textContent = left > 0 ? `靈性恢復中 ${left} 秒` : plain;
-      }
-    }
-
-    // 紅月盈虧：依現實朔望週期（0 = 新月，0.5 = 滿月）
-    function moonPhase(now = Date.now()) {
-      const newMoon = Date.UTC(2000, 0, 6, 18, 14);
-      return (((now - newMoon) / 86400000) % 29.530588 + 29.530588) % 29.530588 / 29.530588;
-    }
-
-    function drawMoon() {
-      const cx = 204, cy = 52;
-      const blood = state.bloodMoon;
-      const swell = blood ? clamp((Date.now() - state.bloodMoonStartMs) / BLOOD_MOON.swellMs, 0, 1) : 0;
-      const white = state.omen?.type === "white";
-      const r = white ? 34 : 14 + Math.round(10 * swell);
-      const p = moonPhase();
-      // 血月：由當下月相在幾秒內膨脹為滿月
-      const lit = white ? 0.5 : blood ? p + (0.5 - p) * swell : p;
-      const k = Math.cos(2 * Math.PI * lit);
-      ctx.save();
-      if (state.omen?.type === "oracle") {
-        ctx.strokeStyle = "#ff3b4a"; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(120, 0, 92, 0, Math.PI); ctx.stroke();
-      }
-      ctx.strokeStyle = white ? "#555555" : blood ? "#ff6b6b" : "#8c3b3b";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke();
-      ctx.fillStyle = white ? "#ffffff" : blood ? "#e0202f" : "#a3323a";
-      for (let dy = -r + 1; dy < r; dy++) {
-        const w = Math.sqrt(r * r - dy * dy);
-        const from = lit < 0.5 ? k * w : -w;
-        const to = lit < 0.5 ? w : -k * w;
-        if (to > from) ctx.fillRect(cx + from, cy + dy, to - from, 1);
-      }
-      ctx.restore();
-    }
-
-    function startMinigame() {
-      if (openScenes().length) return startScene();
-      if (state.fsm === "FALLEN_HERITAGE" || state.fsm === "MUTATING_OUT_OF_CONTROL") {
-        pushLog("靈性紊亂，現在無法扮演。");
-        return;
-      }
-      const seq = state.sequence;
-      const cfg = SEQ_META[seq];
-      game.active = true;
-      game.round = 1;
-      game.score = 0;
-      game.cursor = 0;
-      game.knifeCaught = false;
-
-      if (seq === 9) {
-        game.mode = "TAROT"; game.maxRounds = 3;
-        game.targetIdx = Math.floor(Math.random() * 3);
-        game.hint = "點一張牌，找出「愚者」";
-      } else if (seq === 8) {
-        game.mode = "KNIFE"; game.maxRounds = 4;
-        game.knifeY = 26; game.deadlineMs = Date.now() + 2200 + perk("time");
-        game.hint = "飛刀進入框內時點螢幕接住";
-      } else {
-        game.mode = "TRICK"; game.maxRounds = 4;
-        game.targetIdx = Math.floor(Math.random() * 3);
-        game.deadlineMs = Date.now() + 1800 + perk("time");
-        game.hint = "點 ★ 所在的那張牌";
-      }
-      document.querySelector(".screen-wrap").scrollIntoView?.({ block: "nearest" });
-      pushLog(`開始「${gameName(seq)}」。`);
-      render();
-    }
-
-    function finishMinigame(o = null) {
-      const seq = state.sequence;
-      const cfg = SEQ_META[seq];
-      const st = state.stats;
-      const ratio = game.score / game.maxRounds;
-      const isGood = ratio >= 0.5;
-      const k = o ? o.mult : 1;
-      const counts = o ? o.ritual : true;
-      const dGain = o ? cfg.dHit * k : isGood ? cfg.dHit * (0.65 + 0.35 * ratio) : cfg.dMiss;
-      const pGain = o ? cfg.pHit * k : isGood ? cfg.pHit * (0.65 + 0.35 * ratio) : cfg.pMiss;
-      const cGain = o ? 0 : (isGood ? cfg.cHit : cfg.cMiss) * seqMultiplier(seq) * 0.55 * (1 - perk("pol"));
-      const sLoss = o || isGood ? 0 : cfg.sMiss * (1 - perk("san"));
-      const moonGain = state.bloodMoon ? BLOOD_MOON.gain + perk("moonG") : 1;
-
-      st.digestion = clamp(st.digestion + dGain * moonGain * (1 + perk("dig")), 0, 100);
-      st.acting = clamp(st.acting + pGain * moonGain * (1 + perk("act")), 0, 100);
-      st.corruption = clamp(st.corruption + cGain, 0, 100);
-      st.sanity = clamp(st.sanity - sLoss, 0, 100);
-
-      if (counts && seq === 7 && isGood) state.ritual.seq7GamesCompleted += 1;
-      if (counts && seq === 5 && game.score >= game.maxRounds - 1) state.ritual.puppetWins += 1;
-      if (counts && seq === 4 && state.bloodMoon && isGood) state.ritual.bloodMoonShow += 1;
-      if (counts && seq === 2 && isGood && st.corruption <= 30 && st.sanity >= 80) state.ritual.kingdomTrials += 1;
-
-      state.deeds += 1;
-      pushLog(!state.know.digest ? "你做完了手邊的事，心神有些微妙的變化。" : `${gameName(seq)}完成（${game.score}/${game.maxRounds}）：消化 +${(dGain * moonGain * (1 + perk("dig"))).toFixed(0)}、扮演 +${(pGain * moonGain * (1 + perk("act"))).toFixed(0)}。`);
-      game.active = false;
-      evaluateFsm(Date.now());
-      save();
-      render();
-    }
-
-    function handleGameA() {
-      if (game.mode === "TAROT" || game.mode === "TRICK") {
-        game.cursor = (game.cursor + 1) % 3;
-        render();
-      }
-    }
-
-    function handleGameB() {
-      if (game.mode === "TAROT") {
-        if (game.cursor === game.targetIdx || Math.random() < perk("luck")) game.score += 1;
-        if (game.round >= game.maxRounds) return finishMinigame();
-        game.round += 1; game.targetIdx = Math.floor(Math.random() * 3); render();
-      } else if (game.mode === "KNIFE") {
-        if (!game.knifeCaught && ((game.knifeY >= 52 - perk("time") / 40 && game.knifeY <= 78 + perk("time") / 40) || Math.random() < perk("luck"))) {
-          game.knifeCaught = true; game.score += 1;
-        }
-        if (game.round >= game.maxRounds) return finishMinigame();
-        game.round += 1; game.knifeY = 26; game.knifeCaught = false; game.deadlineMs = Date.now() + 2100 + perk("time"); render();
-      } else if (game.mode === "TRICK") {
-        if ((game.cursor === game.targetIdx || Math.random() < perk("luck")) && Date.now() <= game.deadlineMs) game.score += 1;
-        if (game.round >= game.maxRounds) return finishMinigame();
-        game.round += 1; game.cursor = 0; game.targetIdx = Math.floor(Math.random() * 3); game.deadlineMs = Date.now() + 1700 + perk("time"); render();
-      }
-    }
-
-    function getRitualChecks(seq) {
-      const st = state.stats;
-      const meta = SEQ_META[seq];
-      const checks = [
-        { label: `魔藥完全消化（目前 ${st.digestion.toFixed(0)}%）`, ok: st.digestion >= 100 },
-        { label: `扮演契合 ≥ ${meta.pReq}%（目前 ${st.acting.toFixed(0)}%）`, ok: st.acting >= meta.pReq }
-      ];
-      if (seq === 7) {
-        checks.push({ label: `${gameName(7)}圓滿次數 ${state.ritual.seq7GamesCompleted}/2`, ok: state.ritual.seq7GamesCompleted >= 2 });
-        checks.push({ label: "完成序列 7 秘儀", ok: state.ritual.maskTrickDone });
-      } else if (seq === 5) {
-        checks.push({ label: `${gameName(5)}高分 ${state.ritual.puppetWins}/1`, ok: state.ritual.puppetWins >= 1 });
-      } else if (seq === 4) {
-        checks.push({ label: `血月+靈視+演出 ${state.ritual.bloodMoonShow}/2`, ok: state.bloodMoon && state.visionActive && state.ritual.bloodMoonShow >= 2 });
-      } else if (seq === 3) {
-        checks.push({ label: `沉睡滿 12 小時 ${state.ritual.offlineCycles12h}/1`, ok: state.ritual.offlineCycles12h >= 1 });
-      } else if (seq === 2) {
-        const ok = (state.heritage.characteristics.length + state.ritual.miracleSaves >= 1) || state.ritual.kingdomTrials >= 3;
-        checks.push({ label: `非凡遺產、撐過失控或國度試煉 ${state.ritual.kingdomTrials}/3`, ok });
-      } else if (seq === 1) {
-        checks.push({ label: "完成終局儀式", ok: state.ritual.foolTimeRitual });
-      }
-      return checks;
-    }
-
-    function runCommand(cmd) {
-      if (cmd === "minigame") return startMinigame();
-      const st = state.stats;
-
-      if (state.fsm === "FALLEN_HERITAGE") {
-        if (cmd === "promote" || cmd === "rescue") {
-          const { done, rules, seen, know } = state;
-          state = defaultState({
-            characteristics: [...state.heritage.characteristics],
-            residualPollution: state.heritage.residualPollution
+      const enterNode = (idx) => {
+        const node = NODES[idx];
+        setNodeIdx(idx);
+        setCombat(null);
+        setMarket(null);
+        setSanctuaryOpen(false);
+        if (node.type === "combat" || node.type === "boss") {
+          const hand = activeDeck.slice(0, 4);
+          setCombat({
+            title: node.title,
+            enemyHp: node.enemyHp,
+            enemyMaxHp: node.enemyHp,
+            enemyAtk: node.enemyAtk,
+            curse: 0,
+            block: 0,
+            energy: 3,
+            hand,
+            drawPile: activeDeck.slice(4),
+            discard: [],
+            turn: 1
           });
-          Object.assign(state, { done, rules, seen, know });
-          state.prologue = newPrologue(seen);
-          pushLog("已繼承非凡特性踏入新的輪迴。");
-          save(); render();
+          addLog(`遭遇「${node.title}」！`);
+        } else if (node.type === "market") {
+          setMarket({
+            freeRerollsLeft: 1,
+            paidRerollCount: 0,
+            seed: Date.now() % 997,
+            items: rollMarketItems(pathwayId, idx + 3)
+          });
+          addLog("踏入暗巷黑市，享有 1 次免費重新整理。");
+        } else if (node.type === "sanctuary") {
+          setSanctuaryOpen(true);
+          addLog("抵達灰霧庇護所，可冥想穩固靈性或嘗試晉升。");
         }
-        return;
-      }
+      };
 
-      if (cmd in COOLDOWN_SEC) {
-        const left = cooldownLeft(cmd);
-        if (left > 0) { pushLog(`靈性尚未恢復，還需 ${left} 秒。`); render(); return; }
-        state.cooldowns[cmd] = Date.now() + COOLDOWN_SEC[cmd] * 1000 * (1 - perk("cd"));
-      }
-
-      if (cmd === "feed") {
-        st.digestion = clamp(st.digestion + 6, 0, 100);
-        st.sanity = clamp(st.sanity + 5, 0, 100);
-        st.corruption = clamp(st.corruption + 3, 0, 100);
-        pushLog("吃了黑麵包，消化與理智微升。");
-      } else if (cmd === "clean") {
-        st.corruption = clamp(st.corruption - 22 - perk("clean"), 0, 100);
-        pushLog("完成淨化儀式，污染下降。");
-      } else if (cmd === "act") {
-        st.acting = clamp(st.acting + 6, 0, 100);
-        st.digestion = clamp(st.digestion + 4, 0, 100);
-        st.corruption = clamp(st.corruption + 4, 0, 100);
-        pushLog("日常扮演完成。");
-      } else if (cmd === "mask") {
-        if (state.sequence > 7) { pushLog("序列 7 以上才能舉行此儀式。"); return; }
-        state.ritual.maskTrickDone = true;
-        st.acting = clamp(st.acting + 8, 0, 100);
-        st.corruption = clamp(st.corruption + 9, 0, 100);
-        st.sanity = clamp(st.sanity - 4, 0, 100);
-        pushLog("秘儀完成，序列 7 晉升條件已達成。");
-      } else if (cmd === "fool") {
-        if (state.sequence > 1) { pushLog("需達序列 1 才能舉行終局儀式。"); return; }
-        if (state.bloodMoon && state.visionActive && st.sanity >= 90 && st.corruption <= 15) {
-          state.ritual.foolTimeRitual = true;
-          pushLog("終局儀式成功，可進行序列 0 晉升。");
-        } else {
-          st.corruption = clamp(st.corruption + 8, 0, 100);
-          pushLog("條件未齊：需等血月降臨並開啟靈視，且理智 ≥ 90、污染 ≤ 15。");
+      const completeCurrentNode = () => {
+        const node = NODES[nodeIdx];
+        if (!doneNodes.includes(node.id)) {
+          setDoneNodes(prev => [...prev, node.id]);
         }
-      } else if (cmd === "meditate") {
-        st.sanity = clamp(st.sanity + 14 + perk("med"), 0, 100);
-        st.corruption = clamp(st.corruption - 6, 0, 100);
-        state.clock.anomaly = false;
-        pushLog("靜心冥想，理智回升，時間恢復正常。");
-      } else if (cmd === "rescue") {
-        st.sanity = clamp(st.sanity + 30, 0, 100);
-        st.corruption = clamp(st.corruption - 15, 0, 100);
-        state.ritual.rescueUsedInCycle = true;
-        pushLog("鎮靜藥劑生效，理智回升。");
-      } else if (cmd === "promote") {
-        const seq = state.sequence;
-        if (seq === 0) { pushLog(`已登臨序列 0・${seqName(0)}。`); return; }
-        const checks = getRitualChecks(seq);
-        const missing = checks.filter(c => !c.ok).map(c => c.label);
-        if (missing.length) {
-          pushLog(`還差：${missing.join("、")}。`);
-        } else {
-          const nextSeq = seq - 1;
-          state.sequence = nextSeq;
-          st.digestion = 0;
-          state.ritual.rescueUsedInCycle = false;
-          st.corruption = clamp(st.corruption + (nextSeq === 0 ? 10 : 18), 0, 100);
-          st.sanity = clamp(st.sanity - (nextSeq === 0 ? 0 : 8), 0, 100);
-          pushLog(`晉升成功！成為序列 ${nextSeq}・${seqName(nextSeq)}。`);
+        setCombat(null);
+        setMarket(null);
+        setSanctuaryOpen(false);
+        addLog(`完成節點「${node.title}」。現在可開啟「編輯牌組」調整出戰陣容或前往下一節點。`);
+      };
+
+      const playCard = (card) => {
+        if (!combat || combat.energy < card.cost) return;
+        const seqBonus = Math.max(0, (9 - seq) * 2);
+        const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
+        const clashPenalty = card.pathway && card.pathway !== pathwayId ? 3 : 0;
+
+        const dmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult) : 0;
+        const newEnemyHp = Math.max(0, combat.enemyHp - dmg - combat.curse);
+        const newBlock = combat.block + (card.block || 0);
+        const newCurse = combat.curse + (card.curse || 0);
+
+        if (clashPenalty > 0) {
+          setMadness(m => Math.min(100, m + clashPenalty));
+          addLog(`【靈性相悖】打出 ${card.name}，失控值 +${clashPenalty}%。`);
         }
-      }
+        setDigestion(d => Math.min(200, d + 7));
 
-      evaluateFsm(Date.now());
-      save();
-      render();
-    }
-
-    const pathSelect = document.getElementById("pathSelect");
-    PATHS.forEach((p, i) => {
-      const o = document.createElement("option");
-      o.value = i;
-      o.textContent = i < MAIN_PATHS ? `${p[0]}途徑（序列0：${p[9]}）` : `外神・${p[0]}途徑`;
-      pathSelect.appendChild(o);
-    });
-    pathSelect.onchange = () => {
-      game.active = false;
-      state.path = Number(pathSelect.value);
-      pushLog(`已選擇${seqName(9)}途徑。`);
-      save(); render();
-    };
-
-    const canvas = document.getElementById("lcd");
-    const ctx = canvas.getContext("2d");
-
-    function drawSprite(x, y, ink, stateTag) {
-      const seq = state.sequence;
-      ctx.fillStyle = ink;
-      ctx.strokeStyle = ink;
-      if (seq === 0) {
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x - 16, y - 14, 56, 58);
-        ctx.beginPath();
-        ctx.moveTo(x - 12, y - 10); ctx.lineTo(x + 36, y + 40);
-        ctx.moveTo(x + 36, y - 10); ctx.lineTo(x - 12, y + 40);
-        ctx.stroke();
-        ctx.strokeRect(x + 2, y + 6, 20, 12);
-        ctx.fillRect(x + 11, y - 18, 2, 6); ctx.fillRect(x + 11, y + 42, 2, 6);
-        ctx.fillRect(x - 22, y + 11, 6, 2); ctx.fillRect(x + 40, y + 11, 6, 2);
-        return;
-      }
-      ctx.fillRect(x + 6, y + 9, 12, 12);
-      ctx.fillRect(x + 6, y + 22, 4, 7); ctx.fillRect(x + 14, y + 22, 4, 7);
-      if (seq === 6 || seq === 5) { ctx.lineWidth = 2; ctx.strokeRect(x + 7, y, 10, 8); }
-      else { ctx.fillRect(x + 8, y, 8, 8); if (seq === 7) ctx.fillRect(x + 5, y - 2, 14, 2); }
-      if (seq <= 8) { ctx.fillRect(x + 2, y + 10, 3, 6); ctx.fillRect(x + 19, y + 10, 3, 6); }
-      if (seq <= 5) { ctx.fillRect(x - 10, y + 14, 4, 6); ctx.fillRect(x + 30, y + 14, 4, 6); }
-      if (seq <= 4) { ctx.fillRect(x + 11, y - 6, 2, 2); ctx.fillRect(x + 11, y + 32, 2, 2); }
-      if (seq <= 3) { ctx.lineWidth = 1; ctx.strokeRect(x + 4, y - 10, 16, 8); }
-      if (seq <= 2) { ctx.fillRect(x - 4, y + 2, 2, 2); ctx.fillRect(x + 26, y + 2, 2, 2); }
-      if (seq === 1) { ctx.lineWidth = 1; ctx.strokeRect(x - 8, y - 12, 40, 46); }
-      if (stateTag === "WARN_CORRUPTION" || stateTag === "MUTATING_OUT_OF_CONTROL") {
-        ctx.fillRect(x - 6, y + 12, 8, 2); ctx.fillRect(x + 22, y + 6, 8, 2);
-      }
-    }
-
-    function renderMinigame(ink) {
-      const cfg = SEQ_META[state.sequence];
-      ctx.fillText(`${gameName(state.sequence)} · 第 ${game.round}/${game.maxRounds} 回合（得分 ${game.score}）`, 10, 18);
-      ctx.fillText(game.hint, 10, 130);
-      if (game.mode === "TAROT") {
-        for (let i = 0; i < 3; i++) {
-          const x = 36 + i * 62;
-          ctx.strokeStyle = ink; ctx.lineWidth = i === game.cursor ? 3 : 1;
-          ctx.strokeRect(x, 38, 44, 62);
-          ctx.fillText(i === game.cursor ? "▼" : "?", x + 18, 34);
-          ctx.fillText(`牌${i + 1}`, x + 12, 74);
-        }
-      } else if (game.mode === "KNIFE") {
-        ctx.strokeStyle = ink; ctx.strokeRect(96, 52, 48, 26);
-        ctx.fillText("接刀框", 104, 114);
-        ctx.fillRect(118, game.knifeY, 4, 16); ctx.fillRect(114, game.knifeY + 12, 12, 3);
-      } else if (game.mode === "TRICK") {
-        const rem = Math.max(0, (game.deadlineMs - Date.now()) / 1000).toFixed(1);
-        ctx.fillText(`對齊目標 ★ · 剩餘 ${rem}s`, 10, 34);
-        for (let i = 0; i < 3; i++) {
-          const x = 36 + i * 62;
-          ctx.strokeStyle = ink; ctx.lineWidth = i === game.cursor ? 3 : 1;
-          ctx.strokeRect(x, 48, 44, 46);
-          ctx.fillText(i === game.targetIdx ? "★" : "·", x + 18, 76);
-        }
-      }
-    }
-
-    function renderLogs() {
-      const container = document.getElementById("log");
-      const frag = document.createDocumentFragment();
-      for (const line of state.logs) {
-        const div = document.createElement("div");
-        div.textContent = line;
-        frag.appendChild(div);
-      }
-      container.replaceChildren(frag);
-    }
-
-    function updateGuide() {
-      const banner = document.getElementById("guideBanner");
-      const text = document.getElementById("guideText");
-      const detail = document.getElementById("guideDetail");
-      const list = document.getElementById("ritualList");
-      const seq = state.sequence;
-      const meta = SEQ_META[seq];
-
-      banner.classList.remove("alert");
-      const k = state.know;
-      if (state.fsm === "MUTATING_OUT_OF_CONTROL") {
-        const rem = Math.max(0, Math.ceil((state.rescueDeadlineMs - Date.now()) / 1000));
-        banner.classList.add("alert");
-        text.textContent = `囈語撕扯著你的意識……只剩 ${rem} 秒，鎮靜藥劑就在手邊。`;
-      } else if (state.fsm === "FALLEN_HERITAGE") {
-        banner.classList.add("alert");
-        text.textContent = "軀殼崩解，非凡特性靜靜析出，等待下一位持有者。";
-      } else if (state.stats.corruption >= 70) {
-        banner.classList.add("alert");
-        text.textContent = "皮膚下似乎有東西在蠕動。也許該舉行一次淨化。";
-      } else if (seq === 0) {
-        text.textContent = `你已是「${seqName(0)}」。`;
-      } else if (!k.act) {
-        text.textContent = "服下魔藥後，耳邊偶爾有細碎的聲音。先照常生活，留意身邊的異狀吧。";
-      } else if (!k.digest) {
-        text.textContent = `像個「${seqName(seq)}」一樣行事時，心神似乎安定些。這是為什麼？`;
-      } else if (state.stats.digestion < 100) {
-        text.textContent = "魔藥仍在體內翻湧，尚未完全屬於你。";
-      } else if (!k.ritual) {
-        text.textContent = "魔藥已沉寂如自身血肉。更高的道路，也許有人知道。";
-      } else {
-        const todo = getRitualChecks(seq).filter(c => !c.ok);
-        text.textContent = todo.length ? `儀式尚缺一環：${todo[0].label}` : "星象與靈性都已就緒，下一份魔藥在等你。";
-      }
-
-      detail.textContent = !k.ritual ? "關於更高的序列，你還一無所知。" : seq === 0 ? "已達最高序列" : `晉升至序列 ${seq - 1}・${seqName(seq - 1)}`;
-      const frag = document.createDocumentFragment();
-      for (const c of (seq === 0 ? [{ label: "已達成終局", ok: true }] : getRitualChecks(seq))) {
-        const li = document.createElement("li");
-        li.textContent = `${c.ok ? "✓" : "○"} ${c.label}`;
-        frag.appendChild(li);
-      }
-      list.replaceChildren(frag);
-      list.style.display = k.ritual ? "" : "none";
-    }
-
-    function isUsable(cmd) {
-      if (state.fsm === "FALLEN_HERITAGE") return cmd === "promote";
-      if (cmd === "mask") return state.sequence <= 7 && !(state.sequence < 7 && state.ritual.maskTrickDone);
-      if (cmd === "fool") return state.sequence === 1 && !state.ritual.foolTimeRitual;
-      if (cmd === "promote") return state.sequence > 0 && state.know.ritual;
-      return true;
-    }
-
-    function render() {
-      pathSelect.value = state.path;
-      document.getElementById("perkText").textContent = perkSummary();
-      document.querySelector("#btnMask .act-name").textContent = state.path === 0 ? "無面演出" : "秘儀籌備";
-      document.querySelector("#btnFool .act-name").textContent = state.path === 0 ? "愚弄時間" : "神性共鳴";
-      const isCrimson = state.bloodMoon || state.fsm === "MUTATING_OUT_OF_CONTROL";
-      const bg = state.sequence === 0 && !isCrimson ? "#1c2224" : (isCrimson ? "#2a0d12" : "#aeb8b0");
-      const ink = state.sequence === 0 && !isCrimson ? "#e8d59a" : (isCrimson ? "#f0a5ad" : "#1a211d");
-
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = isCrimson ? "rgba(255,140,150,0.06)" : "rgba(0,0,0,0.06)";
-      for (let y = 0; y < canvas.height; y += 4) ctx.fillRect(0, y, canvas.width, 1);
-
-      ctx.fillStyle = ink;
-      ctx.font = "11px monospace";
-      const meta = SEQ_META[state.sequence];
-
-      if (game.active) {
-        renderMinigame(ink);
-      } else {
-        ctx.fillText(`序列 ${state.sequence} · ${seqName(state.sequence)}`, 10, 18);
-        if (state.clock.anomaly) ctx.fillText("時間異常（冥想可解）", 104, 18);
-        drawMoon();
-        ctx.fillStyle = ink; ctx.strokeStyle = ink;
-        ctx.fillText(state.bloodMoon ? "血月降臨" : "紅月", state.bloodMoon ? 180 : 193, 92);
-        if (state.sequence === 0) drawEmblem(120, 66, 34, ink);
-        else { drawSprite(108, 44, ink, state.fsm); drawEmblem(30, 50, 16, ink); }
-        if (state.visionActive) {
-          ctx.fillText(`靈視：遺產 ${state.heritage.characteristics.length} 項 · 污染倍率 ${meta.kSeq.toFixed(2)}x`, 10, 126);
-        }
-      }
-
-      const D = clamp(state.stats.digestion, 0, 100);
-      const S = clamp(state.stats.sanity, 0, 100);
-      const C = clamp(state.stats.corruption, 0, 100);
-      const P = clamp(state.stats.acting, 0, 100);
-
-      document.getElementById("vD").textContent = `${D.toFixed(0)}%`;
-      document.getElementById("vS").textContent = `${S.toFixed(0)}%`;
-      document.getElementById("vC").textContent = `${C.toFixed(0)}%`;
-      document.getElementById("vP").textContent = `${P.toFixed(0)}%`;
-      document.getElementById("bD").style.width = `${D}%`;
-      document.getElementById("bS").style.width = `${S}%`;
-      document.getElementById("bC").style.width = `${C}%`;
-      document.getElementById("bP").style.width = `${P}%`;
-
-      document.getElementById("seqBadge").textContent = `序列 ${state.sequence} · ${seqName(state.sequence)}`;
-      const fsmBadge = document.getElementById("fsmBadge");
-      fsmBadge.textContent = FSM_LABELS[state.fsm] || state.fsm;
-      fsmBadge.classList.toggle("warn", state.fsm === "WARN_CORRUPTION" || state.fsm === "MUTATING_OUT_OF_CONTROL" || state.fsm === "FALLEN_HERITAGE");
-      document.getElementById("promoteSub").textContent = state.sequence === 0 ? "已達最高序列" : `目標：序列 ${state.sequence - 1}・${seqName(state.sequence - 1)}`;
-      document.querySelector("#btnPromote .act-name").textContent = state.fsm === "FALLEN_HERITAGE" ? "踏入新輪迴" : "晉升儀式";
-      document.getElementById("btnJump").style.display = !state.jumped && state.sequence <= 5 && state.sequence > 0 && state.fsm !== "FALLEN_HERITAGE" && neighbors().length ? "" : "none";
-      document.getElementById("gameSub").textContent = openScenes().length ? "新的扮演情境（只有一次）" : "情境已歷盡，改以練習消化";
-      for (const cmd of MENU_CMDS) {
-        document.querySelector(`button.act[data-cmd="${cmd}"]`).style.display = isUsable(cmd) ? "" : "none";
-      }
-      document.getElementById("rescueRow").style.display = state.fsm === "MUTATING_OUT_OF_CONTROL" ? "grid" : "none";
-
-      updateGuide();
-      renderOmen();
-      renderCooldowns();
-      renderPrologue();
-      checkLore();
-      renderScene();
-      renderFight();
-      const bars = document.querySelectorAll(".stats > *");
-      if (bars.length === 4) { bars[0].style.display = state.know.digest ? "" : "none"; bars[3].style.display = state.know.act ? "" : "none"; }
-      document.querySelector("button.act[data-cmd=\"minigame\"] .act-name").textContent = state.know.act ? "踐行扮演法" : "日常見聞";
-      document.getElementById("btnSight").textContent = game.active ? "中止" : state.visionActive ? "關閉靈視" : "開啟靈視";
-      renderLogs();
-    }
-
-    function setDrawerTab(tab) {
-      const drawer = document.getElementById("drawer");
-      const sameOpen = drawer.classList.contains("open") && drawer.dataset.tab === tab;
-      if (sameOpen) { drawer.classList.remove("open"); return; }
-      drawer.classList.add("open");
-      drawer.dataset.tab = tab;
-      document.getElementById("tabGuide").classList.toggle("active", tab === "guide");
-      document.getElementById("tabSave").classList.toggle("active", tab === "save");
-      document.getElementById("tabSim").classList.toggle("active", tab === "sim");
-      document.getElementById("panelGuide").style.display = tab === "guide" ? "block" : "none";
-      document.getElementById("panelSave").style.display = tab === "save" ? "block" : "none";
-      document.getElementById("panelSim").style.display = tab === "sim" ? "block" : "none";
-    }
-
-    document.getElementById("btnGuide").onclick = () => setDrawerTab("guide");
-    document.getElementById("btnTools").onclick = () => setDrawerTab("save");
-    document.getElementById("tabGuide").onclick = () => setDrawerTab("guide");
-    document.getElementById("tabSave").onclick = () => setDrawerTab("save");
-    document.getElementById("tabSim").onclick = () => setDrawerTab("sim");
-
-    const MENU_CMDS = ["minigame", "promote", "feed", "clean", "meditate", "act", "mask", "fool"];
-    document.getElementById("btnA").onclick = () => {
-      if (game.active) return handleGameA();
-      do { state.menuIdx = (state.menuIdx + 1) % MENU_CMDS.length; } while (!isUsable(MENU_CMDS[state.menuIdx]));
-      pushLog(`選定行動：${document.querySelector(`button.act[data-cmd="${MENU_CMDS[state.menuIdx]}"] .act-name`).textContent}`);
-      render();
-    };
-    document.getElementById("btnB").onclick = () => {
-      if (game.active) return handleGameB();
-      if (state.fsm === "FALLEN_HERITAGE") return runCommand("promote");
-      if (!isUsable(MENU_CMDS[state.menuIdx])) state.menuIdx = 0;
-      runCommand(MENU_CMDS[state.menuIdx]);
-    };
-    document.getElementById("btnC").onclick = () => {
-      if (game.active) { game.active = false; pushLog("你中止了扮演。"); render(); return; }
-      state.visionActive = !state.visionActive;
-      pushLog(state.visionActive ? "開啟靈視。" : "關閉靈視。");
-      save(); render();
-    };
-
-    document.querySelectorAll("button.act[data-cmd]").forEach(btn => {
-      btn.onclick = () => runCommand(btn.dataset.cmd);
-    });
-
-    const importFileInput = document.getElementById("importFile");
-    document.getElementById("prologueImport").onclick = () => { importFileInput.value = ""; importFileInput.click(); };
-    document.getElementById("exportSave").onclick = exportSaveJson;
-    document.getElementById("importSave").onclick = () => { importFileInput.value = ""; importFileInput.click(); };
-    importFileInput.onchange = () => { const f = importFileInput.files?.[0]; if (f) importSaveFile(f); };
-
-    document.getElementById("sim12h").onclick = () => { state.clock.lastWallMs = Date.now() - 12 * 3600 * 1000; settleOffline(state, Date.now()); save(); render(); };
-    document.getElementById("simBack").onclick = () => { state.clock.lastWallMs = Date.now() + 60 * 60 * 1000; settleOffline(state, Date.now()); save(); render(); };
-    document.getElementById("simMoon").onclick = () => { if (state.bloodMoon) endBloodMoon(); else startBloodMoon(); evaluateFsm(); save(); render(); };
-    document.getElementById("btnJump").onclick = startJump;
-    document.getElementById("btnHunt").onclick = startHunt;
-    document.getElementById("btnSight").onclick = () => document.getElementById("btnC").onclick();
-    canvas.onclick = e => {
-      if (!game.active) return;
-      if (game.mode !== "KNIFE") game.cursor = clamp(Math.floor(e.offsetX / canvas.clientWidth * 3), 0, 2);
-      handleGameB();
-    };
-    document.getElementById("simReset").onclick = () => { if (!confirm("確定要清除存檔？此動作無法復原。")) return; localStorage.removeItem(STORAGE_KEY); game.active = false; state = defaultState(); save(); render(); };
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") { settleOffline(state, Date.now()); save(); render(); }
-      else { save(); }
-    });
-
-    document.getElementById("omenGaze").onclick = () => resolveOmen("gaze");
-    document.getElementById("omenResist").onclick = () => resolveOmen("resist");
-    document.getElementById("omenListen").onclick = () => resolveOmen("listen");
-    document.getElementById("simOracle").onclick = () => { startOmen("oracle"); save(); render(); };
-    document.getElementById("simWhite").onclick = () => { startOmen("white"); save(); render(); };
-
-    window.addEventListener("pagehide", () => save());
-    setInterval(autosave, AUTOSAVE_MS);
-    navigator.storage?.persist?.().catch(() => {});
-
-    setInterval(() => {
-      const now = Date.now();
-      if (tickBloodMoon(now, 180)) save();
-      tickOmen(now, 180);
-      if (game.active) {
-        if (game.mode === "KNIFE") {
-          game.knifeY += 12;
-          if (game.knifeY > 96) {
-            if (game.round >= game.maxRounds) return finishMinigame();
-            game.round += 1; game.knifeY = 26; game.knifeCaught = false; game.deadlineMs = now + 2100 + perk("time");
+        const nextHand = combat.hand.filter(c => c.uid !== card.uid);
+        let drawPool = [...combat.drawPile];
+        let discardPool = [...combat.discard, card];
+        if (nextHand.length < 4) {
+          if (drawPool.length === 0) {
+            drawPool = discardPool;
+            discardPool = [];
           }
-        } else if (game.mode === "TRICK" && now > game.deadlineMs) {
-          if (game.round >= game.maxRounds) return finishMinigame();
-          game.round += 1; game.cursor = 0; game.targetIdx = Math.floor(Math.random() * 3); game.deadlineMs = now + 1700 + perk("time");
+          const pulled = drawPool.splice(0, 4 - nextHand.length);
+          nextHand.push(...pulled);
         }
-      } else {
-        if (evaluateFsm(now)) save();
-      }
-      render();
-    }, 180);
 
-    save();
-    render();
+        if (newEnemyHp <= 0) {
+          const reward = 25 + (9 - seq) * 5;
+          setGold(g => g + reward);
+          addLog(`擊敗 ${combat.title}！獲得 ${reward} 金鎊。`);
+          completeCurrentNode();
+          return;
+        }
+
+        setCombat({
+          ...combat,
+          energy: combat.energy - card.cost,
+          enemyHp: newEnemyHp,
+          block: newBlock,
+          curse: newCurse,
+          hand: nextHand,
+          drawPile: drawPool,
+          discard: discardPool
+        });
+      };
+
+      const endTurn = () => {
+        if (!combat) return;
+        const rawAtk = combat.enemyAtk;
+        const absorbed = Math.min(combat.block, rawAtk);
+        const hpLoss = Math.max(0, rawAtk - absorbed);
+        const nextHp = hp - hpLoss;
+        setHp(nextHp);
+        addLog(`敵方發動攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}）。`);
+
+        if (nextHp <= 0) {
+          addLog("靈性潰散，本局結束。可重新選擇途徑。");
+          setPathwayId(null);
+          return;
+        }
+
+        const pool = [...combat.hand, ...combat.drawPile, ...combat.discard];
+        const nextHand = pool.slice(0, 4);
+        setCombat({
+          ...combat,
+          energy: 3,
+          block: 0,
+          turn: combat.turn + 1,
+          hand: nextHand,
+          drawPile: pool.slice(4),
+          discard: []
+        });
+      };
+
+      const rerollMarket = () => {
+        if (!market) return;
+        if (market.freeRerollsLeft > 0) {
+          const nextSeed = market.seed + 17;
+          setMarket({
+            ...market,
+            freeRerollsLeft: market.freeRerollsLeft - 1,
+            seed: nextSeed,
+            items: rollMarketItems(pathwayId, nextSeed)
+          });
+          addLog("使用黑市免費重新整理。");
+          return;
+        }
+        const cost = REROL_COSTS[Math.min(market.paidRerollCount, REROL_COSTS.length - 1)];
+        if (gold < cost) return;
+        const nextSeed = market.seed + 29;
+        setGold(g => g - cost);
+        setMarket({
+          ...market,
+          paidRerollCount: market.paidRerollCount + 1,
+          seed: nextSeed,
+          items: rollMarketItems(pathwayId, nextSeed)
+        });
+        addLog(`支付 ${cost} 金鎊重新整理黑市。`);
+      };
+
+      const buyMarketCard = (item) => {
+        if (gold < item.price) return;
+        setGold(g => g - item.price);
+        const inst = makeCardInstance(item, Date.now() % 10000);
+        setReserveDeck(prev => [...prev, inst]);
+        if (item.isClash) {
+          setMadness(m => Math.min(100, m + 6));
+          addLog(`購入異途卡牌「${item.name}」（靈性相悖 +6% 失控），已放入備用牌組。`);
+        } else {
+          addLog(`購入「${item.name}」，已放入備用牌組。`);
+        }
+        setMarket({
+          ...market,
+          items: market.items.filter(x => x.slotId !== item.slotId)
+        });
+      };
+
+      const rule = PROMOTION_RULES[seq];
+      const canPromote = useMemo(() => {
+        if (!rule) return false;
+        if (digestion < rule.needDigestion || gold < rule.gold || hp <= rule.hpCost) return false;
+        if (rule.maxMadnessReq && madness >= rule.maxMadnessReq) return false;
+        return true;
+      }, [rule, digestion, gold, hp, madness]);
+
+      const promote = () => {
+        if (!canPromote || !rule) return;
+        const nextSeq = seq - 1;
+        setGold(g => g - rule.gold);
+        setHp(h => Math.max(1, h - rule.hpCost));
+        setMadness(m => Math.min(100, m + rule.madnessAdd));
+        setDigestion(d => Math.max(0, d - rule.needDigestion));
+        setSeq(nextSeq);
+        addLog(`承受代價（-${rule.gold} 金鎊、-${rule.hpCost} 生命、+${rule.madnessAdd}% 失控），晉升至序列 ${nextSeq}！`);
+      };
+
+      const toggleCardLocation = (card, fromActive) => {
+        if (fromActive) {
+          if (activeDeck.length <= 5) return;
+          setActiveDeck(prev => prev.filter(c => c.uid !== card.uid));
+          setReserveDeck(prev => [...prev, card]);
+        } else {
+          setReserveDeck(prev => prev.filter(c => c.uid !== card.uid));
+          setActiveDeck(prev => [...prev, card]);
+        }
+      };
+
+      const purgeReserveCard = (uid) => {
+        if (gold < 25) return;
+        setGold(g => g - 25);
+        setReserveDeck(prev => prev.filter(c => c.uid !== uid));
+        addLog("支付 25 金鎊剔除一張封存卡牌。");
+      };
+
+      if (!pathwayId) {
+        return (
+          <div className="app">
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h1 style={{ margin: "0 0 6px" }}>灰霧尖塔：途徑與序列原型</h1>
+              <p style={{ margin: 0, color: "var(--muted)" }}>
+                單機網頁原型｜已移除「跨源質」劇透詞彙、支援灰霧庇護所晉升代價、黑市免費刷新與節點間牌組編輯。
+              </p>
+            </div>
+            <div className="grid-3">
+              {Object.values(PATHWAYS).map(p => (
+                <div key={p.id} className="card">
+                  <span className="tag">{p.badge}</span>
+                  <h2 style={{ margin: "8px 0 6px" }}>{p.name}</h2>
+                  <p style={{ color: "var(--muted)", fontSize: 14 }}>{p.desc}</p>
+                  <button className="btn primary" onClick={() => startGame(p.id)}>以此途徑開始</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      const nextRerollCost = market
+        ? (market.freeRerollsLeft > 0 ? 0 : REROL_COSTS[Math.min(market.paidRerollCount, REROL_COSTS.length - 1)])
+        : 0;
+
+      const filteredReserve = reserveDeck.filter(c => deckFilter === "all" || (c.pathway || pathwayId) === deckFilter);
+
+      return (
+        <div className="app">
+          <div className="topbar">
+            <div className="stats">
+              <div className="stat">途徑：<strong>{PATHWAYS[pathwayId].name}</strong></div>
+              <div className="stat">序列：<strong>{seq}</strong></div>
+              <div className="stat">生命：<strong>{hp}/{maxHp}</strong></div>
+              <div className="stat">金鎊：<strong>{gold}</strong></div>
+              <div className="stat">消化：<strong>{digestion}</strong></div>
+              <div className="stat">失控：<strong>{madness}%</strong></div>
+            </div>
+            <div className="row">
+              <button className="btn" onClick={() => setShowDeckModal(true)}>
+                編輯牌組（出戰 {activeDeck.length}／封存 {reserveDeck.length}）
+              </button>
+              <button className="btn" onClick={() => setPathwayId(null)}>重開</button>
+            </div>
+          </div>
+
+          <div className="card" style={{ marginBottom: 14 }}>
+            <div className="row">
+              <strong>微縮路線（點擊節點進入）</strong>
+              <span style={{ color: "var(--muted)", fontSize: 13 }}>
+                {madness >= 65 ? "異途共鳴：高壓扭曲" : madness >= 35 ? "異途共鳴：低語回響" : "靈性狀態：尚可穩固"}
+              </span>
+            </div>
+            <div className="nodes">
+              {NODES.map((n, idx) => (
+                <button
+                  key={n.id}
+                  className={`node ${doneNodes.includes(n.id) ? "done" : ""} ${idx === nodeIdx ? "current" : ""}`}
+                  onClick={() => enterNode(idx)}
+                >
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>節點 {n.id}</div>
+                  <div style={{ fontWeight: 700, marginTop: 2 }}>{n.title}</div>
+                  <div style={{ fontSize: 12, color: "var(--gold)", marginTop: 4 }}>
+                    {n.type === "sanctuary" ? "灰霧庇護所" : n.type === "market" ? "黑市" : n.type === "boss" ? "首領" : "戰鬥"}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {combat && (
+            <div className="card" style={{ marginBottom: 14 }}>
+              <div className="row">
+                <h2 style={{ margin: 0 }}>{combat.title}</h2>
+                <div>能量：<strong>{combat.energy}/3</strong>｜護盾：<strong>{combat.block}</strong>｜詛咒：<strong>{combat.curse}</strong></div>
+              </div>
+              <p style={{ color: "var(--danger)", margin: "8px 0" }}>
+                敵方生命：{combat.enemyHp}/{combat.enemyMaxHp}｜下回合攻擊意圖：{combat.enemyAtk}
+              </p>
+              <div className="hand">
+                {combat.hand.map(card => {
+                  const isClash = card.pathway && card.pathway !== pathwayId;
+                  return (
+                    <button
+                      key={card.uid}
+                      className="play-card"
+                      disabled={combat.energy < card.cost}
+                      onClick={() => playCard(card)}
+                    >
+                      <div>
+                        <div className="row">
+                          <strong>{card.name}</strong>
+                          <span className="tag">{card.cost} 靈性</span>
+                        </div>
+                        <div style={{ marginTop: 4 }}>
+                          <span className="tag">{card.kw}</span>
+                          {isClash && <span className="tag clash">異途共鳴</span>}
+                        </div>
+                        <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>{card.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <button className="btn primary" onClick={endTurn}>結束回合</button>
+              </div>
+            </div>
+          )}
+
+          {market && (
+            <div className="card" style={{ marginBottom: 14 }}>
+              <div className="row">
+                <h2 style={{ margin: 0 }}>暗巷黑市</h2>
+                <div className="row">
+                  <span style={{ fontSize: 13, color: "var(--muted)" }}>
+                    剩餘免費刷新：{market.freeRerollsLeft}
+                  </span>
+                  <button
+                    className="btn primary"
+                    disabled={nextRerollCost > gold}
+                    onClick={rerollMarket}
+                  >
+                    {nextRerollCost === 0 ? "免費重新整理" : `重新整理（${nextRerollCost} 金鎊）`}
+                  </button>
+                  <button className="btn" onClick={completeCurrentNode}>離開黑市</button>
+                </div>
+              </div>
+              <div className="grid-3" style={{ marginTop: 12 }}>
+                {market.items.map(item => (
+                  <div key={item.slotId} className="card" style={{ background: "var(--panel-2)" }}>
+                    <div className="row">
+                      <strong>{item.name}</strong>
+                      <span className="tag">{item.price} 金鎊</span>
+                    </div>
+                    <div style={{ marginTop: 4 }}>
+                      <span className="tag">{item.pathwayName}</span>
+                      {item.isClash && <span className="tag clash">異途共鳴</span>}
+                    </div>
+                    <p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p>
+                    <button className="btn primary" disabled={gold < item.price} onClick={() => buyMarketCard(item)}>
+                      購入至備用牌組
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {sanctuaryOpen && (
+            <div className="card" style={{ marginBottom: 14 }}>
+              <h2 style={{ marginTop: 0 }}>灰霧庇護所</h2>
+              <p style={{ color: "var(--muted)" }}>
+                在灰霧中穩固靈性，或承擔階梯式代價挑戰更高序列。
+              </p>
+              <div className="row" style={{ marginBottom: 12 }}>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setHp(h => Math.min(maxHp, h + 18));
+                    setMadness(m => Math.max(0, m - 14));
+                    addLog("於灰霧庇護所冥想：恢復 18 生命、降低 14% 失控。");
+                  }}
+                >
+                  冥想穩固（+18 生命, -14% 失控）
+                </button>
+                <button className="btn" onClick={completeCurrentNode}>離開庇護所</button>
+              </div>
+              {rule ? (
+                <div className="card" style={{ background: "var(--panel-2)" }}>
+                  <strong>晉升預覽：序列 {seq} → {rule.label}</strong>
+                  <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0" }}>
+                    需求：消化度 ≥ {rule.needDigestion}、金鎊 ≥ {rule.gold}、生命 &gt; {rule.hpCost}
+                    {rule.maxMadnessReq ? `、失控 < ${rule.maxMadnessReq}%` : ""}
+                  </p>
+                  <p style={{ fontSize: 13, color: "var(--danger)", margin: "6px 0 10px" }}>
+                    代價：-{rule.gold} 金鎊、-{rule.hpCost} 生命、+{rule.madnessAdd}% 失控
+                  </p>
+                  <button className="btn danger" disabled={!canPromote} onClick={promote}>
+                    飲用魔藥並承受代價
+                  </button>
+                </div>
+              ) : (
+                <div style={{ color: "var(--gold)" }}>已達唯一序列 0。</div>
+              )}
+            </div>
+          )}
+
+          <div className="card">
+            <strong style={{ display: "block", marginBottom: 6 }}>命運紀錄</strong>
+            <div className="log">
+              {logs.map((l, i) => <div key={i}>{l}</div>)}
+            </div>
+          </div>
+
+          {showDeckModal && (
+            <div className="modal-backdrop" onClick={() => setShowDeckModal(false)}>
+              <div className="modal" onClick={e => e.stopPropagation()}>
+                <div className="row">
+                  <h2 style={{ margin: 0 }}>節點間牌組編輯</h2>
+                  <button className="btn" onClick={() => setShowDeckModal(false)}>關閉</button>
+                </div>
+                <p style={{ color: "var(--muted)", fontSize: 13 }}>
+                  出戰牌組需保留至少 5 張；封存牌可花費 25 金鎊永久剔除。
+                </p>
+                <div className="row" style={{ marginBottom: 10 }}>
+                  {["all", "seer", "demoness", "sailor"].map(f => (
+                    <button key={f} className={`btn ${deckFilter === f ? "primary" : ""}`} onClick={() => setDeckFilter(f)}>
+                      {f === "all" ? "全部" : PATHWAYS[f].name}
+                    </button>
+                  ))}
+                </div>
+                <h3>出戰牌組（{activeDeck.length}）</h3>
+                <div className="hand">
+                  {activeDeck.map(c => (
+                    <div key={c.uid} className="play-card">
+                      <div>
+                        <strong>{c.name}</strong>
+                        <p style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0" }}>{c.desc}</p>
+                      </div>
+                      <button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>
+                        移至封存
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <h3 style={{ marginTop: 16 }}>封存牌組（{reserveDeck.length}）</h3>
+                <div className="hand">
+                  {filteredReserve.map(c => (
+                    <div key={c.uid} className="play-card">
+                      <div>
+                        <strong>{c.name}</strong>
+                        <p style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0" }}>{c.desc}</p>
+                      </div>
+                      <div className="row">
+                        <button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button>
+                        <button className="btn danger" disabled={gold < 25} onClick={() => purgeReserveCard(c.uid)}>剔除（25金鎊）</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
   </script>
 </body>
 </html>
