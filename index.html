@@ -30,10 +30,10 @@
     }
     body.madness-mid { box-shadow: inset 0 0 80px rgba(155, 58, 92, 0.28); }
     body.madness-high { box-shadow: inset 0 0 130px rgba(217, 56, 86, 0.48); }
-    .app { max-width: 1140px; margin: 0 auto; padding: 18px; }
+    .app { max-width: 1200px; margin: 0 auto; padding: 18px; }
     .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 13px; cursor: pointer; font-size: 14px; transition: .15s;
+      border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; transition: .15s;
       display: inline-flex; align-items: center; gap: 6px;
     }
     .btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
@@ -46,15 +46,12 @@
       background: #3a1a24;
       color: #ffe0e5;
     }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
       transition: border-color .2s, box-shadow .2s, transform .15s;
     }
-    .pathway-card {
-      cursor: pointer;
-      user-select: none;
-    }
+    .pathway-card { cursor: pointer; user-select: none; }
     .pathway-card:hover {
       border-color: var(--gold);
       box-shadow: 0 8px 24px rgba(216, 178, 92, 0.18);
@@ -71,11 +68,17 @@
       display: flex; align-items: center; justify-content: center; margin: 6px 0 8px;
     }
 
-    /* 線性路線 */
+    /* 三幕分頁與線性路線 */
+    .act-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .act-tab {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px;
+    }
+    .act-tab.active { border-color: var(--gold); color: var(--gold); background: #262014; }
     .linear-map {
       display: flex; align-items: stretch; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px;
     }
-    .map-step { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px; }
+    .map-step { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 155px; }
     .map-arrow { color: var(--gold); font-size: 18px; font-weight: 700; flex-shrink: 0; opacity: 0.7; }
     .loc-btn {
       width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
@@ -147,7 +150,7 @@
     }
     .modal {
       background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 20px;
-      width: min(840px, 100%); max-height: 85vh; overflow-y: auto;
+      width: min(860px, 100%); max-height: 85vh; overflow-y: auto;
     }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
@@ -212,6 +215,7 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect } = React;
 
+    const SAVE_KEY = "above_the_gray_fog_save_v3";
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
 
     function distortText(text, madness, isHovered) {
@@ -409,15 +413,44 @@
       1: { needDigestion: 150, gold: 200, hpCost: 450, madnessAdd: 45, maxHpGain: 400, spiritGain: 20, maxMadnessReq: 75 }
     };
 
-    const LINEAR_LOCS = [
-      { id: "harbor", title: "霧港巡哨", type: "combat", enemyHp: 420, enemyAtk: 90, rewardGold: 45, rewardDigest: 22, repeatable: false },
-      { id: "market", title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "clock", title: "舊街鐘樓", type: "combat", enemyHp: 560, enemyAtk: 120, rewardGold: 60, rewardDigest: 28, repeatable: false },
-      { id: "sanctuary", title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "tribunal", title: "教會審判庭", type: "combat", enemyHp: 840, enemyAtk: 160, rewardGold: 85, rewardDigest: 36, repeatable: false },
-      { id: "gate", title: "神棄之門", type: "boss", enemyHp: 1350, enemyAtk: 220, rewardGold: 150, rewardDigest: 55, repeatable: false }
+    // 完整三幕（共 15 關，每關單一名稱）
+    const ACTS = [
+      {
+        act: 1,
+        label: "第一幕・霧港",
+        locs: [
+          { id: "a1_1", title: "霧港巡哨", type: "combat", enemyHp: 420, enemyAtk: 90, rewardGold: 45, rewardDigest: 22, repeatable: false },
+          { id: "a1_2", title: "暗巷黑市", type: "market", repeatable: true },
+          { id: "a1_3", title: "舊街鐘樓", type: "combat", enemyHp: 560, enemyAtk: 120, rewardGold: 60, rewardDigest: 28, repeatable: false },
+          { id: "a1_4", title: "灰霧庇護所", type: "sanctuary", repeatable: true },
+          { id: "a1_5", title: "教會審判庭", type: "boss", enemyHp: 920, enemyAtk: 165, rewardGold: 110, rewardDigest: 42, repeatable: false }
+        ]
+      },
+      {
+        act: 2,
+        label: "第二幕・靈界",
+        locs: [
+          { id: "a2_1", title: "永晝迷霧道", type: "combat", enemyHp: 1100, enemyAtk: 195, rewardGold: 85, rewardDigest: 38, repeatable: false },
+          { id: "a2_2", title: "黑市分舵", type: "market", repeatable: true },
+          { id: "a2_3", title: "血月修道院", type: "combat", enemyHp: 1380, enemyAtk: 230, rewardGold: 105, rewardDigest: 45, repeatable: false },
+          { id: "a2_4", title: "灰霧庇護所", type: "sanctuary", repeatable: true },
+          { id: "a2_5", title: "靈界守門人", type: "boss", enemyHp: 1850, enemyAtk: 270, rewardGold: 160, rewardDigest: 60, repeatable: false }
+        ]
+      },
+      {
+        act: 3,
+        label: "第三幕・神棄",
+        locs: [
+          { id: "a3_1", title: "星界裂隙", type: "combat", enemyHp: 2100, enemyAtk: 310, rewardGold: 130, rewardDigest: 55, repeatable: false },
+          { id: "a3_2", title: "深淵黑市", type: "market", repeatable: true },
+          { id: "a3_3", title: "黃昏祭壇", type: "combat", enemyHp: 2550, enemyAtk: 360, rewardGold: 160, rewardDigest: 65, repeatable: false },
+          { id: "a3_4", title: "灰霧庇護所", type: "sanctuary", repeatable: true },
+          { id: "a3_5", title: "神棄之門", type: "boss", enemyHp: 3400, enemyAtk: 430, rewardGold: 300, rewardDigest: 100, repeatable: false }
+        ]
+      }
     ];
 
+    const ALL_LOCS = ACTS.flatMap((a, aIdx) => a.locs.map((l, lIdx) => ({ ...l, act: a.act, globalIdx: aIdx * 5 + lIdx })));
     const REROLL_COSTS = [25, 40, 60];
 
     function makeCardInstance(template, uid) {
@@ -447,18 +480,24 @@
       const [seq, setSeq] = useState(9);
       const [hp, setHp] = useState(800);
       const [maxHp, setMaxHp] = useState(800);
-      const [maxSpirit, setMaxSpirit] = useState(30);
+      const [maxSpirit, setMaxSpirit] = useState(35);
+      const [regenBonus, setRegenBonus] = useState(0);
+      const [madnessMultOverride, setMadnessMultOverride] = useState(1.35);
       const [gold, setGold] = useState(90);
       const [digestion, setDigestion] = useState(0);
       const [madness, setMadness] = useState(12);
       const [activeDeck, setActiveDeck] = useState([]);
       const [reserveDeck, setReserveDeck] = useState([]);
-      const [currentLocId, setCurrentLocId] = useState("harbor");
-      const [unlockedIdx, setUnlockedIdx] = useState(0);
+      const [viewAct, setViewAct] = useState(1);
+      const [currentLocId, setCurrentLocId] = useState("a1_1");
+      const [unlockedGlobalIdx, setUnlockedGlobalIdx] = useState(0);
       const [clearedLocs, setClearedLocs] = useState([]);
+      const [victory, setVictory] = useState(false);
+
       const [showDeckModal, setShowDeckModal] = useState(false);
+      const [showTuneModal, setShowTuneModal] = useState(false);
       const [deckFilter, setDeckFilter] = useState("all");
-      const [logs, setLogs] = useState(["歡迎來到灰霧之上。點擊任一途徑卡片即可開始。"]);
+      const [logs, setLogs] = useState(["歡迎來到灰霧之上（完整三幕版）。點擊任一途徑卡片即可開始。"]);
       const [hoveredCard, setHoveredCard] = useState(null);
 
       const [enemyHit, setEnemyHit] = useState(false);
@@ -483,7 +522,49 @@
         });
       };
 
-      const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 30));
+      const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 40));
+
+      const saveGame = () => {
+        if (!pathwayId) return;
+        const payload = {
+          pathwayId, seq, hp, maxHp, maxSpirit, regenBonus, madnessMultOverride,
+          gold, digestion, madness, activeDeck, reserveDeck, viewAct, currentLocId,
+          unlockedGlobalIdx, clearedLocs, victory, logs
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        addLog("已將當前進度存入瀏覽器本機存檔。");
+      };
+
+      const loadGame = () => {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (!d.pathwayId) return;
+          setPathwayId(d.pathwayId);
+          setSeq(d.seq ?? 9);
+          setHp(d.hp ?? 800);
+          setMaxHp(d.maxHp ?? 800);
+          setMaxSpirit(d.maxSpirit ?? 35);
+          setRegenBonus(d.regenBonus ?? 0);
+          setMadnessMultOverride(d.madnessMultOverride ?? 1.35);
+          setGold(d.gold ?? 90);
+          setDigestion(d.digestion ?? 0);
+          setMadness(d.madness ?? 12);
+          setActiveDeck(d.activeDeck ?? []);
+          setReserveDeck(d.reserveDeck ?? []);
+          setViewAct(d.viewAct ?? 1);
+          setCurrentLocId(d.currentLocId ?? "a1_1");
+          setUnlockedGlobalIdx(d.unlockedGlobalIdx ?? 0);
+          setClearedLocs(d.clearedLocs ?? []);
+          setVictory(Boolean(d.victory));
+          setLogs(d.logs ?? ["已讀取本機存檔。"]);
+        } catch (e) {
+          addLog("讀取存檔失敗。");
+        }
+      };
+
+      const hasSave = Boolean(typeof localStorage !== "undefined" && localStorage.getItem(SAVE_KEY));
 
       const startGame = (pid) => {
         const p = PATHWAYS[pid];
@@ -495,27 +576,32 @@
         setHp(800);
         setMaxHp(800);
         setMaxSpirit(p.baseSpirit);
+        setRegenBonus(0);
+        setMadnessMultOverride(1.35);
         setGold(90);
         setDigestion(0);
         setMadness(12);
         setActiveDeck(starter);
         setReserveDeck([]);
-        setCurrentLocId("harbor");
-        setUnlockedIdx(0);
+        setViewAct(1);
+        setCurrentLocId("a1_1");
+        setUnlockedGlobalIdx(0);
         setClearedLocs([]);
+        setVictory(false);
         setCombat(null);
         setMarket(null);
         setSanctuaryOpen(false);
-        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥，靈性上限 ${p.baseSpirit}（每回合恢復 ${p.spiritRegen}）。`]);
+        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥，展開三幕攀登。`]);
       };
 
-      const unlockNext = (idx) => {
-        setUnlockedIdx(prev => Math.max(prev, Math.min(LINEAR_LOCS.length - 1, idx + 1)));
+      const unlockNext = (gIdx) => {
+        setUnlockedGlobalIdx(prev => Math.max(prev, Math.min(ALL_LOCS.length - 1, gIdx + 1)));
       };
 
-      const enterLoc = (loc, idx) => {
-        if (idx > unlockedIdx) return;
+      const enterLoc = (loc, gIdx) => {
+        if (gIdx > unlockedGlobalIdx) return;
         setCurrentLocId(loc.id);
+        setViewAct(loc.act);
         setCombat(null);
         setMarket(null);
         setSanctuaryOpen(false);
@@ -523,14 +609,14 @@
           const hand = activeDeck.slice(0, 4);
           setCombat({
             locId: loc.id,
-            locIdx: idx,
+            globalIdx: gIdx,
             title: loc.title,
             type: loc.type,
             enemyHp: loc.enemyHp,
             enemyMaxHp: loc.enemyHp,
             enemyAtk: loc.enemyAtk,
-            rewardGold: loc.rewardGold || 45,
-            rewardDigest: loc.rewardDigest || 22,
+            rewardGold: loc.rewardGold,
+            rewardDigest: loc.rewardDigest,
             curse: 0,
             block: 0,
             spirit: maxSpirit,
@@ -539,18 +625,18 @@
             discard: [],
             turn: 1
           });
-          addLog(`進入「${loc.title}」。`);
+          addLog(`進入第 ${loc.act} 幕「${loc.title}」。`);
         } else if (loc.type === "market") {
-          unlockNext(idx);
+          unlockNext(gIdx);
           setMarket({
             freeRerollsLeft: 1,
             paidRerollCount: 0,
             seed: Math.floor(Date.now() % 997),
-            items: rollMarketItems(pathwayId, 3)
+            items: rollMarketItems(pathwayId, gIdx + 3)
           });
-          addLog("踏入暗巷黑市，享有 1 次免費重新整理。");
+          addLog(`踏入「${loc.title}」，享有 1 次免費重新整理。`);
         } else if (loc.type === "sanctuary") {
-          unlockNext(idx);
+          unlockNext(gIdx);
           setHp(maxHp);
           setMadness(0);
           setSanctuaryOpen(true);
@@ -558,11 +644,14 @@
         }
       };
 
-      const leaveCurrentPanel = (markCleared = false, locIdx = -1) => {
-        const loc = LINEAR_LOCS.find(l => l.id === currentLocId);
+      const leaveCurrentPanel = (markCleared = false, gIdx = -1) => {
+        const loc = ALL_LOCS.find(l => l.id === currentLocId);
         if (markCleared && loc && !loc.repeatable && !clearedLocs.includes(loc.id)) {
           setClearedLocs(prev => [...prev, loc.id]);
-          if (locIdx >= 0) unlockNext(locIdx);
+          if (gIdx >= 0) {
+            if (gIdx === ALL_LOCS.length - 1) setVictory(true);
+            else unlockNext(gIdx);
+          }
         }
         setCombat(null);
         setMarket(null);
@@ -572,7 +661,7 @@
       const playCard = (card) => {
         if (!combat || combat.spirit < card.cost) return;
         const seqBonus = Math.max(0, (9 - seq) * 30);
-        const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
+        const madnessMult = madness >= 65 ? madnessMultOverride : madness >= 35 ? 1.15 : 1;
         const clashPenalty = card.pathway && card.pathway !== pathwayId ? 4 : 0;
 
         const dmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult) : 0;
@@ -595,7 +684,7 @@
           triggerAnim(setClashShake, 320);
           addLog(`【靈性相悖】打出 ${card.name}，失控值 +${clashPenalty}%。`);
         }
-        setDigestion(d => Math.min(300, d + 8));
+        setDigestion(d => Math.min(400, d + 9));
 
         const nextHand = combat.hand.filter(c => c.uid !== card.uid);
         let drawPool = [...combat.drawPile];
@@ -611,9 +700,9 @@
 
         if (newEnemyHp <= 0) {
           setGold(g => g + combat.rewardGold);
-          setDigestion(d => Math.min(300, d + combat.rewardDigest));
+          setDigestion(d => Math.min(400, d + combat.rewardDigest));
           addLog(`平定「${combat.title}」！獲得 ${combat.rewardGold} 金鎊與 ${combat.rewardDigest} 消化度。`);
-          leaveCurrentPanel(true, combat.locIdx);
+          leaveCurrentPanel(true, combat.globalIdx);
           return;
         }
 
@@ -632,6 +721,7 @@
       const endTurn = () => {
         if (!combat) return;
         const p = PATHWAYS[pathwayId];
+        const regen = Math.max(0, p.spiritRegen + regenBonus);
         const rawAtk = combat.enemyAtk;
         const absorbed = Math.min(combat.block, rawAtk);
         const hpLoss = Math.max(0, rawAtk - absorbed);
@@ -639,7 +729,7 @@
 
         const nextHp = hp - hpLoss;
         setHp(nextHp);
-        addLog(`敵方攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}），下回合恢復 ${p.spiritRegen} 靈性。`);
+        addLog(`敵方攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}），下回合恢復 ${regen} 靈性。`);
 
         if (nextHp <= 0) {
           addLog("靈性潰散，本局結束。可重新選擇途徑。");
@@ -648,7 +738,7 @@
         }
 
         const pool = [...combat.hand, ...combat.drawPile, ...combat.discard];
-        const nextSpirit = Math.min(maxSpirit, combat.spirit + p.spiritRegen);
+        const nextSpirit = Math.min(maxSpirit, combat.spirit + regen);
         setCombat({
           ...combat,
           spirit: nextSpirit,
@@ -766,10 +856,13 @@
                 <div>
                   <h1 style={{ margin: "0 0 6px" }}>灰霧之上</h1>
                   <p style={{ margin: 0, color: "var(--muted)" }}>
-                    點擊下方任一途徑卡片直接展開旅程。進入灰霧庇護所將自動恢復至最佳狀態。
+                    完整三幕 15 關攀登｜點擊任一途徑卡片直接開始。
                   </p>
                 </div>
-                <NodeIcon type="sanctuary" />
+                <div className="row">
+                  {hasSave && <button className="btn primary" onClick={loadGame}>讀取本機存檔</button>}
+                  <NodeIcon type="sanctuary" />
+                </div>
               </div>
             </div>
             <div className="grid-3">
@@ -797,6 +890,8 @@
       }
 
       const p = PATHWAYS[pathwayId];
+      const currentActObj = ACTS.find(a => a.act === viewAct) || ACTS[0];
+      const effectiveRegen = Math.max(0, p.spiritRegen + regenBonus);
       const nextRerollCost = market
         ? (market.freeRerollsLeft > 0 ? 0 : REROLL_COSTS[Math.min(market.paidRerollCount, REROLL_COSTS.length - 1)])
         : 0;
@@ -807,6 +902,18 @@
 
       return (
         <div className={`app ${clashShake ? "clash-shake" : ""}`}>
+          {victory && (
+            <div className="card" style={{ marginBottom: 14, borderColor: "var(--gold)", background: "#231e12" }}>
+              <div className="row">
+                <div>
+                  <strong style={{ color: "var(--gold)", fontSize: 16 }}>登臨灰霧之上</strong>
+                  <div style={{ fontSize: 13, color: "var(--muted)" }}>已完成三幕全部 15 關，可繼續重開挑戰其他途徑。</div>
+                </div>
+                <button className="btn primary" onClick={() => setPathwayId(null)}>重新選途徑</button>
+              </div>
+            </div>
+          )}
+
           {/* 我方狀態長條圖面板 */}
           <div className={`card player-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
             <div className="row">
@@ -817,7 +924,7 @@
                     {p.name}｜序列 {seq}・<span style={{ color: "var(--gold)" }}>{p.seqNames[seq]}</span>
                   </div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    金鎊：{gold}｜消化度：{digestion}｜回靈速率：+{p.spiritRegen}/回合
+                    金鎊：{gold}｜消化度：{digestion}｜回靈速率：+{effectiveRegen}/回合
                     {combat ? `｜護盾：${combat.block}` : ""}
                   </div>
                 </div>
@@ -826,6 +933,8 @@
                 <button className="btn" onClick={() => setShowDeckModal(true)}>
                   編輯牌組（{activeDeck.length}／{reserveDeck.length}）
                 </button>
+                <button className="btn" onClick={() => setShowTuneModal(true)}>調參</button>
+                <button className="btn" onClick={saveGame}>存檔</button>
                 <button className="btn" onClick={() => setPathwayId(null)}>重開</button>
               </div>
             </div>
@@ -849,16 +958,28 @@
             </div>
           </div>
 
+          {/* 三幕區域進程 */}
           <div className="card" style={{ marginBottom: 14 }}>
             <div className="row">
-              <strong>灰霧之上・區域進程</strong>
-              <span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>
-                {madness >= 65 ? "失控高壓：傷害 +35%，達 100% 將反噬" : madness >= 35 ? "低語回響：傷害 +15%" : "靈性平穩"}
+              <div className="act-tabs">
+                {ACTS.map(a => (
+                  <button
+                    key={a.act}
+                    className={`act-tab ${viewAct === a.act ? "active" : ""}`}
+                    onClick={() => setViewAct(a.act)}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+              <span style={{ color: "var(--muted)", fontSize: 12 }}>
+                進度：{clearedLocs.length}／11 戰役已平定
               </span>
             </div>
             <div className="linear-map">
-              {LINEAR_LOCS.map((loc, idx) => {
-                const isLocked = idx > unlockedIdx;
+              {currentActObj.locs.map((loc, lIdx) => {
+                const gIdx = (currentActObj.act - 1) * 5 + lIdx;
+                const isLocked = gIdx > unlockedGlobalIdx;
                 const isCleared = !loc.repeatable && clearedLocs.includes(loc.id);
                 const isCurrent = currentLocId === loc.id;
                 return (
@@ -866,7 +987,7 @@
                     <button
                       disabled={isLocked}
                       className={`loc-btn ${isCleared ? "cleared" : ""} ${loc.repeatable && !isLocked ? "repeatable" : ""} ${isCurrent ? "current" : ""}`}
-                      onClick={() => enterLoc(loc, idx)}
+                      onClick={() => enterLoc(loc, gIdx)}
                     >
                       <div className="node-head">
                         <strong style={{ fontSize: 14 }}>{loc.title}</strong>
@@ -878,7 +999,7 @@
                         {isCleared && <span className="tag">已平定</span>}
                       </div>
                     </button>
-                    {idx < LINEAR_LOCS.length - 1 && <span className="map-arrow">→</span>}
+                    {lIdx < currentActObj.locs.length - 1 && <span className="map-arrow">→</span>}
                   </div>
                 );
               })}
@@ -914,7 +1035,7 @@
                     序列 {seq}・{p.seqNames[seq]} 傷害加成：<strong>+{Math.max(0, (9 - seq) * 30)}</strong>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--muted)" }}>
-                    當前護盾：<strong>{combat.block}</strong>｜失控倍率：<strong>{madness >= 65 ? "1.35x" : madness >= 35 ? "1.15x" : "1.0x"}</strong>
+                    當前護盾：<strong>{combat.block}</strong>｜失控倍率：<strong>{madness >= 65 ? `${madnessMultOverride}x` : madness >= 35 ? "1.15x" : "1.0x"}</strong>
                   </div>
                 </div>
               </div>
@@ -965,9 +1086,7 @@
                   <NodeIcon type="market" />暗巷黑市
                 </h2>
                 <div className="row">
-                  <span style={{ fontSize: 13, color: "var(--muted)" }}>
-                    剩餘免費刷新：{market.freeRerollsLeft}
-                  </span>
+                  <span style={{ fontSize: 13, color: "var(--muted)" }}>剩餘免費刷新：{market.freeRerollsLeft}</span>
                   <button className="btn primary" disabled={nextRerollCost > gold} onClick={rerollMarket}>
                     {nextRerollCost === 0 ? "免費重新整理" : `重新整理（${nextRerollCost} 金鎊）`}
                   </button>
@@ -1038,6 +1157,41 @@
               {logs.map((l, i) => <div key={i}>{l}</div>)}
             </div>
           </div>
+
+          {showTuneModal && (
+            <div className="modal-backdrop" onClick={() => setShowTuneModal(false)}>
+              <div className="modal" style={{ width: "min(480px, 100%)" }} onClick={e => e.stopPropagation()}>
+                <div className="row">
+                  <h2 style={{ margin: 0 }}>參數微調</h2>
+                  <button className="btn" onClick={() => setShowTuneModal(false)}>關閉</button>
+                </div>
+                <div style={{ marginTop: 12, display: "grid", gap: 12 }}>
+                  <label style={{ fontSize: 13 }}>
+                    每回合額外回靈修正：<strong>{regenBonus >= 0 ? `+${regenBonus}` : regenBonus}</strong>
+                    <input
+                      type="range" min="-15" max="25" step="1" value={regenBonus}
+                      onChange={e => setRegenBonus(Number(e.target.value))}
+                      style={{ width: "100%", marginTop: 6 }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 13 }}>
+                    高失控傷害倍率：<strong>{madnessMultOverride}x</strong>
+                    <input
+                      type="range" min="1.1" max="2.0" step="0.05" value={madnessMultOverride}
+                      onChange={e => setMadnessMultOverride(Number(e.target.value))}
+                      style={{ width: "100%", marginTop: 6 }}
+                    />
+                  </label>
+                  <button
+                    className="btn danger"
+                    onClick={() => { localStorage.removeItem(SAVE_KEY); addLog("已清除本機存檔。"); }}
+                  >
+                    清除本機存檔
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {showDeckModal && (
             <div className="modal-backdrop" onClick={() => setShowDeckModal(false)}>
