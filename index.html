@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>灰霧尖塔：途徑與序列原型</title>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
   <style>
     :root {
@@ -26,6 +26,13 @@
       background: radial-gradient(circle at top, #1b2236 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
+      transition: box-shadow 0.4s ease;
+    }
+    body.madness-mid {
+      box-shadow: inset 0 0 80px rgba(155, 58, 92, 0.28);
+    }
+    body.madness-high {
+      box-shadow: inset 0 0 130px rgba(217, 56, 86, 0.48);
     }
     .app { max-width: 1140px; margin: 0 auto; padding: 18px; }
     .topbar {
@@ -36,6 +43,7 @@
     .stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; }
     .stat { display: inline-flex; align-items: center; gap: 5px; }
     .stat strong { color: var(--gold); }
+    .stat.danger strong { color: #ff7b8b; }
     .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 13px; cursor: pointer; font-size: 14px; transition: .15s;
@@ -48,6 +56,7 @@
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      transition: border-color .2s, box-shadow .2s;
     }
     .art-banner {
       width: 100%; height: 88px; border-radius: 10px; border: 1px solid var(--border);
@@ -71,7 +80,7 @@
     .play-card {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
       display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer;
-      text-align: left; color: var(--text);
+      text-align: left; color: var(--text); position: relative; transition: border-color .2s, transform .15s;
     }
     .play-card:hover:not(:disabled) { border-color: var(--gold); }
     .tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #262f45; color: #c7d2f0; margin-right: 4px; }
@@ -96,12 +105,90 @@
       width: min(840px, 100%); max-height: 85vh; overflow-y: auto;
     }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* 失控抖動與扭曲特效 */
+    @keyframes madness-pulse {
+      0%, 100% { border-color: #6b2a3e; box-shadow: 0 0 6px rgba(217, 93, 108, 0.25); }
+      50% { border-color: #b8425e; box-shadow: 0 0 14px rgba(217, 93, 108, 0.48); }
+    }
+    @keyframes madness-jitter {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-1.5px, 1px) rotate(-0.4deg); }
+      40% { transform: translate(1.5px, -1px) rotate(0.4deg); }
+      60% { transform: translate(-1px, -1px) rotate(-0.2deg); }
+      80% { transform: translate(1px, 1px) rotate(0.2deg); }
+    }
+    @keyframes enemy-hit {
+      0% { transform: translateX(0); filter: brightness(1); }
+      25% { transform: translateX(-8px) scale(0.95); filter: brightness(2.4); border-color: #fff; }
+      50% { transform: translateX(8px) scale(1.03); filter: brightness(1.6); border-color: #ff7b8b; }
+      75% { transform: translateX(-4px); filter: brightness(1.2); }
+      100% { transform: translateX(0); filter: brightness(1); }
+    }
+    @keyframes player-hit {
+      0% { transform: translate(0, 0); border-color: var(--border); box-shadow: none; }
+      20% { transform: translate(-7px, 2px); border-color: #ff4d63; box-shadow: 0 0 24px rgba(255, 77, 99, 0.6); }
+      45% { transform: translate(7px, -2px); border-color: #ff4d63; box-shadow: 0 0 18px rgba(255, 77, 99, 0.4); }
+      70% { transform: translate(-3px, 1px); }
+      100% { transform: translate(0, 0); border-color: var(--border); box-shadow: none; }
+    }
+    @keyframes text-glitch {
+      0%, 92%, 100% { text-shadow: none; }
+      94% { text-shadow: 2px 0 #ff4d63, -2px 0 #5fb3e8; }
+      97% { text-shadow: -2px 1px #c678dd, 2px -1px #f0d388; }
+    }
+
+    .play-card.mad-mid {
+      animation: madness-pulse 2.6s infinite ease-in-out;
+    }
+    .play-card.mad-high {
+      animation: madness-pulse 1.5s infinite ease-in-out, madness-jitter 0.9s infinite steps(2, end);
+      border-color: #d95d6c;
+    }
+    .play-card.mad-high .card-title,
+    .play-card.mad-high .card-desc {
+      animation: text-glitch 2.8s infinite;
+    }
+    .play-card.mad-high:hover {
+      animation: none;
+      border-color: var(--gold);
+    }
+    .play-card.mad-extreme {
+      animation: madness-pulse 0.7s infinite ease-in-out, madness-jitter 0.35s infinite linear;
+      border-color: #ff3352;
+      box-shadow: 0 0 16px rgba(255, 51, 82, 0.55);
+    }
+    .enemy-svg.hit {
+      animation: enemy-hit 0.35s ease;
+    }
+    .combat-panel.player-hit {
+      animation: player-hit 0.4s ease;
+    }
+    .clash-shake {
+      animation: player-hit 0.32s ease;
+    }
   </style>
 </head>
 <body>
   <div id="root"></div>
   <script type="text/babel">
-    const { useState, useMemo } = React;
+    const { useState, useMemo, useEffect } = React;
+
+    const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
+
+    function distortText(text, madness, isHovered) {
+      if (isHovered || madness < 50 || !text) return text;
+      const ratio = madness >= 85 ? 0.32 : madness >= 65 ? 0.18 : 0.08;
+      return text.split("").map((ch, idx) => {
+        const hash = Math.sin(idx * 12.9898 + madness * 78.233) * 43758.5453;
+        const frac = hash - Math.floor(hash);
+        if (ch === " " || ch === "，" || ch === "。" || ch === "、") return ch;
+        if (frac < ratio) {
+          return GLITCH_CHARS[Math.floor(frac * 100) % GLITCH_CHARS.length];
+        }
+        return ch;
+      }).join("");
+    }
 
     function PathwayArt({ id, size = 44 }) {
       if (id === "seer") {
@@ -183,10 +270,10 @@
       );
     }
 
-    function EnemyArt({ type }) {
-      if (type === "boss") {
-        return (
-          <div className="enemy-svg">
+    function EnemyArt({ type, isHit }) {
+      return (
+        <div className={`enemy-svg ${isHit ? "hit" : ""}`}>
+          {type === "boss" ? (
             <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
               <circle cx="32" cy="34" r="19" fill="#2b1424" stroke="#ff7b8b" strokeWidth="2.2" />
               <path d="M16 18 L26 26 M48 18 L38 26" stroke="#d8b25c" strokeWidth="2.4" />
@@ -194,16 +281,13 @@
               <circle cx="39" cy="33" r="3" fill="#ff9aa8" />
               <path d="M22 44 Q32 37 42 44" stroke="#ff7b8b" strokeWidth="2" />
             </svg>
-          </div>
-        );
-      }
-      return (
-        <div className="enemy-svg">
-          <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
-            <path d="M18 48 L22 20 Q32 10 42 20 L46 48 Z" fill="#221d33" stroke="#9aa4bd" strokeWidth="2" />
-            <circle cx="27" cy="30" r="2.6" fill="#f0d388" />
-            <circle cx="37" cy="30" r="2.6" fill="#f0d388" />
-          </svg>
+          ) : (
+            <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
+              <path d="M18 48 L22 20 Q32 10 42 20 L46 48 Z" fill="#221d33" stroke="#9aa4bd" strokeWidth="2" />
+              <circle cx="27" cy="30" r="2.6" fill="#f0d388" />
+              <circle cx="37" cy="30" r="2.6" fill="#f0d388" />
+            </svg>
+          )}
         </div>
       );
     }
@@ -302,10 +386,31 @@
       const [showDeckModal, setShowDeckModal] = useState(false);
       const [deckFilter, setDeckFilter] = useState("all");
       const [logs, setLogs] = useState(["歡迎來到灰霧尖塔。請先選擇一條途徑開始。"]);
+      const [hoveredCard, setHoveredCard] = useState(null);
+
+      // 動畫狀態
+      const [enemyHit, setEnemyHit] = useState(false);
+      const [playerHit, setPlayerHit] = useState(false);
+      const [clashShake, setClashShake] = useState(false);
 
       const [combat, setCombat] = useState(null);
       const [market, setMarket] = useState(null);
       const [sanctuaryOpen, setSanctuaryOpen] = useState(false);
+
+      // 依據失控值切換背景暗角壓迫感
+      useEffect(() => {
+        document.body.classList.remove("madness-mid", "madness-high");
+        if (madness >= 65) document.body.classList.add("madness-high");
+        else if (madness >= 35) document.body.classList.add("madness-mid");
+      }, [madness]);
+
+      const triggerAnim = (setter, ms = 380) => {
+        setter(false);
+        requestAnimationFrame(() => {
+          setter(true);
+          setTimeout(() => setter(false), ms);
+        });
+      };
 
       const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 30));
 
@@ -386,12 +491,15 @@
         const clashPenalty = card.pathway && card.pathway !== pathwayId ? 3 : 0;
 
         const dmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult) : 0;
+        if (dmg > 0) triggerAnim(setEnemyHit, 360);
+
         const newEnemyHp = Math.max(0, combat.enemyHp - dmg - combat.curse);
         const newBlock = combat.block + (card.block || 0);
         const newCurse = combat.curse + (card.curse || 0);
 
         if (clashPenalty > 0) {
           setMadness(m => Math.min(100, m + clashPenalty));
+          triggerAnim(setClashShake, 320);
           addLog(`【靈性相悖】打出 ${card.name}，失控值 +${clashPenalty}%。`);
         }
         setDigestion(d => Math.min(200, d + 7));
@@ -433,6 +541,8 @@
         const rawAtk = combat.enemyAtk;
         const absorbed = Math.min(combat.block, rawAtk);
         const hpLoss = Math.max(0, rawAtk - absorbed);
+        if (hpLoss > 0) triggerAnim(setPlayerHit, 420);
+
         const nextHp = hp - hpLoss;
         setHp(nextHp);
         addLog(`敵方發動攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}）。`);
@@ -544,7 +654,7 @@
                 <div>
                   <h1 style={{ margin: "0 0 6px" }}>灰霧尖塔：途徑與序列原型</h1>
                   <p style={{ margin: 0, color: "var(--muted)" }}>
-                    單機網頁原型｜內嵌 SVG 徽章與卡牌插畫、無劇透「異途共鳴」氛圍、黑市免費刷新、庇護所晉升代價與牌組編輯。
+                    內嵌 SVG 插畫＋失控文字扭曲／邊框抖動＋受擊震動回饋。滑鼠移到扭曲卡牌上可短暫凝神辨識。
                   </p>
                 </div>
                 <NodeIcon type="sanctuary" />
@@ -571,8 +681,16 @@
 
       const filteredReserve = reserveDeck.filter(c => deckFilter === "all" || (c.pathway || pathwayId) === deckFilter);
 
+      const cardMadClass = madness >= 100
+        ? "mad-extreme"
+        : madness >= 65
+        ? "mad-high"
+        : madness >= 35
+        ? "mad-mid"
+        : "";
+
       return (
-        <div className="app">
+        <div className={`app ${clashShake ? "clash-shake" : ""}`}>
           <div className="topbar">
             <div className="stats">
               <div className="stat"><PathwayArt id={pathwayId} size={24} /><strong>{PATHWAYS[pathwayId].name}</strong></div>
@@ -580,7 +698,7 @@
               <div className="stat">生命：<strong>{hp}/{maxHp}</strong></div>
               <div className="stat">金鎊：<strong>{gold}</strong></div>
               <div className="stat">消化：<strong>{digestion}</strong></div>
-              <div className="stat">失控：<strong>{madness}%</strong></div>
+              <div className={`stat ${madness >= 65 ? "danger" : ""}`}>失控：<strong>{madness}%</strong></div>
             </div>
             <div className="row">
               <button className="btn" onClick={() => setShowDeckModal(true)}>
@@ -593,8 +711,8 @@
           <div className="card" style={{ marginBottom: 14 }}>
             <div className="row">
               <strong>微縮路線（點擊節點進入）</strong>
-              <span style={{ color: "var(--muted)", fontSize: 13 }}>
-                {madness >= 65 ? "異途共鳴：高壓扭曲" : madness >= 35 ? "異途共鳴：低語回響" : "靈性狀態：尚可穩固"}
+              <span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>
+                {madness >= 100 ? "徹底失控邊緣：邊框劇烈震盪" : madness >= 65 ? "異途共鳴：高壓扭曲（懸停卡牌可辨識）" : madness >= 35 ? "異途共鳴：低語回響" : "靈性狀態：尚可穩固"}
               </span>
             </div>
             <div className="nodes">
@@ -618,13 +736,13 @@
           </div>
 
           {combat && (
-            <div className="card" style={{ marginBottom: 14 }}>
+            <div className={`card combat-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
               <div className="row">
                 <h2 style={{ margin: 0 }}>{combat.title}</h2>
                 <div>能量：<strong>{combat.energy}/3</strong>｜護盾：<strong>{combat.block}</strong>｜詛咒：<strong>{combat.curse}</strong></div>
               </div>
               <div className="enemy-box">
-                <EnemyArt type={combat.type} />
+                <EnemyArt type={combat.type} isHit={enemyHit} />
                 <div>
                   <div style={{ color: "var(--danger)", fontWeight: 700 }}>
                     敵方生命：{combat.enemyHp}/{combat.enemyMaxHp}
@@ -637,16 +755,19 @@
               <div className="hand">
                 {combat.hand.map(card => {
                   const isClash = card.pathway && card.pathway !== pathwayId;
+                  const isHovered = hoveredCard === card.uid;
                   return (
                     <button
                       key={card.uid}
-                      className="play-card"
+                      className={`play-card ${cardMadClass}`}
                       disabled={combat.energy < card.cost}
+                      onMouseEnter={() => setHoveredCard(card.uid)}
+                      onMouseLeave={() => setHoveredCard(null)}
                       onClick={() => playCard(card)}
                     >
                       <div>
                         <div className="row">
-                          <strong>{card.name}</strong>
+                          <strong className="card-title">{distortText(card.name, madness, isHovered)}</strong>
                           <span className="tag">{card.cost} 靈性</span>
                         </div>
                         <CardArt kw={card.kw} />
@@ -654,7 +775,9 @@
                           <span className="tag">{card.kw}</span>
                           {isClash && <span className="tag clash">異途共鳴</span>}
                         </div>
-                        <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>{card.desc}</p>
+                        <p className="card-desc" style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>
+                          {distortText(card.desc, madness, isHovered)}
+                        </p>
                       </div>
                     </button>
                   );
