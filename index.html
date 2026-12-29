@@ -18,7 +18,6 @@
       --gold: #d8b25c;
       --danger: #d95d6c;
       --ok: #57c49a;
-      --spirit: #5fb3e8;
     }
     * { box-sizing: border-box; }
     body {
@@ -32,14 +31,6 @@
     body.madness-mid { box-shadow: inset 0 0 80px rgba(155, 58, 92, 0.28); }
     body.madness-high { box-shadow: inset 0 0 130px rgba(217, 56, 86, 0.48); }
     .app { max-width: 1140px; margin: 0 auto; padding: 18px; }
-    .hud-strip {
-      display: grid; grid-template-columns: 1.3fr 2fr auto; gap: 12px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px;
-      margin-bottom: 16px;
-    }
-    .hud-bars { display: grid; grid-template-columns: repeat(3, minmax(130px, 1fr)); gap: 10px; }
-    .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 6px; }
-    .meta-pills strong { color: var(--gold); }
     .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 13px; cursor: pointer; font-size: 14px; transition: .15s;
@@ -51,7 +42,9 @@
     .btn.danger { background: #2c151b; border-color: var(--danger); color: #ffc5cc; }
     .btn.end-turn-pulse {
       animation: end-turn-glow 1.2s infinite ease-in-out;
-      border-color: #ff7b8b; background: #3a1a24; color: #ffe0e5;
+      border-color: #ff7b8b;
+      background: #3a1a24;
+      color: #ffe0e5;
     }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
     .card {
@@ -70,11 +63,13 @@
     }
 
     /* 線性路線 */
-    .linear-map { display: flex; align-items: stretch; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
+    .linear-map {
+      display: flex; align-items: stretch; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px;
+    }
     .map-step { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px; }
     .map-arrow { color: var(--gold); font-size: 18px; font-weight: 700; flex-shrink: 0; opacity: 0.7; }
     .loc-btn {
-      width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
       text-align: left; color: var(--text); cursor: pointer; transition: .15s;
     }
     .loc-btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
@@ -82,32 +77,45 @@
     .loc-btn.cleared { opacity: 0.62; border-style: dashed; }
     .loc-btn.repeatable { border-color: #3f6a8e; opacity: 1; }
     .loc-btn.current { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-    .node-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .node-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .repeat-badge {
       font-size: 10px; padding: 1px 6px; border-radius: 999px;
       background: #1d3247; color: #8fd3ff; border: 1px solid #35587a;
     }
 
-    /* 數值長條圖 */
-    .bar-card { background: #101420; border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; }
-    .bar-card.spirit-empty { border-color: #d95d6c; animation: spirit-empty-pulse 1.1s infinite ease-in-out; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--muted); }
+    /* 我方長條圖狀態面板 */
+    .bars-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .bar-card {
+      background: #101420; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    }
+    .bar-card.spirit-empty {
+      border-color: #d95d6c;
+      animation: spirit-empty-pulse 1.1s infinite ease-in-out;
+    }
+    .bar-label {
+      display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--muted);
+    }
     .bar-label strong { color: var(--text); }
-    .bar-track { width: 100%; height: 9px; border-radius: 999px; background: #21283c; overflow: hidden; }
+    .bar-track { width: 100%; height: 10px; border-radius: 999px; background: #21283c; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
     .bar-fill.hp { background: linear-gradient(90deg, #3ea87f, #67e0b0); }
     .bar-fill.enemy { background: linear-gradient(90deg, #a63244, #ff6b7d); }
     .bar-fill.spirit { background: linear-gradient(90deg, #2b7bb9, #7fd0ff); }
     .bar-fill.madness { background: linear-gradient(90deg, #9b4dca, #ff4d63); }
-    .bar-fill.digest { background: linear-gradient(90deg, #9a7424, #f0d388); }
 
-    /* 敵我分開的戰鬥面板 */
-    .battle-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
-    .side-box { background: #101420; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .side-box.enemy { border-color: #5b2c3b; }
-    .side-box.ally { border-color: #2f4d6b; }
+    /* 戰鬥敵我分區 */
+    .combat-split {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+    }
+    @media (max-width: 780px) { .combat-split { grid-template-columns: 1fr; } }
+    .enemy-box {
+      display: flex; align-items: center; gap: 14px;
+      background: #1a121c; border: 1px solid #593045; border-radius: 12px; padding: 12px 14px;
+    }
     .enemy-svg {
-      width: 72px; height: 72px; border-radius: 12px; background: #1a1524; border: 1px solid #493356;
+      width: 80px; height: 80px; border-radius: 12px; background: #231628; border: 1px solid #6b3752;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .spirit-banner {
@@ -129,7 +137,7 @@
     .tag.own { background: #1d352d; color: #7ee3be; }
     .log {
       background: #090b10; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-      max-height: 150px; overflow-y: auto; font-size: 13px; color: var(--muted);
+      max-height: 160px; overflow-y: auto; font-size: 13px; color: var(--muted);
     }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -178,7 +186,6 @@
       94% { text-shadow: 2px 0 #ff4d63, -2px 0 #5fb3e8; }
       97% { text-shadow: -2px 1px #c678dd, 2px -1px #f0d388; }
     }
-
     .play-card.mad-mid { animation: madness-pulse 2.6s infinite ease-in-out; }
     .play-card.mad-high {
       animation: madness-pulse 1.5s infinite ease-in-out, madness-jitter 0.9s infinite steps(2, end);
@@ -193,11 +200,8 @@
       box-shadow: 0 0 16px rgba(255, 51, 82, 0.55);
     }
     .enemy-svg.hit { animation: enemy-hit 0.35s ease; }
-    .combat-panel.player-hit { animation: player-hit 0.4s ease; }
+    .player-panel.player-hit { animation: player-hit 0.4s ease; }
     .clash-shake { animation: player-hit 0.32s ease; }
-    @media (max-width: 860px) {
-      .hud-strip, .battle-sides, .hud-bars { grid-template-columns: 1fr; }
-    }
   </style>
 </head>
 <body>
@@ -207,26 +211,6 @@
 
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
 
-    const SEQ_TITLES = {
-      seer: {
-        9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師",
-        4: "詭法師", 3: "古代學者", 2: "奇蹟師", 1: " Attendant of Mysteries", 0: "愚者"
-      },
-      demoness: {
-        9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女",
-        4: "絕望魔女", 3: "不老魔女", 2: "災禍魔女", 1: "末日魔女", 0: "原初魔女"
-      },
-      sailor: {
-        9: "觀眾", 8: "讀心者", 7: "心理煉金師", 6: "催眠師", 5: "夢境行者",
-        4: "操縱師", 3: "織夢人", 2: "洞察者", 1: "作家", 0: "暴君"
-      }
-    };
-    SEQ_TITLES.seer[1] = "詭秘侍者";
-    SEQ_TITLES.sailor = {
-      9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者",
-      4: "災難主祭", 3: "雷神", 2: "天災之子", 1: "雷帝", 0: "暴君"
-    };
-
     function distortText(text, madness, isHovered) {
       if (isHovered || madness < 50 || !text) return text;
       const ratio = madness >= 85 ? 0.32 : madness >= 65 ? 0.18 : 0.08;
@@ -234,21 +218,9 @@
         const hash = Math.sin(idx * 12.9898 + madness * 78.233) * 43758.5453;
         const frac = hash - Math.floor(hash);
         if (ch === " " || ch === "，" || ch === "。" || ch === "、") return ch;
-        if (frac < ratio) {
-          return GLITCH_CHARS[Math.floor(frac * 100) % GLITCH_CHARS.length];
-        }
+        if (frac < ratio) return GLITCH_CHARS[Math.floor(frac * 100) % GLITCH_CHARS.length];
         return ch;
       }).join("");
-    }
-
-    function Bar({ label, value, max, variant, emptyPulse = false }) {
-      const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
-      return (
-        <div className={`bar-card ${emptyPulse ? "spirit-empty" : ""}`}>
-          <div className="bar-label"><span>{label}</span><strong>{value} / {max}</strong></div>
-          <div className="bar-track"><div className={`bar-fill ${variant}`} style={{ width: `${pct}%` }} /></div>
-        </div>
-      );
     }
 
     function PathwayArt({ id, size = 44 }) {
@@ -335,7 +307,7 @@
       return (
         <div className={`enemy-svg ${isHit ? "hit" : ""}`}>
           {type === "boss" ? (
-            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+            <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
               <circle cx="32" cy="34" r="19" fill="#2b1424" stroke="#ff7b8b" strokeWidth="2.2" />
               <path d="M16 18 L26 26 M48 18 L38 26" stroke="#d8b25c" strokeWidth="2.4" />
               <circle cx="25" cy="33" r="3" fill="#ff9aa8" />
@@ -343,7 +315,7 @@
               <path d="M22 44 Q32 37 42 44" stroke="#ff7b8b" strokeWidth="2" />
             </svg>
           ) : (
-            <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
+            <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
               <path d="M18 48 L22 20 Q32 10 42 20 L46 48 Z" fill="#221d33" stroke="#9aa4bd" strokeWidth="2" />
               <circle cx="27" cy="30" r="2.6" fill="#f0d388" />
               <circle cx="37" cy="30" r="2.6" fill="#f0d388" />
@@ -359,6 +331,10 @@
         name: "占卜家途徑",
         badge: "詭秘之影",
         desc: "擅長靈視、替身與絲線操控，在資訊差中反制強敵。",
+        seqNames: {
+          9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師",
+          4: "詭法師", 3: "古代學者", 2: "奇蹟師", 1: "詭秘侍者", 0: "愚者"
+        },
         cards: [
           { id: "s_divine", name: "靈擺占卜", cost: 1, dmg: 6, block: 5, kw: "占卜", desc: "造成 6 傷害、獲得 5 護盾，並推進消化度。" },
           { id: "s_paper", name: "紙人替身", cost: 1, dmg: 0, block: 12, kw: "替身", desc: "獲得 12 護盾並抽 1 張牌。" },
@@ -375,6 +351,10 @@
         name: "魔女途徑",
         badge: "災厄之鏡",
         desc: "以黑炎、詛咒與鏡面折射折磨對手，節奏偏慢熱。",
+        seqNames: {
+          9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女",
+          4: "絕望魔女", 3: "不老魔女", 2: "災難魔女", 1: "末日魔女", 0: "魔女"
+        },
         cards: [
           { id: "d_flame", name: "黑炎灼燒", cost: 1, dmg: 8, curse: 2, kw: "黑炎", desc: "造成 8 傷害並施加 2 層詛咒。" },
           { id: "d_mirror", name: "鏡像折射", cost: 1, dmg: 4, block: 9, kw: "鏡面", desc: "獲得 9 護盾並反彈 4 傷害。" },
@@ -391,6 +371,10 @@
         name: "水手途徑",
         badge: "風暴之怒",
         desc: "高體質與雷霆連擊，靠狂暴輸出壓垮戰局。",
+        seqNames: {
+          9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者",
+          4: "災難主祭", 3: "海王", 2: "天災", 1: "雷神", 0: "暴君"
+        },
         cards: [
           { id: "w_gale", name: "狂瀾重擊", cost: 1, dmg: 10, block: 2, kw: "風暴", desc: "造成 10 傷害、獲得 2 護盾。" },
           { id: "w_bolt", name: "怒濤雷霆", cost: 2, dmg: 18, block: 0, kw: "雷霆", desc: "造成 18 傷害，高序列威力更強。" },
@@ -405,18 +389,18 @@
     };
 
     const PROMOTION_RULES = {
-      9: { needDigestion: 30, gold: 20, hpCost: 4, madnessAdd: 4, maxHpGain: 15, label: "序列 8" },
-      8: { needDigestion: 40, gold: 30, hpCost: 6, madnessAdd: 6, maxHpGain: 15, label: "序列 7" },
-      7: { needDigestion: 55, gold: 45, hpCost: 10, madnessAdd: 9, maxHpGain: 18, label: "序列 6" },
-      6: { needDigestion: 70, gold: 65, hpCost: 14, madnessAdd: 12, maxHpGain: 20, label: "序列 5" },
-      5: { needDigestion: 85, gold: 85, hpCost: 18, madnessAdd: 16, maxHpGain: 22, label: "序列 4" },
-      4: { needDigestion: 100, gold: 110, hpCost: 24, madnessAdd: 20, maxHpGain: 25, label: "序列 3" },
-      3: { needDigestion: 115, gold: 140, hpCost: 30, madnessAdd: 24, maxHpGain: 28, label: "序列 2" },
-      2: { needDigestion: 130, gold: 170, hpCost: 36, madnessAdd: 28, maxHpGain: 32, label: "序列 1" },
-      1: { needDigestion: 150, gold: 200, hpCost: 45, madnessAdd: 32, maxHpGain: 40, maxMadnessReq: 75, label: "序列 0" }
+      9: { needDigestion: 30, gold: 20, hpCost: 4, madnessAdd: 10, maxHpGain: 15 },
+      8: { needDigestion: 40, gold: 30, hpCost: 6, madnessAdd: 14, maxHpGain: 15 },
+      7: { needDigestion: 55, gold: 45, hpCost: 10, madnessAdd: 18, maxHpGain: 18 },
+      6: { needDigestion: 70, gold: 65, hpCost: 14, madnessAdd: 22, maxHpGain: 20 },
+      5: { needDigestion: 85, gold: 85, hpCost: 18, madnessAdd: 26, maxHpGain: 22 },
+      4: { needDigestion: 100, gold: 110, hpCost: 24, madnessAdd: 30, maxHpGain: 25 },
+      3: { needDigestion: 115, gold: 140, hpCost: 30, madnessAdd: 35, maxHpGain: 28 },
+      2: { needDigestion: 130, gold: 170, hpCost: 36, madnessAdd: 40, maxHpGain: 32 },
+      1: { needDigestion: 150, gold: 200, hpCost: 45, madnessAdd: 45, maxHpGain: 40, maxMadnessReq: 75 }
     };
 
-    // 嚴格線性路線（每關單一名稱）
+    // 每個關卡只保留 1 個名稱
     const LINEAR_LOCS = [
       { id: "harbor", title: "霧港巡哨", type: "combat", enemyHp: 42, enemyAtk: 9, rewardGold: 45, rewardDigest: 22, repeatable: false },
       { id: "market", title: "暗巷黑市", type: "market", repeatable: true },
@@ -432,29 +416,22 @@
       return { ...template, uid: `${template.id}_${uid}` };
     }
 
-    function rollMarketItems(mainPathway, seed, madness) {
+    function rollMarketItems(mainPathway, seed) {
       const ownPool = PATHWAYS[mainPathway].cards.map(c => ({ ...c, pathway: mainPathway, pathwayName: PATHWAYS[mainPathway].name }));
       const otherPool = Object.values(PATHWAYS)
         .filter(p => p.id !== mainPathway)
         .flatMap(p => p.cards.map(c => ({ ...c, pathway: p.id, pathwayName: p.name })));
-
       const picks = [
         ownPool[seed % ownPool.length],
         ownPool[(seed + 1) % ownPool.length],
         otherPool[(seed * 3) % otherPool.length]
       ];
-
-      const discount = madness >= 65 ? 0.75 : 1;
-      return picks.map((item, i) => {
-        const isClash = item.pathway !== mainPathway;
-        const basePrice = isClash ? 45 : 30;
-        return {
-          ...item,
-          slotId: `${item.id}_${seed}_${i}`,
-          price: Math.max(15, Math.round(basePrice * discount)),
-          isClash
-        };
-      });
+      return picks.map((item, i) => ({
+        ...item,
+        slotId: `${item.id}_${seed}_${i}`,
+        price: item.pathway !== mainPathway ? 45 : 30,
+        isClash: item.pathway !== mainPathway
+      }));
     }
 
     function App() {
@@ -519,7 +496,7 @@
         setCombat(null);
         setMarket(null);
         setSanctuaryOpen(false);
-        setLogs([`飲下「${p.name}」序列 9 魔藥，踏入霧港區域。`]);
+        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥，踏入霧港。`]);
       };
 
       const unlockNext = (idx) => {
@@ -560,15 +537,16 @@
             freeRerollsLeft: 1,
             paidRerollCount: 0,
             seed: Math.floor(Date.now() % 997),
-            items: rollMarketItems(pathwayId, 3, madness)
+            items: rollMarketItems(pathwayId, 3)
           });
-          addLog(madness >= 65 ? "失控引發黑市低語折價（75 折），但異途共鳴反噬更重。" : "踏入暗巷黑市，享有 1 次免費重新整理。");
+          addLog("踏入暗巷黑市，享有 1 次免費重新整理。");
         } else if (loc.type === "sanctuary") {
           unlockNext(idx);
+          // 進入灰霧庇護所自動恢復至最佳狀態
           setHp(maxHp);
           setMadness(0);
           setSanctuaryOpen(true);
-          addLog("灰霧庇護所自動穩固：生命已回滿、失控歸零。");
+          addLog("踏入灰霧庇護所：生命已自動補滿，失控度已徹底淨化歸零。");
         }
       };
 
@@ -587,7 +565,7 @@
         if (!combat || combat.spirit < card.cost) return;
         const seqBonus = Math.max(0, (9 - seq) * 3);
         const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
-        const clashPenalty = card.pathway && card.pathway !== pathwayId ? 3 : 0;
+        const clashPenalty = card.pathway && card.pathway !== pathwayId ? 4 : 0;
 
         const dmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult) : 0;
         if (dmg > 0) triggerAnim(setEnemyHit, 360);
@@ -597,7 +575,15 @@
         const newCurse = combat.curse + (card.curse || 0);
 
         if (clashPenalty > 0) {
-          setMadness(m => Math.min(100, m + clashPenalty));
+          setMadness(m => {
+            const next = m + clashPenalty;
+            if (next >= 100) {
+              setHp(h => Math.max(1, h - 12));
+              addLog("【靈性失衡】失控達 100% 觸發反噬！扣除 12 生命，失控回落至 75%。");
+              return 75;
+            }
+            return next;
+          });
           triggerAnim(setClashShake, 320);
           addLog(`【靈性相悖】打出 ${card.name}，失控值 +${clashPenalty}%。`);
         }
@@ -637,17 +623,14 @@
 
       const endTurn = () => {
         if (!combat) return;
-        const recoil = madness >= 80 ? 6 : madness >= 60 ? 3 : 0;
-        const rawAtk = combat.enemyAtk + recoil;
+        const rawAtk = combat.enemyAtk;
         const absorbed = Math.min(combat.block, rawAtk);
         const hpLoss = Math.max(0, rawAtk - absorbed);
         if (hpLoss > 0) triggerAnim(setPlayerHit, 420);
 
         const nextHp = hp - hpLoss;
         setHp(nextHp);
-        addLog(recoil > 0
-          ? `失控低語反噬 +${recoil}，敵方總計 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}）。`
-          : `敵方發動攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}）。`);
+        addLog(`敵方攻擊 ${rawAtk}（格擋 ${absorbed}，承受 ${hpLoss}）。`);
 
         if (nextHp <= 0) {
           addLog("靈性潰散，本局結束。可重新選擇途徑。");
@@ -656,13 +639,12 @@
         }
 
         const pool = [...combat.hand, ...combat.drawPile, ...combat.discard];
-        const nextHand = pool.slice(0, 4);
         setCombat({
           ...combat,
           spirit: combat.maxSpirit,
           block: 0,
           turn: combat.turn + 1,
-          hand: nextHand,
+          hand: pool.slice(0, 4),
           drawPile: pool.slice(4),
           discard: []
         });
@@ -676,7 +658,7 @@
             ...market,
             freeRerollsLeft: market.freeRerollsLeft - 1,
             seed: nextSeed,
-            items: rollMarketItems(pathwayId, nextSeed, madness)
+            items: rollMarketItems(pathwayId, nextSeed)
           });
           addLog("使用黑市免費重新整理。");
           return;
@@ -689,7 +671,7 @@
           ...market,
           paidRerollCount: market.paidRerollCount + 1,
           seed: nextSeed,
-          items: rollMarketItems(pathwayId, nextSeed, madness)
+          items: rollMarketItems(pathwayId, nextSeed)
         });
         addLog(`支付 ${cost} 金鎊重新整理黑市。`);
       };
@@ -700,16 +682,12 @@
         const inst = makeCardInstance(item, Date.now() % 10000);
         setReserveDeck(prev => [...prev, inst]);
         if (item.isClash) {
-          const extra = madness >= 65 ? 10 : 6;
-          setMadness(m => Math.min(100, m + extra));
-          addLog(`購入異途卡牌「${item.name}」（失控 +${extra}%），已放入封存牌組。`);
+          setMadness(m => Math.min(100, m + 6));
+          addLog(`購入異途卡牌「${item.name}」（靈性相悖 +6% 失控），已放入封存牌組。`);
         } else {
           addLog(`購入本途徑卡牌「${item.name}」，已放入封存牌組。`);
         }
-        setMarket({
-          ...market,
-          items: market.items.filter(x => x.slotId !== item.slotId)
-        });
+        setMarket({ ...market, items: market.items.filter(x => x.slotId !== item.slotId) });
       };
 
       const rule = PROMOTION_RULES[seq];
@@ -735,7 +713,7 @@
         if (unlock) {
           const newCard = makeCardInstance({ ...unlock, pathway: pathwayId, pathwayName: p.name }, Date.now() % 100000);
           setActiveDeck(prev => [...prev, newCard]);
-          addLog(`晉升至序列 ${nextSeq}（${SEQ_TITLES[pathwayId][nextSeq]}）！獲得「${unlock.name}」。`);
+          addLog(`晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！生命上限 +${rule.maxHpGain}，並獲得新卡牌「${unlock.name}」！`);
         } else {
           const bonusCard = makeCardInstance({
             ...p.cards[0],
@@ -747,7 +725,7 @@
             pathwayName: p.name
           }, Date.now() % 100000);
           setActiveDeck(prev => [...prev, bonusCard]);
-          addLog(`晉升至序列 ${nextSeq}（${SEQ_TITLES[pathwayId][nextSeq]}）！獲得「${bonusCard.name}」。`);
+          addLog(`晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！生命上限 +${rule.maxHpGain}，並獲得「${bonusCard.name}」！`);
         }
       };
 
@@ -777,7 +755,7 @@
                 <div>
                   <h1 style={{ margin: "0 0 6px" }}>灰霧之上</h1>
                   <p style={{ margin: 0, color: "var(--muted)" }}>
-                    庇護所自動穩固｜失控影響戰鬥反噬、黑市折價與成神儀式｜敵我資訊分開呈現。
+                    選擇途徑展開旅程。進入灰霧庇護所將自動恢復至最佳狀態。
                   </p>
                 </div>
                 <NodeIcon type="sanctuary" />
@@ -798,38 +776,57 @@
         );
       }
 
+      const p = PATHWAYS[pathwayId];
       const nextRerollCost = market
         ? (market.freeRerollsLeft > 0 ? 0 : REROLL_COSTS[Math.min(market.paidRerollCount, REROLL_COSTS.length - 1)])
         : 0;
-
       const filteredReserve = reserveDeck.filter(c => deckFilter === "all" || (c.pathway || pathwayId) === deckFilter);
       const cardMadClass = madness >= 100 ? "mad-extreme" : madness >= 65 ? "mad-high" : madness >= 35 ? "mad-mid" : "";
       const spiritEmpty = combat && combat.spirit === 0;
-      const seqTitle = SEQ_TITLES[pathwayId]?.[seq] || "";
+      const currentSpirit = combat ? combat.spirit : 3;
+      const maxSpirit = combat ? combat.maxSpirit : 3;
 
       return (
         <div className={`app ${clashShake ? "clash-shake" : ""}`}>
-          <div className="hud-strip">
-            <div>
-              <div className="row" style={{ justifyContent: "flex-start" }}>
-                <PathwayArt id={pathwayId} size={28} />
-                <strong>{PATHWAYS[pathwayId].name}</strong>
-                <span className="tag">序列 {seq}：{seqTitle}</span>
-              </div>
-              <div className="meta-pills">
-                <span>金鎊：<strong>{gold}</strong></span>
-                <span>出戰：<strong>{activeDeck.length}</strong></span>
-                <span>封存：<strong>{reserveDeck.length}</strong></span>
-              </div>
-            </div>
-            <div className="hud-bars">
-              <Bar label="生命" value={hp} max={maxHp} variant="hp" />
-              <Bar label="消化" value={digestion} max={150} variant="digest" />
-              <Bar label="失控" value={madness} max={100} variant="madness" />
-            </div>
+          {/* 我方狀態長條圖面板（取代原先頂部重複文字資訊列） */}
+          <div className={`card player-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
             <div className="row">
-              <button className="btn" onClick={() => setShowDeckModal(true)}>牌組整備</button>
-              <button className="btn" onClick={() => setPathwayId(null)}>重開</button>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <PathwayArt id={pathwayId} size={32} />
+                <div>
+                  <div style={{ fontSize: 17, fontWeight: 700 }}>
+                    {p.name}｜序列 {seq}・<span style={{ color: "var(--gold)" }}>{p.seqNames[seq]}</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                    金鎊：{gold}｜消化度：{digestion}
+                    {combat ? `｜護盾：${combat.block}` : ""}
+                  </div>
+                </div>
+              </div>
+              <div className="row">
+                <button className="btn" onClick={() => setShowDeckModal(true)}>
+                  編輯牌組（{activeDeck.length}／{reserveDeck.length}）
+                </button>
+                <button className="btn" onClick={() => setPathwayId(null)}>重開</button>
+              </div>
+            </div>
+
+            <div className="bars-grid">
+              <div className="bar-card">
+                <div className="bar-label"><span>生命</span><strong>{hp} / {maxHp}</strong></div>
+                <div className="bar-track"><div className="bar-fill hp" style={{ width: `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%` }} /></div>
+              </div>
+              <div className={`bar-card ${spiritEmpty ? "spirit-empty" : ""}`}>
+                <div className="bar-label"><span>靈性</span><strong>{currentSpirit} / {maxSpirit}</strong></div>
+                <div className="bar-track"><div className="bar-fill spirit" style={{ width: `${Math.max(0, Math.min(100, (currentSpirit / maxSpirit) * 100))}%` }} /></div>
+              </div>
+              <div className="bar-card">
+                <div className="bar-label">
+                  <span>失控（高壓增傷）</span>
+                  <strong style={{ color: madness >= 65 ? "#ff7b8b" : undefined }}>{madness}%</strong>
+                </div>
+                <div className="bar-track"><div className="bar-fill madness" style={{ width: `${Math.max(0, Math.min(100, madness))}%` }} /></div>
+              </div>
             </div>
           </div>
 
@@ -837,7 +834,7 @@
             <div className="row">
               <strong>灰霧之上・區域進程</strong>
               <span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>
-                {madness >= 65 ? "高失控：戰鬥反噬增強、黑市低語 75 折" : madness >= 35 ? "低語回響：卡牌威力 +15%" : "靈性平穩"}
+                {madness >= 65 ? "失控高壓：傷害 +35%，達 100% 將反噬" : madness >= 35 ? "低語回響：傷害 +15%" : "靈性平穩"}
               </span>
             </div>
             <div className="linear-map">
@@ -853,11 +850,10 @@
                       onClick={() => enterLoc(loc, idx)}
                     >
                       <div className="node-head">
-                        <span style={{ fontSize: 11, color: "var(--muted)" }}>{loc.type === "boss" ? "首領" : loc.type === "combat" ? "異象" : "據點"}</span>
+                        <strong style={{ fontSize: 14 }}>{loc.title}</strong>
                         <NodeIcon type={loc.type} />
                       </div>
-                      <div style={{ fontWeight: 700, marginTop: 2 }}>{loc.title}</div>
-                      <div style={{ marginTop: 5, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                      <div style={{ marginTop: 6, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                         {isLocked && <span className="tag">未解鎖</span>}
                         {loc.repeatable && !isLocked && <span className="repeat-badge">可重複造訪</span>}
                         {isCleared && <span className="tag">已平定</span>}
@@ -871,34 +867,37 @@
           </div>
 
           {combat && (
-            <div className={`card combat-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
-              <div className="row">
-                <h2 style={{ margin: 0 }}>{combat.title}</h2>
-                <span className="tag">第 {combat.turn} 回合</span>
-              </div>
-
-              <div className="battle-sides">
-                <div className="side-box ally">
-                  <div className="row" style={{ marginBottom: 8 }}>
-                    <strong>我方狀態</strong>
-                    <span>護盾：<strong>{combat.block}</strong></span>
-                  </div>
-                  <div className="hud-bars" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                    <Bar label="生命" value={hp} max={maxHp} variant="hp" />
-                    <Bar label="靈性" value={combat.spirit} max={combat.maxSpirit} variant="spirit" emptyPulse={spiritEmpty} />
+            <div className="card" style={{ marginBottom: 14 }}>
+              <div className="combat-split">
+                {/* 敵方資訊獨立區塊 */}
+                <div className="enemy-box">
+                  <EnemyArt type={combat.type} isHit={enemyHit} />
+                  <div style={{ flex: 1 }}>
+                    <div className="row" style={{ marginBottom: 6 }}>
+                      <strong style={{ color: "#ff9aa8", fontSize: 16 }}>{combat.title}</strong>
+                      <span className="tag clash">第 {combat.turn} 回合</span>
+                    </div>
+                    <div className="bar-label">
+                      <span>敵方生命</span>
+                      <strong>{combat.enemyHp} / {combat.enemyMaxHp}</strong>
+                    </div>
+                    <div className="bar-track" style={{ marginBottom: 8 }}>
+                      <div className="bar-fill enemy" style={{ width: `${Math.max(0, Math.min(100, (combat.enemyHp / combat.enemyMaxHp) * 100))}%` }} />
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                      攻擊意圖：<strong style={{ color: "#ff9aa8" }}>{combat.enemyAtk}</strong>｜詛咒層數：<strong style={{ color: "#c678dd" }}>{combat.curse}</strong>
+                    </div>
                   </div>
                 </div>
-                <div className="side-box enemy">
-                  <div className="row" style={{ gap: 12, justifyContent: "flex-start" }}>
-                    <EnemyArt type={combat.type} isHit={enemyHit} />
-                    <div style={{ flex: 1 }}>
-                      <div className="row" style={{ marginBottom: 6 }}>
-                        <strong style={{ color: "var(--danger)" }}>敵方狀態</strong>
-                        <span className="tag clash">意圖攻擊 {combat.enemyAtk}</span>
-                      </div>
-                      <Bar label="敵方生命" value={combat.enemyHp} max={combat.enemyMaxHp} variant="enemy" />
-                      <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>詛咒層數：{combat.curse}</div>
-                    </div>
+
+                {/* 我方戰鬥加成摘要（與敵方分開） */}
+                <div className="bar-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 6 }}>
+                  <div style={{ fontWeight: 700, color: "var(--gold)" }}>我方戰鬥狀態</div>
+                  <div style={{ fontSize: 13, color: "var(--muted)" }}>
+                    序列 {seq}・{p.seqNames[seq]} 傷害加成：<strong>+{Math.max(0, (9 - seq) * 3)}</strong>
+                  </div>
+                  <div style={{ fontSize: 13, color: "var(--muted)" }}>
+                    當前護盾：<strong>{combat.block}</strong>｜失控倍率：<strong>{madness >= 65 ? "1.35x" : madness >= 35 ? "1.15x" : "1.0x"}</strong>
                   </div>
                 </div>
               </div>
@@ -973,8 +972,9 @@
                       <span className="tag">{item.cost} 靈性</span>
                     </div>
                     <CardArt kw={item.kw} />
-                    <div>
+                    <div style={{ marginBottom: 6 }}>
                       <span className="tag">{item.price} 金鎊</span>
+                      <span className="tag">{item.pathwayName}</span>
                       {item.isClash ? <span className="tag clash">異途共鳴</span> : <span className="tag own">本途徑</span>}
                     </div>
                     <p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p>
@@ -990,16 +990,18 @@
           {sanctuaryOpen && (
             <div className="card" style={{ marginBottom: 14 }}>
               <div className="art-banner"><PathwayArt id={pathwayId} size={64} /></div>
-              <h2 style={{ marginTop: 0 }}>灰霧庇護所</h2>
-              <p style={{ color: "var(--ok)" }}>
-                已自動完成灰霧穩固：生命已恢復至 {maxHp}、失控已歸零。
-              </p>
-              <div className="row" style={{ marginBottom: 12 }}>
+              <div className="row">
+                <h2 style={{ margin: 0 }}>灰霧庇護所</h2>
                 <button className="btn" onClick={() => leaveCurrentPanel(false)}>離開庇護所</button>
               </div>
+              <p style={{ color: "var(--ok)", fontSize: 14 }}>
+                踏入灰霧庇護所已自動恢復至最佳狀態（生命已補滿、失控已歸零）。
+              </p>
               {rule ? (
                 <div className="card" style={{ background: "var(--panel-2)" }}>
-                  <strong>晉升預覽：序列 {seq}（{seqTitle}） → {rule.label}（{SEQ_TITLES[pathwayId][seq - 1]}）</strong>
+                  <strong>
+                    晉升預覽：序列 {seq}・{p.seqNames[seq]} → 序列 {seq - 1}・{p.seqNames[seq - 1]}
+                  </strong>
                   <p style={{ fontSize: 13, color: "var(--ok)", margin: "6px 0" }}>
                     獎勵：生命上限 +{rule.maxHpGain}、卡牌基礎傷害 +3、獲得 1 張新序列專屬卡牌
                   </p>
@@ -1008,14 +1010,14 @@
                     {rule.maxMadnessReq ? `、失控 < ${rule.maxMadnessReq}%` : ""}
                   </p>
                   <p style={{ fontSize: 13, color: "var(--danger)", margin: "6px 0 10px" }}>
-                    代價：-{rule.gold} 金鎊、-{rule.hpCost} 生命、+{rule.madnessAdd}% 失控
+                    代價：-{rule.gold} 金鎊、-{rule.hpCost} 生命、+{rule.madnessAdd}% 失控（帶入下一場戰鬥）
                   </p>
                   <button className="btn danger" disabled={!canPromote} onClick={promote}>
                     飲用魔藥並承受代價
                   </button>
                 </div>
               ) : (
-                <div style={{ color: "var(--gold)" }}>已達唯一序列 0。</div>
+                <div style={{ color: "var(--gold)" }}>已達唯一序列 0・{p.seqNames[0]}。</div>
               )}
             </div>
           )}
