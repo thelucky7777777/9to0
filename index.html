@@ -40,6 +40,7 @@
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     .btn.primary { background: #2c2414; border-color: var(--gold); color: #f6df9e; }
     .btn.danger { background: #2c151b; border-color: var(--danger); color: #ffc5cc; }
+    .btn.ok { background: #142c24; border-color: var(--ok); color: #a7f3d0; }
     .btn.end-turn-pulse {
       animation: end-turn-glow 1.2s infinite ease-in-out;
       border-color: #ff7b8b;
@@ -156,6 +157,7 @@
     .tag.clash { background: #3b1c26; color: #ff9aa8; }
     .tag.own { background: #1d352d; color: #7ee3be; }
     .tag.passive { background: #28233d; color: #d8c8ff; }
+    .tag.upg { background: #3d3116; color: #f6df9e; }
     .log {
       background: #090b10; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
       max-height: 165px; overflow-y: auto; font-size: 13px; color: var(--muted);
@@ -244,8 +246,11 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect } = React;
 
-    const SAVE_KEY = "lord_of_mysteries_act3_save_v1";
+    const SAVE_KEY = "lord_of_mysteries_act3_save_v2";
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
+    const PURGE_COSTS = [25, 40, 60, 80];
+    const UPGRADE_COST = 35;
+    const CALM_POTION_COST = 35;
 
     class ErrorBoundary extends React.Component {
       constructor(props) {
@@ -409,100 +414,104 @@
     const PATHWAYS = {
       seer: {
         id: "seer", name: "占卜家途徑", badge: "詭秘之影",
-        desc: "靈視預知敵方下一步、回合末留盾；序列 4 起可消耗護盾保命一次。",
+        desc: "靈視預知、回合末留盾；扮演法：單回合累積護盾 ≥ 100 額外 +6 消化。",
         passiveShort: "靈視預知＋替身留影", baseSpirit: 35, spiritRegen: 30,
         seqNames: { 9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師", 4: "詭法師", 3: "古代學者", 2: "奇蹟師", 1: "詭秘侍者", 0: "愚者" },
         cards: [
-          { id: "s_divine", name: "靈擺占卜", cost: 10, dmg: 60, block: 50, kw: "占卜", desc: "造成 60 傷害、獲得 50 護盾，並推進消化度。" },
+          { id: "s_divine", name: "靈擺占卜", cost: 10, dmg: 60, block: 50, kw: "占卜", desc: "造成 60 傷害、獲得 50 護盾。失控≥50% 額外 +30 盾。" },
           { id: "s_paper", name: "紙人替身", cost: 10, dmg: 0, block: 120, kw: "替身", desc: "獲得 120 護盾並抽 1 張牌。" },
-          { id: "s_thread", name: "靈線牽引", cost: 20, dmg: 140, block: 40, kw: "絲線", desc: "造成 140 傷害並獲得 40 護盾。" }
+          { id: "s_thread", name: "靈線牽引", cost: 20, dmg: 140, block: 40, kw: "絲線", desc: "造成 140 傷害並獲得 40 護盾。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
-          8: { id: "s_jump", name: "火焰跳躍", cost: 10, dmg: 120, block: 80, kw: "占卜", desc: "晉升獎勵：造成 120 傷害並獲得 80 護盾。" },
-          6: { id: "s_puppet", name: "秘偶戲法", cost: 20, dmg: 220, block: 100, kw: "絲線", desc: "中序列秘技：造成 220 傷害與 100 護盾。" },
-          4: { id: "s_miracle", name: "奇蹟改寫", cost: 12, dmg: 260, block: 160, kw: "替身", desc: "半神權柄：造成 260 傷害並獲得 160 護盾。" },
-          2: { id: "s_wish", name: "願望實現", cost: 15, dmg: 340, block: 220, kw: "占卜", desc: "天使權柄：造成 340 傷害與 220 護盾。" },
-          0: { id: "s_fool", name: "愚弄權柄", cost: 10, dmg: 520, block: 320, kw: "替身", desc: "序列 0 唯一權柄：造成 520 傷害與 320 護盾。" }
+          8: { id: "s_jump", name: "火焰跳躍", cost: 10, dmg: 120, block: 80, kw: "占卜", desc: "晉升獎勵：120 傷害與 80 護盾。" },
+          6: { id: "s_puppet", name: "秘偶戲法", cost: 20, dmg: 220, block: 100, kw: "絲線", desc: "中序列秘技：220 傷害與 100 護盾。" },
+          4: { id: "s_miracle", name: "奇蹟改寫", cost: 12, dmg: 260, block: 160, kw: "替身", desc: "半神權柄：260 傷害與 160 護盾。" },
+          2: { id: "s_wish", name: "願望實現", cost: 15, dmg: 340, block: 220, kw: "占卜", desc: "天使權柄：340 傷害與 220 護盾。" },
+          0: { id: "s_fool", name: "愚弄權柄", cost: 10, dmg: 520, block: 320, kw: "替身", desc: "序列 0 唯一權柄：520 傷害與 320 護盾。" }
         }
       },
       demoness: {
         id: "demoness", name: "魔女途徑", badge: "災厄之鏡",
-        desc: "詛咒不衰減且命中引爆灼燒真傷；格擋成功時反折傷害。",
+        desc: "詛咒引爆與鏡界反折；扮演法：施加詛咒或成功反折時額外 +6 消化。",
         passiveShort: "黑炎蝕骨＋鏡界反折", baseSpirit: 30, spiritRegen: 28,
         seqNames: { 9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女", 4: "絕望魔女", 3: "不老魔女", 2: "災難魔女", 1: "末日魔女", 0: "魔女" },
         cards: [
-          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "造成 80 傷害並施加 20 層詛咒。" },
-          { id: "d_mirror", name: "鏡像折射", cost: 10, dmg: 40, block: 90, kw: "鏡面", desc: "獲得 90 護盾並反彈 40 傷害。" },
-          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "造成 100 傷害與 40 層詛咒。" }
+          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "80 傷害並施加 20 層詛咒。失控≥50% 額外 +15 詛咒。" },
+          { id: "d_mirror", name: "鏡像折射", cost: 10, dmg: 40, block: 90, kw: "鏡面", desc: "90 護盾並造成 40 傷害。" },
+          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "100 傷害與 40 層詛咒。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
-          8: { id: "d_blade", name: "隱形刺殺", cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "晉升獎勵：造成 140 傷害並施加 20 層詛咒。" },
-          6: { id: "d_plague", name: "災厄蔓延", cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "中序列秘技：造成 180 傷害與 60 層詛咒。" },
-          4: { id: "d_endmirror", name: "末日鏡界", cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "半神權柄：180 護盾、220 傷害與 40 層詛咒。" },
-          2: { id: "d_cataclysm", name: "災難之源", cost: 15, dmg: 320, curse: 90, kw: "詛咒", desc: "天使權柄：造成 320 傷害與 90 層詛咒。" },
-          0: { id: "d_apocalypse", name: "終焉魔女", cost: 10, dmg: 480, block: 260, curse: 120, kw: "黑炎", desc: "序列 0 唯一權柄：造成 480 傷害、260 護盾與 120 詛咒。" }
+          8: { id: "d_blade", name: "隱形刺殺", cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "晉升獎勵：140 傷害與 20 詛咒。" },
+          6: { id: "d_plague", name: "災厄蔓延", cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "中序列秘技：180 傷害與 60 詛咒。" },
+          4: { id: "d_endmirror", name: "末日鏡界", cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "半神權柄：180 盾、220 傷與 40 詛咒。" },
+          2: { id: "d_cataclysm", name: "災難之源", cost: 15, dmg: 320, curse: 90, kw: "詛咒", desc: "天使權柄：320 傷害與 90 詛咒。" },
+          0: { id: "d_apocalypse", name: "終焉魔女", cost: 10, dmg: 480, block: 260, curse: 120, kw: "黑炎", desc: "序列 0 唯一權柄：480 傷、260 盾與 120 詛咒。" }
         }
       },
       sailor: {
         id: "sailor", name: "水手途徑", badge: "風暴之怒",
-        desc: "同回合連擊增傷；單次重擊觸發威懾降攻，回合末額外回靈。",
+        desc: "連擊增傷與威懾降攻；扮演法：同回合連擊 ≥ 2 或觸發威懾額外 +6 消化。",
         passiveShort: "怒濤連擊＋威懾蓄勢", baseSpirit: 28, spiritRegen: 25,
         seqNames: { 9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者", 4: "災難主祭", 3: "海王", 2: "天災", 1: "雷神", 0: "暴君" },
         cards: [
-          { id: "w_gale", name: "狂瀾重擊", cost: 10, dmg: 100, block: 20, kw: "風暴", desc: "造成 100 傷害、獲得 20 護盾。" },
-          { id: "w_bolt", name: "怒濤雷霆", cost: 20, dmg: 180, block: 0, kw: "雷霆", desc: "造成 180 傷害，高序列威力更強。" },
-          { id: "w_tide", name: "海嘯護壁", cost: 10, dmg: 30, block: 100, kw: "狂暴", desc: "獲得 100 護盾並造成 30 傷害。" }
+          { id: "w_gale", name: "狂瀾重擊", cost: 10, dmg: 100, block: 20, kw: "風暴", desc: "100 傷害與 20 護盾。失控≥50% 傷害 +40。" },
+          { id: "w_bolt", name: "怒濤雷霆", cost: 20, dmg: 180, block: 0, kw: "雷霆", desc: "180 傷害，高序列威力更強。" },
+          { id: "w_tide", name: "海嘯護壁", cost: 10, dmg: 30, block: 100, kw: "狂暴", desc: "100 護盾並造成 30 傷害。" }
         ],
         unlockCards: {
-          8: { id: "w_roar", name: "暴風咆哮", cost: 10, dmg: 150, block: 40, kw: "風暴", desc: "晉升獎勵：造成 150 傷害並獲得 40 護盾。" },
-          6: { id: "w_thunder", name: "狂雷天降", cost: 20, dmg: 280, block: 0, kw: "雷霆", desc: "中序列秘技：造成 280 傷害。" },
-          4: { id: "w_domain", name: "海神領域", cost: 12, dmg: 280, block: 140, kw: "狂暴", desc: "半神權柄：造成 280 傷害與 140 護盾。" },
-          2: { id: "w_tempest", name: "滅世天災", cost: 15, dmg: 420, block: 120, kw: "雷霆", desc: "天使權柄：造成 420 傷害與 120 護盾。" },
-          0: { id: "w_tyrant", name: "風暴神罰", cost: 10, dmg: 640, block: 200, kw: "雷霆", desc: "序列 0 唯一權柄：造成 640 傷害與 200 護盾。" }
+          8: { id: "w_roar", name: "暴風咆哮", cost: 10, dmg: 150, block: 40, kw: "風暴", desc: "晉升獎勵：150 傷害與 40 護盾。" },
+          6: { id: "w_thunder", name: "狂雷天降", cost: 20, dmg: 280, block: 0, kw: "雷霆", desc: "中序列秘技：280 傷害。" },
+          4: { id: "w_domain", name: "海神領域", cost: 12, dmg: 280, block: 140, kw: "狂暴", desc: "半神權柄：280 傷害與 140 護盾。" },
+          2: { id: "w_tempest", name: "滅世天災", cost: 15, dmg: 420, block: 120, kw: "雷霆", desc: "天使權柄：420 傷害與 120 護盾。" },
+          0: { id: "w_tyrant", name: "風暴神罰", cost: 10, dmg: 640, block: 200, kw: "雷霆", desc: "序列 0 唯一權柄：640 傷害與 200 護盾。" }
         }
       }
     };
 
-    const INTENT_LABELS = { attack: "攻擊", heavy: "重擊", guard: "凝護", curse: "污染", charge: "蓄力" };
+    const INTENT_LABELS = { attack: "攻擊", heavy: "重擊", guard: "凝護", curse: "污染", charge: "蓄力", shatter: "破盾", debuff: "易傷" };
+
+    // 加上三幕節奏門檻 (minAct)
     const PROMOTION_RULES = {
-      9: { needDigestion: 30, gold: 20, hpCost: 40, madnessAdd: 10, maxHpGain: 150, spiritGain: 8 },
-      8: { needDigestion: 40, gold: 30, hpCost: 60, madnessAdd: 14, maxHpGain: 150, spiritGain: 8 },
-      7: { needDigestion: 55, gold: 45, hpCost: 100, madnessAdd: 18, maxHpGain: 180, spiritGain: 10 },
-      6: { needDigestion: 70, gold: 65, hpCost: 140, madnessAdd: 22, maxHpGain: 200, spiritGain: 12 },
-      5: { needDigestion: 85, gold: 85, hpCost: 180, madnessAdd: 26, maxHpGain: 220, spiritGain: 14 },
-      4: { needDigestion: 100, gold: 110, hpCost: 240, madnessAdd: 30, maxHpGain: 250, spiritGain: 15 },
-      3: { needDigestion: 115, gold: 140, hpCost: 300, madnessAdd: 35, maxHpGain: 280, spiritGain: 16 },
-      2: { needDigestion: 130, gold: 170, hpCost: 360, madnessAdd: 40, maxHpGain: 320, spiritGain: 18 },
-      1: { needDigestion: 150, gold: 200, hpCost: 450, madnessAdd: 45, maxHpGain: 400, spiritGain: 20, maxMadnessReq: 75 }
+      9: { minAct: 1, needDigestion: 30, gold: 20, hpCost: 40, madnessAdd: 10, maxHpGain: 150, spiritGain: 8 },
+      8: { minAct: 1, needDigestion: 40, gold: 30, hpCost: 60, madnessAdd: 14, maxHpGain: 150, spiritGain: 8 },
+      7: { minAct: 2, needDigestion: 55, gold: 45, hpCost: 100, madnessAdd: 18, maxHpGain: 180, spiritGain: 10 },
+      6: { minAct: 2, needDigestion: 70, gold: 65, hpCost: 140, madnessAdd: 22, maxHpGain: 200, spiritGain: 12 },
+      5: { minAct: 2, needDigestion: 85, gold: 85, hpCost: 180, madnessAdd: 26, maxHpGain: 220, spiritGain: 14 },
+      4: { minAct: 3, needDigestion: 100, gold: 110, hpCost: 240, madnessAdd: 30, maxHpGain: 250, spiritGain: 15 },
+      3: { minAct: 3, needDigestion: 115, gold: 140, hpCost: 300, madnessAdd: 35, maxHpGain: 280, spiritGain: 16 },
+      2: { minAct: 3, needDigestion: 130, gold: 170, hpCost: 360, madnessAdd: 40, maxHpGain: 320, spiritGain: 18 },
+      1: { minAct: 3, needDigestion: 150, gold: 200, hpCost: 450, madnessAdd: 45, maxHpGain: 400, spiritGain: 20, maxMadnessReq: 75 }
     };
+
     const ACTS = [
-      { id: 1, title: "第一幕・霧港區域", startIdx: 0, endIdx: 5 },
-      { id: 2, title: "第二幕・貝克蘭德暗影", startIdx: 6, endIdx: 11 },
-      { id: 3, title: "第三幕・神棄之地", startIdx: 12, endIdx: 17 }
+      { id: 1, title: "第一幕・霧港區域", startIdx: 0, endIdx: 5, recSeq: "序列 9 → 7" },
+      { id: 2, title: "第二幕・貝克蘭德暗影", startIdx: 6, endIdx: 11, recSeq: "序列 7 → 4" },
+      { id: 3, title: "第三幕・神棄之地", startIdx: 12, endIdx: 17, recSeq: "序列 4 → 0" }
     ];
+
     const LINEAR_LOCS = [
       { id: "a1_harbor", act: 1, title: "霧港巡哨", type: "combat", enemyHp: 420, rewardGold: 45, rewardDigest: 24, repeatable: false, intents: [{ type: "attack", dmg: 90, label: "巡哨刺擊" }, { type: "guard", block: 60, label: "舉盾警戒" }] },
       { id: "a1_market", act: 1, title: "暗巷黑市", type: "market", repeatable: true },
       { id: "a1_clock", act: 1, title: "舊街鐘樓", type: "combat", enemyHp: 560, rewardGold: 60, rewardDigest: 28, repeatable: false, intents: [{ type: "curse", dmg: 75, madness: 8, label: "鐘聲低語" }, { type: "attack", dmg: 120, label: "鐵擺橫掃" }] },
       { id: "a1_sanctuary", act: 1, title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "a1_blockade", act: 1, title: "港口封鎖線", type: "elite", enemyHp: 780, rewardGold: 85, rewardDigest: 38, repeatable: false, intents: [{ type: "attack", dmg: 155, label: "封鎖齊射" }, { type: "guard", block: 120, label: "鐵鏈壁壘" }, { type: "heavy", dmg: 210, label: "破港巨砲" }] },
-      { id: "a1_boss", act: 1, title: "霧港守門人", type: "boss", enemyHp: 1150, rewardGold: 130, rewardDigest: 50, repeatable: false, intents: [{ type: "attack", dmg: 170, label: "門衛揮擊" }, { type: "curse", dmg: 110, madness: 10, label: "霧氣侵蝕" }, { type: "charge", dmg: 0, label: "灰霧聚攏" }, { type: "heavy", dmg: 280, label: "封港重斬" }] },
-      { id: "a2_slum", act: 2, title: "下城區異象", type: "combat", enemyHp: 980, rewardGold: 75, rewardDigest: 34, repeatable: false, intents: [{ type: "curse", dmg: 120, madness: 9, label: "黑霧纏身" }, { type: "attack", dmg: 185, label: "暗巷突襲" }] },
+      { id: "a1_blockade", act: 1, title: "港口封鎖線", type: "elite", enemyHp: 780, rewardGold: 85, rewardDigest: 38, repeatable: false, intents: [{ type: "attack", dmg: 155, label: "封鎖齊射" }, { type: "shatter", dmg: 120, label: "鐵鏈破盾" }, { type: "heavy", dmg: 210, label: "破港巨砲" }] },
+      { id: "a1_boss", act: 1, title: "霧港守門人", type: "boss", enemyHp: 1150, rewardGold: 130, rewardDigest: 50, repeatable: false, intents: [{ type: "attack", dmg: 170, label: "門衛揮擊" }, { type: "curse", dmg: 110, madness: 10, label: "霧氣侵蝕" }, { type: "shatter", dmg: 160, label: "破門重撞" }, { type: "heavy", dmg: 280, label: "封港重斬" }] },
+      { id: "a2_slum", act: 2, title: "下城區異象", type: "combat", enemyHp: 980, rewardGold: 75, rewardDigest: 34, repeatable: false, intents: [{ type: "curse", dmg: 120, madness: 9, label: "黑霧纏身" }, { type: "debuff", dmg: 110, label: "腐蝕凝視" }] },
       { id: "a2_market", act: 2, title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "a2_ball", act: 2, title: "貴族舞會", type: "elite", enemyHp: 1380, rewardGold: 115, rewardDigest: 48, repeatable: false, intents: [{ type: "curse", dmg: 150, madness: 12, label: "假面魅惑" }, { type: "attack", dmg: 235, label: "銀刃交錯" }, { type: "guard", block: 200, heal: 80, label: "宴會回春" }] },
+      { id: "a2_ball", act: 2, title: "貴族舞會", type: "elite", enemyHp: 1380, rewardGold: 115, rewardDigest: 48, repeatable: false, intents: [{ type: "curse", dmg: 150, madness: 12, label: "假面魅惑" }, { type: "debuff", dmg: 150, label: "銀宴詛咒" }, { type: "guard", block: 200, heal: 80, label: "宴會回春" }] },
       { id: "a2_sanctuary", act: 2, title: "灰霧庇護所", type: "sanctuary", repeatable: true },
-      { id: "a2_tribunal", act: 2, title: "教會審判庭", type: "combat", enemyHp: 1560, rewardGold: 120, rewardDigest: 50, repeatable: false, intents: [{ type: "guard", block: 180, label: "聖徽結界" }, { type: "heavy", dmg: 260, label: "審判裁決" }] },
-      { id: "a2_boss", act: 2, title: "暗影主教", type: "boss", enemyHp: 2150, rewardGold: 180, rewardDigest: 68, repeatable: false, intents: [{ type: "guard", block: 240, label: "黑曜聖盾" }, { type: "curse", dmg: 180, madness: 15, label: "異端宣告" }, { type: "attack", dmg: 270, label: "權杖震擊" }, { type: "charge", dmg: 0, label: "暗影聖典" }, { type: "heavy", dmg: 410, label: "永夜降臨" }] },
-      { id: "a3_silver", act: 3, title: "白銀城外圍", type: "combat", enemyHp: 1950, rewardGold: 130, rewardDigest: 55, repeatable: false, intents: [{ type: "attack", dmg: 300, label: "獵魔長矛" }, { type: "guard", block: 240, label: "古盾列陣" }] },
+      { id: "a2_tribunal", act: 2, title: "教會審判庭", type: "combat", enemyHp: 1560, rewardGold: 120, rewardDigest: 50, repeatable: false, intents: [{ type: "shatter", dmg: 190, label: "聖徽碎盾" }, { type: "heavy", dmg: 260, label: "審判裁決" }] },
+      { id: "a2_boss", act: 2, title: "暗影主教", type: "boss", enemyHp: 2150, rewardGold: 180, rewardDigest: 68, repeatable: false, intents: [{ type: "guard", block: 240, label: "黑曜聖盾" }, { type: "debuff", dmg: 170, madness: 10, label: "異端宣告" }, { type: "shatter", dmg: 220, label: "權杖破壁" }, { type: "charge", dmg: 0, label: "暗影聖典" }, { type: "heavy", dmg: 410, label: "永夜降臨" }] },
+      { id: "a3_silver", act: 3, title: "白銀城外圍", type: "combat", enemyHp: 1950, rewardGold: 130, rewardDigest: 55, repeatable: false, intents: [{ type: "attack", dmg: 300, label: "獵魔長矛" }, { type: "shatter", dmg: 220, label: "破盾突刺" }] },
       { id: "a3_market", act: 3, title: "暗巷黑市", type: "market", repeatable: true },
-      { id: "a3_dragon", act: 3, title: "巨龍遺跡", type: "elite", enemyHp: 2550, rewardGold: 170, rewardDigest: 70, repeatable: false, intents: [{ type: "attack", dmg: 340, label: "龍尾掃擊" }, { type: "charge", dmg: 0, label: "古龍吐息蓄力" }, { type: "heavy", dmg: 490, label: "龍焰焚城" }, { type: "guard", block: 320, label: "逆鱗硬化" }] },
+      { id: "a3_dragon", act: 3, title: "巨龍遺跡", type: "elite", enemyHp: 2550, rewardGold: 170, rewardDigest: 70, repeatable: false, intents: [{ type: "debuff", dmg: 250, label: "龍威震懾" }, { type: "charge", dmg: 0, label: "古龍吐息蓄力" }, { type: "heavy", dmg: 490, label: "龍焰焚城" }, { type: "guard", block: 320, label: "逆鱗硬化" }] },
       { id: "a3_sanctuary", act: 3, title: "灰霧庇護所", type: "sanctuary", repeatable: true },
       { id: "a3_ruin", act: 3, title: "神戰廢墟", type: "combat", enemyHp: 2850, rewardGold: 190, rewardDigest: 75, repeatable: false, intents: [{ type: "curse", dmg: 240, madness: 14, label: "殘神低語" }, { type: "heavy", dmg: 390, label: "斷劍餘威" }] },
-      { id: "a3_boss", act: 3, title: "神棄之門", type: "boss", enemyHp: 3800, rewardGold: 300, rewardDigest: 100, repeatable: false, intents: [{ type: "curse", dmg: 260, madness: 18, label: "門扉侵蝕" }, { type: "attack", dmg: 400, label: "裂隙觸手" }, { type: "guard", block: 420, label: "神骸護壁" }, { type: "charge", dmg: 0, madness: 8, label: "裂隙擴張" }, { type: "heavy", dmg: 620, label: "神棄之怒" }] }
+      { id: "a3_boss", act: 3, title: "神棄之門", type: "boss", enemyHp: 3800, rewardGold: 300, rewardDigest: 100, repeatable: false, intents: [{ type: "curse", dmg: 260, madness: 18, label: "門扉侵蝕" }, { type: "shatter", dmg: 310, label: "裂隙碎盾" }, { type: "debuff", dmg: 280, label: "神骸烙印" }, { type: "charge", dmg: 0, madness: 8, label: "裂隙擴張" }, { type: "heavy", dmg: 620, label: "神棄之怒" }] }
     ];
     const REROLL_COSTS = [25, 40, 60];
 
-    function makeCardInstance(template, uid) { return { ...template, uid: `${template.id}_${uid}` }; }
+    function makeCardInstance(template, uid) { return { ...template, level: template.level || 0, uid: `${template.id}_${uid}` }; }
     function rollMarketItems(mainPathway, seed) {
       const ownPool = PATHWAYS[mainPathway].cards.map(c => ({ ...c, pathway: mainPathway, pathwayName: PATHWAYS[mainPathway].name }));
       const otherPool = Object.values(PATHWAYS).filter(p => p.id !== mainPathway).flatMap(p => p.cards.map(c => ({ ...c, pathway: p.id, pathwayName: p.name })));
@@ -534,6 +543,8 @@
       const [gold, setGold] = useState(90);
       const [digestion, setDigestion] = useState(0);
       const [madness, setMadness] = useState(12);
+      const [calmPotions, setCalmPotions] = useState(1);
+      const [purgeCount, setPurgeCount] = useState(0);
       const [activeDeck, setActiveDeck] = useState([]);
       const [reserveDeck, setReserveDeck] = useState([]);
       const [activeAct, setActiveAct] = useState(1);
@@ -544,6 +555,7 @@
       const [showSummaryModal, setShowSummaryModal] = useState(false);
       const [stats, setStats] = useState({ totalTurns: 0, totalDamage: 0, clashPlays: 0 });
       const [showDeckModal, setShowDeckModal] = useState(false);
+      const [pileModal, setPileModal] = useState(null);
       const [deckFilter, setDeckFilter] = useState("all");
       const [logs, setLogs] = useState(["歡迎來到灰霧之上。點擊任一途徑卡片展開三幕旅程。"]);
       const [hoveredCard, setHoveredCard] = useState(null);
@@ -565,14 +577,15 @@
         const stamp = new Date().toLocaleTimeString("zh-Hant", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         const payload = {
           savedAt: stamp, pathwayId, seq, bestSeq, hp, maxHp, maxSpirit, gold, digestion, madness,
-          activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx, clearedLocs, victory, stats, logs
+          calmPotions, purgeCount, activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx,
+          clearedLocs, victory, stats, logs
         };
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
           setSavedMeta(payload);
           setSavedAt(stamp);
         } catch (_e) {}
-      }, [pathwayId, seq, bestSeq, hp, maxHp, maxSpirit, gold, digestion, madness, activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx, clearedLocs, victory, stats, logs]);
+      }, [pathwayId, seq, bestSeq, hp, maxHp, maxSpirit, gold, digestion, madness, calmPotions, purgeCount, activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx, clearedLocs, victory, stats, logs]);
 
       const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (_e) {} setSavedMeta(null); setSavedAt(null); };
       const loadSave = () => {
@@ -587,6 +600,8 @@
         setGold(data.gold || 90);
         setDigestion(data.digestion || 0);
         setMadness(data.madness || 0);
+        setCalmPotions(typeof data.calmPotions === "number" ? data.calmPotions : 1);
+        setPurgeCount(data.purgeCount || 0);
         setActiveDeck(data.activeDeck || []);
         setReserveDeck(data.reserveDeck || []);
         setActiveAct(data.activeAct || 1);
@@ -608,18 +623,25 @@
         const starter = [p.cards[0], p.cards[0], p.cards[1], p.cards[1], p.cards[2], p.cards[0]]
           .map((c, idx) => makeCardInstance({ ...c, pathway: pid, pathwayName: p.name }, idx + 1));
         setPathwayId(pid); setSeq(9); setBestSeq(9); setHp(800); setMaxHp(800); setMaxSpirit(p.baseSpirit);
-        setGold(90); setDigestion(0); setMadness(12); setActiveDeck(starter); setReserveDeck([]);
+        setGold(90); setDigestion(0); setMadness(12); setCalmPotions(1); setPurgeCount(0);
+        setActiveDeck(starter); setReserveDeck([]);
         setActiveAct(1); setCurrentLocId("a1_harbor"); setUnlockedIdx(0); setClearedLocs([]);
         setVictory(false); setShowSummaryModal(false); setStats({ totalTurns: 0, totalDamage: 0, clashPlays: 0 });
         setCombat(null); setMarket(null); setSanctuaryOpen(false);
-        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥（${p.passiveShort}）。`]);
+        setLogs([`飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥（${p.passiveShort}）。附贈 1 瓶鎮靜劑。`]);
       };
+
+      const highestUnlockedAct = useMemo(() => {
+        if (unlockedIdx >= 12) return 3;
+        if (unlockedIdx >= 6) return 2;
+        return 1;
+      }, [unlockedIdx]);
 
       const unlockNext = (idx) => {
         const nextIdx = Math.min(LINEAR_LOCS.length - 1, idx + 1);
         setUnlockedIdx(prev => Math.max(prev, nextIdx));
         const nextLoc = LINEAR_LOCS[nextIdx];
-        if (nextLoc && nextLoc.act > activeAct) { setActiveAct(nextLoc.act); addLog(`已解鎖「${ACTS[nextLoc.act - 1].title}」！`); }
+        if (nextLoc && nextLoc.act > activeAct) { setActiveAct(nextLoc.act); addLog(`已解鎖「${ACTS[nextLoc.act - 1].title}」（建議 ${ACTS[nextLoc.act - 1].recSeq}）！`); }
       };
 
       const enterLoc = (loc, idx) => {
@@ -629,8 +651,10 @@
           setCombat({
             locId: loc.id, locIdx: idx, title: loc.title, type: loc.type, intents: loc.intents,
             enemyHp: loc.enemyHp, enemyMaxHp: loc.enemyHp, enemyBlock: 0, enemyIntimidated: 0,
+            enemyPhase2: false, clashCounter: false,
             rewardGold: loc.rewardGold || 50, rewardDigest: loc.rewardDigest || 24,
-            curse: 0, block: 0, spirit: maxSpirit, comboCount: 0, intimidateSpiritBonus: false, reviveUsed: false,
+            curse: 0, block: 0, turnBlockGain: 0, spirit: maxSpirit, vulnerable: 0,
+            comboCount: 0, intimidateSpiritBonus: false, reviveUsed: false,
             hand: activeDeck.slice(0, 4), drawPile: activeDeck.slice(4), discard: [], turn: 1
           });
           setStats(s => ({ ...s, totalTurns: s.totalTurns + 1 }));
@@ -640,8 +664,8 @@
           setMarket({ freeRerollsLeft: 1, paidRerollCount: 0, seed: Math.floor(Date.now() % 997), items: rollMarketItems(pathwayId, idx + 3) });
           addLog("踏入暗巷黑市，享有 1 次免費重新整理。");
         } else if (loc.type === "sanctuary") {
-          unlockNext(idx); setHp(maxHp); setMadness(0); setSanctuaryOpen(true);
-          addLog("踏入灰霧庇護所：生命已自動補滿，失控度已徹底淨化歸零。");
+          unlockNext(idx); setHp(maxHp); setMadness(0); setCalmPotions(c => Math.max(c, 1)); setSanctuaryOpen(true);
+          addLog("踏入灰霧庇護所：生命已補滿、失控已歸零，並補齊鎮靜劑至至少 1 瓶。");
         }
       };
 
@@ -655,6 +679,13 @@
         setCombat(null); setMarket(null); setSanctuaryOpen(false);
       };
 
+      const useCalmPotion = () => {
+        if (calmPotions <= 0 || madness <= 0) return;
+        setCalmPotions(c => c - 1);
+        setMadness(m => Math.max(0, m - 25));
+        addLog("飲用鎮靜劑：失控值 -25%。");
+      };
+
       const applyDamageToEnemy = (enemyHp, enemyBlock, rawDmg) => {
         const absorbed = Math.min(enemyBlock, rawDmg);
         return { nextHp: Math.max(0, enemyHp - Math.max(0, rawDmg - absorbed)), nextBlock: enemyBlock - absorbed };
@@ -664,7 +695,9 @@
         if (!combat || combat.spirit < card.cost) return;
         const seqBonus = Math.max(0, (9 - seq) * 30);
         const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
+        const highMad = madness >= 50;
         const clashPenalty = card.pathway && card.pathway !== pathwayId ? 4 : 0;
+
         let nextCombo = combat.comboCount;
         let comboMult = 1;
         const isAttackCard = (card.dmg || 0) > 0;
@@ -673,7 +706,12 @@
           if (nextCombo === 2) comboMult = 1.15;
           else if (nextCombo >= 3) comboMult = 1.3;
         }
-        const baseDmg = card.dmg ? Math.round((card.dmg + seqBonus) * madnessMult * comboMult) : 0;
+
+        const madDmgBonus = highMad && (card.kw === "絲線" || card.kw === "詛咒" || card.kw === "風暴") ? 40 : 0;
+        const madBlockBonus = highMad && card.kw === "占卜" ? 30 : 0;
+        const madCurseBonus = highMad && card.kw === "黑炎" ? 15 : 0;
+
+        const baseDmg = card.dmg ? Math.round((card.dmg + seqBonus + madDmgBonus) * madnessMult * comboMult) : 0;
         let burnDmg = 0;
         if (isAttackCard && pathwayId === "demoness" && combat.curse > 0) {
           burnDmg = Math.round(combat.curse * (seq <= 4 ? 1.5 : 1.0) * (madness >= 65 ? 1.2 : 1.0));
@@ -681,15 +719,37 @@
         const totalDmg = baseDmg + burnDmg;
         if (totalDmg > 0) { triggerAnim(setEnemyHit, 360); setStats(s => ({ ...s, totalDamage: s.totalDamage + totalDmg })); }
         const hitRes = applyDamageToEnemy(combat.enemyHp, combat.enemyBlock, totalDmg);
+
+        // 扮演法消化加成
+        let actDigest = 5;
+        let nextTurnBlock = combat.turnBlockGain + (card.block || 0) + madBlockBonus;
+        if (pathwayId === "seer" && nextTurnBlock >= 100 && combat.turnBlockGain < 100) {
+          actDigest += 6;
+          addLog("【扮演法・占卜家】單回累計護盾 ≥ 100，額外 +6 消化度！");
+        } else if (pathwayId === "demoness" && ((card.curse || 0) + madCurseBonus) > 0) {
+          actDigest += 6;
+        } else if (pathwayId === "sailor" && nextCombo >= 2) {
+          actDigest += 6;
+        }
+
         let nextIntimidated = combat.enemyIntimidated;
         let nextIntimidateBonus = combat.intimidateSpiritBonus;
         if (pathwayId === "sailor" && isAttackCard && baseDmg >= (seq <= 6 ? 300 : 200) && nextIntimidated === 0) {
           nextIntimidated = 1; nextIntimidateBonus = true;
-          addLog(`【威懾蓄勢】單次造成 ${baseDmg} 傷害，對敵方施加威懾（下攻 -20%）！`);
+          actDigest += 6;
+          addLog(`【威懾蓄勢】單次造成 ${baseDmg} 傷害，施加威懾（下攻 -20%）並額外 +6 消化度！`);
         }
-        if (burnDmg > 0) addLog(`【黑炎蝕骨】引爆 ${combat.curse} 層詛咒，附加 ${burnDmg} 灼燒傷害。`);
+
+        let nextPhase2 = combat.enemyPhase2;
+        if (!nextPhase2 && (combat.type === "elite" || combat.type === "boss") && hitRes.nextHp > 0 && hitRes.nextHp <= combat.enemyMaxHp * 0.5) {
+          nextPhase2 = true;
+          addLog(`【敵方轉階段】${combat.title} 進入半血狂暴狀態（攻擊 +20% 並立即凝護 120）！`);
+        }
+
+        let nextClashCounter = combat.clashCounter;
         if (clashPenalty > 0) {
           setStats(s => ({ ...s, clashPlays: s.clashPlays + 1 }));
+          if (combat.type === "elite" || combat.type === "boss") nextClashCounter = true;
           setMadness(m => {
             const next = m + clashPenalty;
             if (next >= 100) { setHp(h => Math.max(1, h - 120)); addLog("【靈性失衡】失控達 100% 觸發反噬！"); return 75; }
@@ -697,7 +757,8 @@
           });
           triggerAnim(setClashShake, 320);
         }
-        setDigestion(d => Math.min(500, d + 8));
+
+        setDigestion(d => Math.min(500, d + actDigest));
         const nextHand = combat.hand.filter(c => c.uid !== card.uid);
         let drawPool = [...combat.drawPile];
         let discardPool = [...combat.discard, card];
@@ -711,9 +772,12 @@
           leaveCurrentPanel(true, combat.locIdx); return;
         }
         setCombat({
-          ...combat, spirit: combat.spirit - card.cost, enemyHp: hitRes.nextHp, enemyBlock: hitRes.nextBlock,
+          ...combat, spirit: combat.spirit - card.cost, enemyHp: hitRes.nextHp,
+          enemyBlock: hitRes.nextBlock + (!combat.enemyPhase2 && nextPhase2 ? 120 : 0),
+          enemyPhase2: nextPhase2, clashCounter: nextClashCounter,
           enemyIntimidated: nextIntimidated, intimidateSpiritBonus: nextIntimidateBonus, comboCount: nextCombo,
-          block: combat.block + (card.block || 0), curse: combat.curse + (card.curse || 0),
+          block: combat.block + (card.block || 0) + madBlockBonus, turnBlockGain: nextTurnBlock,
+          curse: combat.curse + (card.curse || 0) + madCurseBonus,
           hand: nextHand, drawPile: drawPool, discard: discardPool
         });
       };
@@ -722,21 +786,40 @@
         if (!combat) return;
         const p = PATHWAYS[pathwayId];
         const intent = combat.intents[(combat.turn - 1) % combat.intents.length];
-        let enemyHp = combat.enemyHp, enemyBlock = combat.enemyBlock, nextBlock = combat.block, nextReviveUsed = combat.reviveUsed;
+        let enemyHp = combat.enemyHp, enemyBlock = combat.enemyBlock, nextBlock = combat.block;
+        let nextReviveUsed = combat.reviveUsed, nextVuln = Math.max(0, combat.vulnerable - 1);
+
         if (intent.block) enemyBlock += intent.block;
         if (intent.heal) enemyHp = Math.min(combat.enemyMaxHp, enemyHp + intent.heal);
         if (intent.madness) setMadness(m => Math.min(100, m + intent.madness));
+        if (intent.type === "shatter" && nextBlock > 0) {
+          const broken = Math.round(nextBlock * 0.5);
+          nextBlock -= broken;
+          addLog(`【破盾】敵方「${intent.label}」擊碎了 ${broken} 點護盾！`);
+        }
+        if (intent.type === "debuff") {
+          nextVuln = 1;
+          addLog(`【易傷】敵方施加易傷烙印，下回合承受傷害 +25%。`);
+        }
+
         let hpLoss = 0, absorbed = 0;
         if (intent.dmg && intent.dmg > 0) {
           let rawAtk = intent.dmg;
-          if (combat.locId === "a3_boss" && enemyHp <= combat.enemyMaxHp * 0.5 && (intent.type === "attack" || intent.type === "heavy")) rawAtk = Math.round(rawAtk * 1.15);
+          if (combat.enemyPhase2) rawAtk = Math.round(rawAtk * 1.2);
+          if (combat.clashCounter) {
+            rawAtk = Math.round(rawAtk * 1.15);
+            addLog(`【異途反制】${combat.title} 感應到異途共鳴，本擊威力 +15%！`);
+          }
+          if (combat.vulnerable > 0) rawAtk = Math.round(rawAtk * 1.25);
           if (combat.enemyIntimidated > 0) rawAtk = Math.round(rawAtk * 0.8);
           absorbed = Math.min(nextBlock, rawAtk); hpLoss = Math.max(0, rawAtk - absorbed); nextBlock -= absorbed;
           if (hpLoss > 0) triggerAnim(setPlayerHit, 420);
           if (pathwayId === "demoness" && absorbed > 0) {
             const reflectDmg = Math.round(absorbed * (seq <= 6 ? 0.4 : 0.25));
             enemyHp = Math.max(0, enemyHp - reflectDmg); triggerAnim(setEnemyHit, 320);
+            setDigestion(d => Math.min(500, d + 6));
             setStats(s => ({ ...s, totalDamage: s.totalDamage + reflectDmg }));
+            addLog(`【鏡界反折】反彈 ${reflectDmg} 傷害並獲得 +6 扮演法消化。`);
           }
           addLog(`敵方「${intent.label}」造成 ${rawAtk} 傷害（格擋 ${absorbed}，承受 ${hpLoss}）。`);
         }
@@ -755,7 +838,8 @@
         const pool = [...combat.hand, ...combat.drawPile, ...combat.discard];
         setCombat({
           ...combat, enemyHp, enemyBlock, enemyIntimidated: Math.max(0, combat.enemyIntimidated - 1),
-          block: retainedBlock, spirit: nextSpirit, comboCount: 0, intimidateSpiritBonus: false, reviveUsed: nextReviveUsed,
+          clashCounter: false, vulnerable: nextVuln, block: retainedBlock, turnBlockGain: 0,
+          spirit: nextSpirit, comboCount: 0, intimidateSpiritBonus: false, reviveUsed: nextReviveUsed,
           turn: combat.turn + 1, hand: pool.slice(0, 4), drawPile: pool.slice(4), discard: []
         });
       };
@@ -782,13 +866,36 @@
         setMarket({ ...market, items: market.items.filter(x => x.slotId !== item.slotId) });
       };
 
+      const buyCalmPotion = () => {
+        if (gold < CALM_POTION_COST) return;
+        setGold(g => g - CALM_POTION_COST);
+        setCalmPotions(c => c + 1);
+        addLog("購入 1 瓶鎮靜劑（戰鬥中可降 25% 失控）。");
+      };
+
+      const upgradeCard = (card, isActive) => {
+        if (gold < UPGRADE_COST || (card.level || 0) >= 2) return;
+        setGold(g => g - UPGRADE_COST);
+        const upg = (c) => c.uid !== card.uid ? c : {
+          ...c,
+          level: (c.level || 0) + 1,
+          dmg: c.dmg ? Math.round(c.dmg * 1.25) : 0,
+          block: c.block ? Math.round(c.block * 1.25) : 0,
+          curse: c.curse ? Math.round(c.curse * 1.25) : 0
+        };
+        if (isActive) setActiveDeck(prev => prev.map(upg));
+        else setReserveDeck(prev => prev.map(upg));
+        addLog(`強化卡牌「${card.name}」至 +${(card.level || 0) + 1}（數值 +25%）。`);
+      };
+
       const rule = PROMOTION_RULES[seq];
+      const actBlocked = rule && highestUnlockedAct < rule.minAct;
       const canPromote = useMemo(() => {
-        if (!rule) return false;
+        if (!rule || actBlocked) return false;
         if (digestion < rule.needDigestion || gold < rule.gold || hp <= rule.hpCost) return false;
         if (rule.maxMadnessReq && madness >= rule.maxMadnessReq) return false;
         return true;
-      }, [rule, digestion, gold, hp, madness]);
+      }, [rule, actBlocked, digestion, gold, hp, madness]);
 
       const promote = () => {
         if (!canPromote || !rule) return;
@@ -799,8 +906,10 @@
         setSeq(nextSeq); setBestSeq(bs => Math.min(bs, nextSeq));
         const unlock = p.unlockCards[nextSeq];
         if (unlock) setActiveDeck(prev => [...prev, makeCardInstance({ ...unlock, pathway: pathwayId, pathwayName: p.name }, Date.now() % 100000)]);
+        addLog(`成功晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}！`);
       };
 
+      const currentPurgeCost = PURGE_COSTS[Math.min(purgeCount, PURGE_COSTS.length - 1)];
       const toggleCardLocation = (card, fromActive) => {
         if (fromActive) {
           if (activeDeck.length <= 5) return;
@@ -811,7 +920,13 @@
           setActiveDeck(prev => [...prev, card]);
         }
       };
-      const purgeReserveCard = (uid) => { if (gold < 25) return; setGold(g => g - 25); setReserveDeck(prev => prev.filter(c => c.uid !== uid)); };
+      const purgeReserveCard = (uid) => {
+        if (gold < currentPurgeCost) return;
+        setGold(g => g - currentPurgeCost);
+        setPurgeCount(c => c + 1);
+        setReserveDeck(prev => prev.filter(c => c.uid !== uid));
+        addLog(`支付 ${currentPurgeCost} 金鎊剔除封存牌（下次剔除需 ${PURGE_COSTS[Math.min(purgeCount + 1, PURGE_COSTS.length - 1)]} 金鎊）。`);
+      };
 
       if (!pathwayId) {
         const metaPath = savedMeta && PATHWAYS[savedMeta.pathwayId];
@@ -821,7 +936,7 @@
               <div className="row">
                 <div>
                   <h1 style={{ margin: "0 0 6px" }}>灰霧之上</h1>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>完整三幕版｜點擊任一途徑卡片直接展開旅程（霧港區域 → 貝克蘭德暗影 → 神棄之地）。</p>
+                  <p style={{ margin: 0, color: "var(--muted)" }}>完整三幕版｜含三幕序列門檻、扮演法消化、敵方多階段 AI、鎮靜劑與卡牌強化。</p>
                 </div>
                 <NodeIcon type="sanctuary" />
               </div>
@@ -886,27 +1001,28 @@
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 700 }}>{p.name}｜序列 {seq}・<span style={{ color: "var(--gold)" }}>{p.seqNames[seq]}</span></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    金鎊：{gold}｜消化度：{digestion}｜回靈：+{p.spiritRegen}/回合｜被動：{p.passiveShort}
+                    金鎊：{gold}｜消化度：{digestion}｜鎮靜劑：{calmPotions} 瓶｜被動：{p.passiveShort}
                     {savedAt ? `｜已存檔 ${savedAt}` : ""}{combat ? `｜護盾：${combat.block}` : ""}
                   </div>
                 </div>
               </div>
               <div className="row">
-                <button className="btn" onClick={() => setShowDeckModal(true)}>編輯牌組（{activeDeck.length}／{reserveDeck.length}）</button>
+                <button className="btn ok" disabled={calmPotions <= 0 || madness <= 0} onClick={useCalmPotion}>鎮靜劑（{calmPotions}）</button>
+                <button className="btn" onClick={() => setShowDeckModal(true)}>牌組整備（{activeDeck.length}／{reserveDeck.length}）</button>
                 <button className="btn" onClick={() => { clearSave(); setPathwayId(null); }}>重開</button>
               </div>
             </div>
             <div className="bars-grid">
               <div className="bar-card"><div className="bar-label"><span>生命</span><strong>{hp} / {maxHp}</strong></div><div className="bar-track"><div className="bar-fill hp" style={{ width: `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%` }} /></div></div>
               <div className={`bar-card ${noPlayableCard ? "spirit-empty" : ""}`}><div className="bar-label"><span>靈性</span><strong>{currentSpirit} / {maxSpirit}</strong></div><div className="bar-track"><div className="bar-fill spirit" style={{ width: `${Math.max(0, Math.min(100, (currentSpirit / maxSpirit) * 100))}%` }} /></div></div>
-              <div className="bar-card"><div className="bar-label"><span>失控（高壓增傷）</span><strong style={{ color: madness >= 65 ? "#ff7b8b" : undefined }}>{madness}%</strong></div><div className="bar-track"><div className="bar-fill madness" style={{ width: `${Math.max(0, Math.min(100, madness))}%` }} /></div></div>
+              <div className="bar-card"><div className="bar-label"><span>失控（≥50% 解鎖強化牌效）</span><strong style={{ color: madness >= 65 ? "#ff7b8b" : undefined }}>{madness}%</strong></div><div className="bar-track"><div className="bar-fill madness" style={{ width: `${Math.max(0, Math.min(100, madness))}%` }} /></div></div>
             </div>
           </div>
 
           <div className="card" style={{ marginBottom: 14 }}>
             <div className="row">
-              <strong>灰霧之上・三幕進程</strong>
-              <span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "失控高壓：傷害 +35%，達 100% 將反噬" : madness >= 35 ? "低語回響：傷害 +15%" : "靈性平穩"}</span>
+              <strong>灰霧之上・三幕進程（本幕建議：{actInfo.recSeq}）</strong>
+              <span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "失控高壓：傷害 +35%，達 100% 將反噬" : madness >= 50 ? "失控共鳴：解鎖特殊牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "靈性平穩"}</span>
             </div>
             <div className="act-tabs">
               {ACTS.map(a => <button key={a.id} disabled={unlockedIdx < a.startIdx} className={`act-tab ${activeAct === a.id ? "active" : ""}`} onClick={() => setActiveAct(a.id)}>{a.title}</button>)}
@@ -940,28 +1056,49 @@
                 <div className="enemy-box">
                   <EnemyArt type={combat.type} isHit={enemyHit} />
                   <div style={{ flex: 1 }}>
-                    <div className="row" style={{ marginBottom: 6 }}><strong style={{ color: "#ff9aa8", fontSize: 16 }}>{combat.title}</strong><span className="tag clash">第 {combat.turn} 回合</span></div>
+                    <div className="row" style={{ marginBottom: 6 }}>
+                      <strong style={{ color: "#ff9aa8", fontSize: 16 }}>
+                        {combat.title}{combat.enemyPhase2 ? "（狂暴 P2）" : ""}
+                      </strong>
+                      <span className="tag clash">第 {combat.turn} 回合</span>
+                    </div>
                     <div className="bar-label"><span>敵方生命</span><strong>{combat.enemyHp} / {combat.enemyMaxHp}</strong></div>
                     <div className="bar-track" style={{ marginBottom: 8 }}><div className="bar-fill enemy" style={{ width: `${Math.max(0, Math.min(100, (combat.enemyHp / combat.enemyMaxHp) * 100))}%` }} /></div>
                     <div className="intent-row">
-                      <span className={`intent-pill ${curIntent.type === "heavy" || curIntent.type === "charge" ? "warn" : ""}`}>本回：{INTENT_LABELS[curIntent.type]}・{curIntent.label}{curIntent.dmg ? ` (${curIntent.dmg})` : ""}{curIntent.block ? ` +${curIntent.block}盾` : ""}</span>
-                      {pathwayId === "seer" && nextIntent && <span className="intent-pill next">靈視下回：{INTENT_LABELS[nextIntent.type]}{seq <= 6 ? `・${nextIntent.label}${nextIntent.dmg ? ` (${nextIntent.dmg})` : ""}` : ""}</span>}
+                      <span className={`intent-pill ${curIntent.type === "heavy" || curIntent.type === "shatter" || curIntent.type === "debuff" ? "warn" : ""}`}>
+                        本回：{INTENT_LABELS[curIntent.type]}・{curIntent.label}{curIntent.dmg ? ` (${curIntent.dmg})` : ""}{curIntent.block ? ` +${curIntent.block}盾` : ""}
+                      </span>
+                      {pathwayId === "seer" && nextIntent && <span className="intent-pill next">靈視下回：{INTENT_LABELS[nextIntent.type]}{seq <= 6 ? `・${nextIntent.label}` : ""}</span>}
                     </div>
                   </div>
                 </div>
                 <div className="bar-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 6 }}>
                   <div style={{ fontWeight: 700, color: "var(--gold)" }}>我方戰鬥狀態</div>
-                  <div style={{ fontSize: 13, color: "var(--muted)" }}>序列 {seq}・{p.seqNames[seq]} 傷害加成：<strong>+{Math.max(0, (9 - seq) * 30)}</strong></div>
-                  <div style={{ fontSize: 13, color: "var(--muted)" }}>當前護盾：<strong>{combat.block}</strong>｜失控倍率：<strong>{madness >= 65 ? "1.35x" : madness >= 35 ? "1.15x" : "1.0x"}</strong></div>
+                  <div style={{ fontSize: 13, color: "var(--muted)" }}>
+                    護盾：<strong>{combat.block}</strong>｜敵盾：<strong>{combat.enemyBlock}</strong>｜詛咒：<strong>{combat.curse}</strong>
+                    {combat.vulnerable > 0 && <span style={{ color: "#ff9aa8" }}>｜易傷(+25%)</span>}
+                    {combat.enemyIntimidated > 0 && <span style={{ color: "#8fd3ff" }}>｜威懾(-20%攻)</span>}
+                  </div>
+                  <div className="row" style={{ justifyContent: "flex-start", marginTop: 4 }}>
+                    <button className="btn" onClick={() => setPileModal("draw")}>抽牌堆（{combat.drawPile.length}）</button>
+                    <button className="btn" onClick={() => setPileModal("discard")}>棄牌堆（{combat.discard.length}）</button>
+                  </div>
                 </div>
               </div>
               <div className="hand">
                 {combat.hand.map(card => (
                   <button key={card.uid} className={`play-card ${cardMadClass}`} disabled={combat.spirit < card.cost} onMouseEnter={() => setHoveredCard(card.uid)} onMouseLeave={() => setHoveredCard(null)} onClick={() => playCard(card)}>
                     <div>
-                      <div className="row"><strong className="card-title">{distortText(card.name, madness, hoveredCard === card.uid)}</strong><span className="tag">{card.cost} 靈性</span></div>
+                      <div className="row">
+                        <strong className="card-title">{distortText(card.name, madness, hoveredCard === card.uid)}{card.level > 0 ? ` +${card.level}` : ""}</strong>
+                        <span className="tag">{card.cost} 靈性</span>
+                      </div>
                       <CardArt kw={card.kw} />
-                      <div><span className="tag">{card.kw}</span>{card.pathway && card.pathway !== pathwayId && <span className="tag clash">異途共鳴</span>}</div>
+                      <div>
+                        <span className="tag">{card.kw}</span>
+                        {card.level > 0 && <span className="tag upg">強化</span>}
+                        {card.pathway && card.pathway !== pathwayId && <span className="tag clash">異途共鳴</span>}
+                      </div>
                       <p className="card-desc" style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>{distortText(card.desc, madness, hoveredCard === card.uid)}</p>
                     </div>
                   </button>
@@ -976,7 +1113,7 @@
               <div className="row">
                 <h2 style={{ margin: 0 }}><NodeIcon type="market" />暗巷黑市</h2>
                 <div className="row">
-                  <span style={{ fontSize: 13, color: "var(--muted)" }}>剩餘免費刷新：{market.freeRerollsLeft}</span>
+                  <button className="btn ok" disabled={gold < CALM_POTION_COST} onClick={buyCalmPotion}>購買鎮靜劑（{CALM_POTION_COST} 金鎊）</button>
                   <button className="btn primary" disabled={nextRerollCost > gold} onClick={rerollMarket}>{nextRerollCost === 0 ? "免費重新整理" : `重新整理（${nextRerollCost} 金鎊）`}</button>
                   <button className="btn" onClick={() => leaveCurrentPanel(false)}>離開黑市</button>
                 </div>
@@ -997,8 +1134,18 @@
           {sanctuaryOpen && (
             <div className="card" style={{ marginBottom: 14 }}>
               <div className="row"><h2 style={{ margin: 0 }}>灰霧庇護所</h2><button className="btn" onClick={() => leaveCurrentPanel(false)}>離開庇護所</button></div>
-              <p style={{ color: "var(--ok)" }}>生命已自動補滿，失控已歸零。</p>
-              {rule && <button className="btn danger" disabled={!canPromote} onClick={promote}>飲用魔藥晉升序列 {seq - 1}</button>}
+              <p style={{ color: "var(--ok)" }}>生命已補滿，失控已歸零，鎮靜劑已補給至至少 1 瓶。</p>
+              {rule && (
+                <div className="card" style={{ background: "var(--panel-2)" }}>
+                  <strong>晉升預覽：序列 {seq}・{p.seqNames[seq]} → 序列 {seq - 1}・{p.seqNames[seq - 1]}</strong>
+                  <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0" }}>
+                    需求：消化度 ≥ {rule.needDigestion}、金鎊 ≥ {rule.gold}、生命 &gt; {rule.hpCost}、須達第 {rule.minAct} 幕
+                    {rule.maxMadnessReq ? `、失控 < ${rule.maxMadnessReq}%` : ""}
+                  </p>
+                  {actBlocked && <p style={{ fontSize: 13, color: "#ff9aa8", margin: "4px 0 8px" }}>※ 已達當前幕次序列上限，請推進至第 {rule.minAct} 幕解鎖後續魔藥儀式。</p>}
+                  <button className="btn danger" disabled={!canPromote} onClick={promote}>飲用魔藥晉升序列 {seq - 1}</button>
+                </div>
+              )}
             </div>
           )}
 
@@ -1006,6 +1153,28 @@
             <strong style={{ display: "block", marginBottom: 6 }}>命運紀錄</strong>
             <div className="log">{logs.map((l, i) => <div key={i}>{l}</div>)}</div>
           </div>
+
+          {pileModal && combat && (
+            <div className="modal-backdrop" onClick={() => setPileModal(null)}>
+              <div className="modal" onClick={e => e.stopPropagation()}>
+                <div className="row">
+                  <h2 style={{ margin: 0 }}>{pileModal === "draw" ? "抽牌堆" : "棄牌堆"}（{(pileModal === "draw" ? combat.drawPile : combat.discard).length}）</h2>
+                  <button className="btn" onClick={() => setPileModal(null)}>關閉</button>
+                </div>
+                <div className="hand">
+                  {(pileModal === "draw" ? combat.drawPile : combat.discard).map((c, idx) => (
+                    <div key={`${c.uid}_${idx}`} className="play-card">
+                      <div>
+                        <div className="row"><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><span className="tag">{c.cost} 靈性</span></div>
+                        <CardArt kw={c.kw} />
+                        <p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {showSummaryModal && (
             <div className="modal-backdrop" onClick={() => setShowSummaryModal(false)}>
@@ -1026,7 +1195,7 @@
           {showDeckModal && (
             <div className="modal-backdrop" onClick={() => setShowDeckModal(false)}>
               <div className="modal" onClick={e => e.stopPropagation()}>
-                <div className="row"><h2 style={{ margin: 0 }}>牌組整備</h2><button className="btn" onClick={() => setShowDeckModal(false)}>關閉</button></div>
+                <div className="row"><h2 style={{ margin: 0 }}>牌組整備（強化 {UPGRADE_COST} 金鎊｜剔除 {currentPurgeCost} 金鎊）</h2><button className="btn" onClick={() => setShowDeckModal(false)}>關閉</button></div>
                 <div className="row" style={{ margin: "10px 0" }}>
                   {["all", "seer", "demoness", "sailor"].map(f => <button key={f} className={`btn ${deckFilter === f ? "primary" : ""}`} onClick={() => setDeckFilter(f)}>{f === "all" ? "全部" : PATHWAYS[f].name}</button>)}
                 </div>
@@ -1034,8 +1203,15 @@
                 <div className="hand">
                   {activeDeck.map(c => (
                     <div key={c.uid} className="play-card">
-                      <div><strong>{c.name}</strong><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div>
-                      <button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button>
+                      <div>
+                        <strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong>
+                        <CardArt kw={c.kw} />
+                        <p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p>
+                      </div>
+                      <div className="row">
+                        <button className="btn primary" disabled={gold < UPGRADE_COST || (c.level || 0) >= 2} onClick={() => upgradeCard(c, true)}>強化（{UPGRADE_COST}）</button>
+                        <button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1043,10 +1219,14 @@
                 <div className="hand">
                   {filteredReserve.map(c => (
                     <div key={c.uid} className="play-card">
-                      <div><strong>{c.name}</strong><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div>
+                      <div>
+                        <strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong>
+                        <CardArt kw={c.kw} />
+                        <p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p>
+                      </div>
                       <div className="row">
                         <button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button>
-                        <button className="btn danger" disabled={gold < 25} onClick={() => purgeReserveCard(c.uid)}>剔除（25金鎊）</button>
+                        <button className="btn danger" disabled={gold < currentPurgeCost} onClick={() => purgeReserveCard(c.uid)}>剔除（{currentPurgeCost}）</button>
                       </div>
                     </div>
                   ))}
