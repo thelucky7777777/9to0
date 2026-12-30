@@ -33,12 +33,12 @@
     .btn.ok { background: #142c24; border-color: var(--ok); color: #a7f3d0; }
     .btn.end-turn-pulse { animation: end-turn-glow 1.2s infinite ease-in-out; border-color: #ff7b8b; background: #3a1a24; color: #ffe0e5; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: border-color .2s, box-shadow .2s, transform .15s; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: border-color .2s, box-shadow .2s, transform .15s; position: relative; }
     .pathway-card { cursor: pointer; user-select: none; }
     .pathway-card:hover { border-color: var(--gold); box-shadow: 0 8px 24px rgba(216, 178, 92, 0.18); transform: translateY(-3px); }
     .quiz-opt { width: 100%; text-align: left; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); cursor: pointer; transition: .15s; }
     .quiz-opt:hover { border-color: var(--gold); transform: translateY(-1px); }
-    .art-banner { width: 100%; height: 88px; border-radius: 10px; border: 1px solid var(--border); background: linear-gradient(135deg, #101420, #20283d); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; overflow: hidden; }
+    .art-banner { width: 100%; height: 96px; border-radius: 10px; border: 1px solid var(--border); background: radial-gradient(circle at center, #252f49, #101420); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden; }
     .card-art { width: 100%; height: 64px; border-radius: 8px; border: 1px solid #2b3550; background: linear-gradient(160deg, #121724, #1e273d); display: flex; align-items: center; justify-content: center; margin: 6px 0 8px; }
     .save-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(135deg, #1b2236, #241e16); border: 1px solid var(--gold); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
     .act-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
@@ -68,22 +68,49 @@
     .bar-fill.enemy { background: linear-gradient(90deg, #a63244, #ff6b7d); }
     .bar-fill.spirit { background: linear-gradient(90deg, #2b7bb9, #7fd0ff); }
     .bar-fill.madness { background: linear-gradient(90deg, #9b4dca, #ff4d63); }
-    .combat-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-bottom: 12px; }
+    .combat-arena { position: relative; overflow: hidden; }
+    .combat-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-bottom: 12px; position: relative; }
     @media (max-width: 820px) { .combat-split { grid-template-columns: 1fr; } }
-    .enemy-box { display: flex; align-items: center; gap: 14px; background: #1a121c; border: 1px solid #593045; border-radius: 12px; padding: 12px 14px; }
-    .enemy-svg { width: 80px; height: 80px; border-radius: 12px; background: #231628; border: 1px solid #6b3752; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .enemy-box { display: flex; align-items: center; gap: 14px; background: #1a121c; border: 1px solid #593045; border-radius: 12px; padding: 12px 14px; position: relative; transition: transform .2s ease; }
+    .enemy-box.lunge { animation: enemy-lunge 0.42s cubic-bezier(.22,1,.36,1); }
+    .enemy-svg { width: 82px; height: 82px; border-radius: 12px; background: #231628; border: 1px solid #6b3752; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; }
     .intent-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
     .intent-pill { padding: 2px 8px; border-radius: 999px; border: 1px solid #75405b; background: #2b1828; color: #ffc2cc; font-weight: 600; }
     .intent-pill.next { border-color: #46587a; background: #161e2e; color: #b9c9e8; font-weight: 400; }
     .intent-pill.warn { border-color: #d8b25c; background: #2e2514; color: #f7df9e; }
     .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; margin-top: 12px; }
-    .play-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; color: var(--text); position: relative; transition: border-color .2s, transform .15s; }
-    .play-card:hover:not(:disabled) { border-color: var(--gold); }
+    .play-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer;
+      text-align: left; color: var(--text); position: relative; transition: border-color .2s, transform .15s, opacity .25s, filter .25s;
+      overflow: hidden;
+    }
+    .play-card:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-2px); }
+    .play-card.tier-mid { border-color: #6b8fd4; background: linear-gradient(165deg, #1b2438, #232c44); box-shadow: 0 0 12px rgba(107, 143, 212, 0.22); }
+    .play-card.tier-high { border-color: #c678dd; background: linear-gradient(165deg, #241936, #2d1e42); box-shadow: 0 0 16px rgba(198, 120, 221, 0.32); }
+    .play-card.tier-myth { border-color: #ffd25a; background: linear-gradient(165deg, #2e2312, #1f1b30 55%, #382811); box-shadow: 0 0 22px rgba(255, 210, 90, 0.48), inset 0 0 14px rgba(255, 210, 90, 0.18); }
+    .play-card.tier-myth::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, rgba(255, 240, 190, 0.22) 50%, transparent 58%); animation: myth-shimmer 3.2s infinite linear; pointer-events: none; }
+    .play-card.consuming { pointer-events: none; animation: card-consume 0.44s cubic-bezier(.16,1,.3,1) forwards; }
+    .beam-fx {
+      position: fixed; left: 50%; top: 38%; width: 220px; height: 8px; border-radius: 999px;
+      transform: translate(-50%, -50%) rotate(-12deg); pointer-events: none; z-index: 80;
+      animation: beam-slash 0.38s ease-out forwards;
+    }
+    .beam-fx.player { background: linear-gradient(90deg, transparent, #8fd3ff 35%, #fff5c0 70%, transparent); box-shadow: 0 0 22px #8fd3ff; }
+    .beam-fx.enemy { background: linear-gradient(90deg, transparent, #ff4d63 35%, #ff9aa8 70%, transparent); box-shadow: 0 0 24px #ff4d63; transform: translate(-50%, -50%) rotate(12deg); }
+    .float-dmg {
+      position: fixed; z-index: 90; pointer-events: none; font-weight: 900; font-size: 24px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.85); animation: float-up 0.85s ease-out forwards;
+    }
+    .float-dmg.enemy { color: #ffe082; }
+    .float-dmg.player { color: #ff6b7d; }
+    .float-dmg.guard { color: #7fd0ff; }
     .tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #262f45; color: #c7d2f0; margin-right: 4px; }
     .tag.clash { background: #3b1c26; color: #ff9aa8; }
     .tag.own { background: #1d352d; color: #7ee3be; }
     .tag.passive { background: #28233d; color: #d8c8ff; }
     .tag.upg { background: #3d3116; color: #f6df9e; }
+    .tag.seq-badge { background: #2a2138; color: #f6df9e; border: 1px solid rgba(216,178,92,0.5); }
     .log { background: #090b10; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; max-height: 165px; overflow-y: auto; font-size: 13px; color: var(--muted); }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal { background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 20px; width: min(860px, 100%); max-height: 85vh; overflow-y: auto; }
@@ -96,16 +123,21 @@
     @keyframes end-turn-glow { 0%, 100% { box-shadow: 0 0 6px rgba(255, 123, 139, 0.35); transform: scale(1); } 50% { box-shadow: 0 0 18px rgba(255, 123, 139, 0.85); transform: scale(1.03); } }
     @keyframes madness-pulse { 0%, 100% { border-color: #6b2a3e; box-shadow: 0 0 6px rgba(217, 93, 108, 0.25); } 50% { border-color: #b8425e; box-shadow: 0 0 14px rgba(217, 93, 108, 0.48); } }
     @keyframes madness-jitter { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 20% { transform: translate(-1.5px, 1px) rotate(-0.4deg); } 40% { transform: translate(1.5px, -1px) rotate(0.4deg); } 60% { transform: translate(-1px, -1px) rotate(-0.2deg); } 80% { transform: translate(1px, 1px) rotate(0.2deg); } }
-    @keyframes enemy-hit { 0% { transform: translateX(0); filter: brightness(1); } 25% { transform: translateX(-8px) scale(0.95); filter: brightness(2.4); border-color: #fff; } 50% { transform: translateX(8px) scale(1.03); filter: brightness(1.6); border-color: #ff7b8b; } 75% { transform: translateX(-4px); filter: brightness(1.2); } 100% { transform: translateX(0); filter: brightness(1); } }
-    @keyframes player-hit { 0% { transform: translate(0, 0); border-color: var(--border); box-shadow: none; } 20% { transform: translate(-7px, 2px); border-color: #ff4d63; box-shadow: 0 0 24px rgba(255, 77, 99, 0.6); } 45% { transform: translate(7px, -2px); border-color: #ff4d63; box-shadow: 0 0 18px rgba(255, 77, 99, 0.4); } 70% { transform: translate(-3px, 1px); } 100% { transform: translate(0, 0); border-color: var(--border); box-shadow: none; } }
+    @keyframes enemy-hit { 0% { transform: translateX(0); filter: brightness(1); } 25% { transform: translateX(-10px) scale(0.93); filter: brightness(2.6); border-color: #fff; } 50% { transform: translateX(10px) scale(1.05); filter: brightness(1.7); border-color: #ff7b8b; } 75% { transform: translateX(-4px); filter: brightness(1.2); } 100% { transform: translateX(0); filter: brightness(1); } }
+    @keyframes enemy-lunge { 0% { transform: translateX(0); } 35% { transform: translateX(-28px) scale(1.04); } 100% { transform: translateX(0); } }
+    @keyframes player-hit { 0% { transform: translate(0, 0); border-color: var(--border); box-shadow: none; } 20% { transform: translate(-9px, 3px); border-color: #ff4d63; box-shadow: 0 0 28px rgba(255, 77, 99, 0.72); } 45% { transform: translate(9px, -3px); border-color: #ff4d63; box-shadow: 0 0 18px rgba(255, 77, 99, 0.45); } 70% { transform: translate(-4px, 1px); } 100% { transform: translate(0, 0); border-color: var(--border); box-shadow: none; } }
+    @keyframes card-consume { 0% { opacity: 1; transform: translateY(-8px) scale(1.04); filter: brightness(1.8); } 45% { opacity: 0.85; transform: translateY(-34px) scale(0.92) rotate(3deg); filter: brightness(2.8) saturate(1.8); } 100% { opacity: 0; transform: translateY(-68px) scale(0.55) rotate(-5deg); filter: blur(4px); } }
+    @keyframes beam-slash { 0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.2); } 35% { opacity: 1; transform: translate(-50%, -50%) scaleX(1.35); } 100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.8); } }
+    @keyframes float-up { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 20% { opacity: 1; transform: translateY(-8px) scale(1.12); } 100% { opacity: 0; transform: translateY(-54px) scale(0.95); } }
+    @keyframes myth-shimmer { 0% { transform: translateX(-120%) rotate(15deg); } 100% { transform: translateX(180%) rotate(15deg); } }
     @keyframes text-glitch { 0%, 92%, 100% { text-shadow: none; } 94% { text-shadow: 2px 0 #ff4d63, -2px 0 #5fb3e8; } 97% { text-shadow: -2px 1px #c678dd, 2px -1px #f0d388; } }
     .play-card.mad-mid { animation: madness-pulse 2.6s infinite ease-in-out; }
     .play-card.mad-high { animation: madness-pulse 1.5s infinite ease-in-out, madness-jitter 0.9s infinite steps(2, end); border-color: #d95d6c; }
     .play-card.mad-high .card-title, .play-card.mad-high .card-desc { animation: text-glitch 2.8s infinite; }
     .play-card.mad-high:hover { animation: none; border-color: var(--gold); }
     .play-card.mad-extreme { animation: madness-pulse 0.7s infinite ease-in-out, madness-jitter 0.35s infinite linear; border-color: #ff3352; box-shadow: 0 0 16px rgba(255, 51, 82, 0.55); }
-    .enemy-svg.hit { animation: enemy-hit 0.35s ease; }
-    .player-panel.player-hit { animation: player-hit 0.4s ease; }
+    .enemy-svg.hit { animation: enemy-hit 0.38s ease; }
+    .player-panel.player-hit { animation: player-hit 0.42s ease; }
     .clash-shake { animation: player-hit 0.32s ease; }
   </style>
 </head>
@@ -114,8 +146,8 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect, useRef } = React;
 
-    const SAVE_KEY = "lord_of_mysteries_act3_save_v6";
-    const LEGACY_SAVE_KEY = "lord_of_mysteries_act3_save_v5";
+    const SAVE_KEY = "lord_of_mysteries_act3_save_v7";
+    const LEGACY_SAVE_KEYS = ["lord_of_mysteries_act3_save_v6", "lord_of_mysteries_act3_save_v5"];
     const QUIZ_HIST_KEY = "lord_of_mysteries_quiz_seen_v3";
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
     const PURGE_COSTS = [25, 40, 60, 80];
@@ -132,7 +164,7 @@
               <div className="card" style={{ borderColor: "var(--danger)" }}>
                 <h2 style={{ marginTop: 0, color: "#ff9aa8" }}>畫面渲染發生錯誤</h2>
                 <p style={{ color: "var(--muted)" }}>{String(this.state.error && this.state.error.message || this.state.error)}</p>
-                <button className="btn primary" onClick={() => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_SAVE_KEY); } catch (_e) {} location.reload(); }}>清除存檔並重新載入</button>
+                <button className="btn primary" onClick={() => { try { [SAVE_KEY, ...LEGACY_SAVE_KEYS].forEach(k => localStorage.removeItem(k)); } catch (_e) {} location.reload(); }}>清除存檔並重新載入</button>
               </div>
             </div>
           );
@@ -206,7 +238,7 @@
       return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="23" fill="#112336" stroke="#5fb3e8" strokeWidth="2" /><path d="M36 12 L22 34 L33 34 L28 52 L44 29 L33 29 Z" fill="#8fd3ff" stroke="#e6f6ff" strokeWidth="1.4" /></svg>);
     }
 
-    function CardArt({ kw }) {
+    function CardArt({ kw, tier = 0 }) {
       const map = {
         "占卜": { c: "#f0d388", d: "M32 10 L32 34 M24 38 A8 8 0 1 0 40 38 A8 8 0 1 0 24 38" },
         "替身": { c: "#c7d2f0", d: "M20 48 L32 16 L44 48 Z M26 36 H38" },
@@ -227,7 +259,15 @@
         "靈感": { c: "#bae6fd", d: "M32 12 C22 12, 16 20, 16 29 C16 36, 22 40, 26 45 H38 C42 40, 48 36, 48 29 C48 20, 42 12, 32 12 Z" }
       };
       const item = map[kw] || map["占卜"];
-      return (<div className="card-art"><svg width="72" height="52" viewBox="0 0 64 64" fill="none"><path d={item.d} stroke={item.c} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></div>);
+      const strokeC = tier >= 3 ? "#ffd25a" : tier === 2 ? "#e2aaff" : item.c;
+      return (
+        <div className="card-art" style={tier >= 3 ? { borderColor: "#ffd25a", background: "radial-gradient(circle, #3d2c12, #151224)" } : tier === 2 ? { borderColor: "#c678dd" } : undefined}>
+          <svg width="72" height="52" viewBox="0 0 64 64" fill="none">
+            {tier >= 2 && <circle cx="32" cy="32" r="24" stroke={strokeC} strokeWidth="1" strokeDasharray="3 3" opacity="0.7" />}
+            <path d={item.d} stroke={strokeC} strokeWidth={tier >= 3 ? "3.4" : "2.8"} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      );
     }
 
     function NodeIcon({ type }) {
@@ -250,8 +290,8 @@
 
     const PATHWAYS = {
       seer: {
-        id: "seer", name: "占卜家途徑", badge: "詭秘之影",
-        desc: "靈視預知、回合末留盾；扮演法：單回合累積護盾 ≥ 100 額外 +6 消化。",
+        id: "seer", name: "占卜家途徑", shortName: "占卜家", badge: "詭秘之影",
+        novelDesc: "霧氣與占卜之絲在指尖纏繞，總能在危機降臨前替自己留下一具替身與退路。",
         passiveShort: "靈視預知＋替身留影", baseSpirit: 35, spiritRegen: 30,
         seqNames: { 9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師", 4: "詭法師", 3: "古代學者", 2: "奇蹟師", 1: "詭秘侍者", 0: "愚者" },
         cards: [
@@ -260,16 +300,16 @@
           { id: "s_thread", name: "靈線牽引", cost: 20, dmg: 140, block: 40, kw: "絲線", desc: "140 傷害與 40 護盾。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
-          8: { id: "s_jump", name: "火焰跳躍", cost: 10, dmg: 120, block: 80, kw: "占卜", desc: "晉升獎勵：120 傷害與 80 護盾。" },
-          6: { id: "s_puppet", name: "秘偶戲法", cost: 20, dmg: 220, block: 100, kw: "絲線", desc: "中序列秘技：220 傷害與 100 護盾。" },
-          4: { id: "s_miracle", name: "奇蹟改寫", cost: 12, dmg: 260, block: 160, kw: "替身", desc: "半神權柄：260 傷害與 160 護盾。" },
-          2: { id: "s_wish", name: "願望實現", cost: 15, dmg: 340, block: 220, kw: "占卜", desc: "天使權柄：340 傷害與 220 護盾。" },
-          0: { id: "s_fool", name: "愚弄權柄", cost: 10, dmg: 520, block: 320, kw: "替身", desc: "序列 0 唯一權柄：520 傷害與 320 護盾。" }
+          8: { id: "s_jump", name: "火焰跳躍", seqTier: 8, cost: 10, dmg: 120, block: 80, kw: "占卜", desc: "120 傷害與 80 護盾。" },
+          6: { id: "s_puppet", name: "秘偶戲法", seqTier: 6, cost: 20, dmg: 220, block: 100, kw: "絲線", desc: "220 傷害與 100 護盾。" },
+          4: { id: "s_miracle", name: "奇蹟改寫", seqTier: 4, cost: 12, dmg: 260, block: 160, kw: "替身", desc: "260 傷害與 160 護盾。" },
+          2: { id: "s_wish", name: "願望實現", seqTier: 2, cost: 15, dmg: 340, block: 220, kw: "占卜", desc: "340 傷害與 220 護盾。" },
+          0: { id: "s_fool", name: "愚弄權柄", seqTier: 0, cost: 10, dmg: 520, block: 320, kw: "替身", desc: "520 傷害與 320 護盾。" }
         }
       },
       demoness: {
-        id: "demoness", name: "魔女途徑", badge: "災厄之鏡",
-        desc: "詛咒引爆與鏡界反折；扮演法：施加詛咒或成功反折時額外 +6 消化。",
+        id: "demoness", name: "魔女途徑", shortName: "魔女", badge: "災厄之鏡",
+        novelDesc: "鏡面映出人心最深的執念，黑炎與詛咒在悄無聲息間把反噬送回敵人身上。",
         passiveShort: "黑炎蝕骨＋鏡界反折", baseSpirit: 30, spiritRegen: 28,
         seqNames: { 9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女", 4: "絕望魔女", 3: "不老魔女", 2: "災難魔女", 1: "末日魔女", 0: "魔女" },
         cards: [
@@ -278,16 +318,16 @@
           { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "100 傷害與 40 詛咒。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
-          8: { id: "d_blade", name: "隱形刺殺", cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "晉升獎勵：140 傷害與 20 詛咒。" },
-          6: { id: "d_plague", name: "災厄蔓延", cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "中序列秘技：180 傷害與 60 詛咒。" },
-          4: { id: "d_endmirror", name: "末日鏡界", cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "半神權柄：180 盾、220 傷與 40 詛咒。" },
-          2: { id: "d_cataclysm", name: "災難之源", cost: 15, dmg: 320, curse: 90, kw: "詛咒", desc: "天使權柄：320 傷害與 90 詛咒。" },
-          0: { id: "d_apocalypse", name: "終焉魔女", cost: 10, dmg: 480, block: 260, curse: 120, kw: "黑炎", desc: "序列 0 唯一權柄：480 傷、260 盾與 120 詛咒。" }
+          8: { id: "d_blade", name: "隱形刺殺", seqTier: 8, cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "140 傷害與 20 詛咒。" },
+          6: { id: "d_plague", name: "災厄蔓延", seqTier: 6, cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "180 傷害與 60 詛咒。" },
+          4: { id: "d_endmirror", name: "末日鏡界", seqTier: 4, cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "180 盾、220 傷與 40 詛咒。" },
+          2: { id: "d_cataclysm", name: "災難之源", seqTier: 2, cost: 15, dmg: 320, curse: 90, kw: "詛咒", desc: "320 傷害與 90 詛咒。" },
+          0: { id: "d_apocalypse", name: "終焉魔女", seqTier: 0, cost: 10, dmg: 480, block: 260, curse: 120, kw: "黑炎", desc: "480 傷、260 盾與 120 詛咒。" }
         }
       },
       sailor: {
-        id: "sailor", name: "水手途徑", badge: "風暴之怒",
-        desc: "連擊增傷與威懾降攻；扮演法：同回合連擊 ≥ 2 或觸發威懾額外 +6 消化。",
+        id: "sailor", name: "水手途徑", shortName: "水手", badge: "風暴之怒",
+        novelDesc: "狂瀾與雷霆從不講道理，越是置身怒海之中，越能以連續重擊壓垮一切。",
         passiveShort: "怒濤連擊＋威懾蓄勢", baseSpirit: 28, spiritRegen: 25,
         seqNames: { 9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者", 4: "災難主祭", 3: "海王", 2: "天災", 1: "雷神", 0: "暴君" },
         cards: [
@@ -296,16 +336,16 @@
           { id: "w_tide", name: "海嘯護壁", cost: 10, dmg: 30, block: 100, kw: "狂暴", desc: "100 護盾並造成 30 傷害。" }
         ],
         unlockCards: {
-          8: { id: "w_roar", name: "暴風咆哮", cost: 10, dmg: 150, block: 40, kw: "風暴", desc: "晉升獎勵：150 傷害與 40 護盾。" },
-          6: { id: "w_thunder", name: "狂雷天降", cost: 20, dmg: 280, block: 0, kw: "雷霆", desc: "中序列秘技：280 傷害。" },
-          4: { id: "w_domain", name: "海神領域", cost: 12, dmg: 280, block: 140, kw: "狂暴", desc: "半神權柄：280 傷害與 140 護盾。" },
-          2: { id: "w_tempest", name: "滅世天災", cost: 15, dmg: 420, block: 120, kw: "雷霆", desc: "天使權柄：420 傷害與 120 護盾。" },
-          0: { id: "w_tyrant", name: "風暴神罰", cost: 10, dmg: 640, block: 200, kw: "雷霆", desc: "序列 0 唯一權柄：640 傷害與 200 護盾。" }
+          8: { id: "w_roar", name: "暴風咆哮", seqTier: 8, cost: 10, dmg: 150, block: 40, kw: "風暴", desc: "150 傷害與 40 護盾。" },
+          6: { id: "w_thunder", name: "狂雷天降", seqTier: 6, cost: 20, dmg: 280, block: 0, kw: "雷霆", desc: "280 傷害。" },
+          4: { id: "w_domain", name: "海神領域", seqTier: 4, cost: 12, dmg: 280, block: 140, kw: "狂暴", desc: "280 傷害與 140 護盾。" },
+          2: { id: "w_tempest", name: "滅世天災", seqTier: 2, cost: 15, dmg: 420, block: 120, kw: "雷霆", desc: "420 傷害與 120 護盾。" },
+          0: { id: "w_tyrant", name: "風暴神罰", seqTier: 0, cost: 10, dmg: 640, block: 200, kw: "雷霆", desc: "640 傷害與 200 護盾。" }
         }
       },
       monster: {
-        id: "monster", name: "怪物途徑", badge: "命運之河",
-        desc: "每回合可改命重抽並降級敵方重擊；厄運轉嫁可把失控轉成敵方倒楣引爆。",
+        id: "monster", name: "怪物途徑", shortName: "怪物", badge: "命運之河",
+        novelDesc: "命運之河總是偏愛荒誕的轉折，你把自身的失控化作厄運，靜候對手自食其果。",
         passiveShort: "改命重抽＋厄運轉嫁", baseSpirit: 32, spiritRegen: 27,
         seqNames: { 9: "怪物", 8: "幸運兒", 7: "災厄師", 6: "撰寫者", 5: "贏家", 4: "厄運法師", 3: "混亂導師", 2: "先知", 1: "命運蛇", 0: "命運之輪" },
         cards: [
@@ -314,16 +354,16 @@
           { id: "m_miracle", name: "逢凶化吉", cost: 20, dmg: 130, block: 50, jinx: 20, kw: "命運", desc: "130 傷害、50 護盾並引爆厄運。" }
         ],
         unlockCards: {
-          8: { id: "m_luck", name: "橫財眷顧", cost: 10, dmg: 125, block: 65, jinx: 25, kw: "命運", desc: "晉升獎勵：125 傷害、65 盾與 25 厄運。" },
-          6: { id: "m_rewrite", name: "命運改寫", cost: 20, dmg: 210, block: 90, jinx: 45, kw: "厄運", desc: "中序列秘技：210 傷害與 45 厄運。" },
-          4: { id: "m_calamity", name: "厄運連鎖", cost: 12, dmg: 250, block: 140, jinx: 65, kw: "厄運", desc: "半神權柄：250 傷害、140 盾與 65 厄運。" },
-          2: { id: "m_prophet", name: "河道先知", cost: 15, dmg: 350, block: 190, jinx: 90, kw: "命運", desc: "天使權柄：350 傷害、190 盾與 90 厄運。" },
-          0: { id: "m_coil", name: "命運之蛇", cost: 10, dmg: 510, block: 280, jinx: 130, kw: "命運", desc: "序列 0 唯一權柄：510 傷、280 盾與 130 厄運。" }
+          8: { id: "m_luck", name: "橫財眷顧", seqTier: 8, cost: 10, dmg: 125, block: 65, jinx: 25, kw: "命運", desc: "125 傷害、65 盾與 25 厄運。" },
+          6: { id: "m_rewrite", name: "命運改寫", seqTier: 6, cost: 20, dmg: 210, block: 90, jinx: 45, kw: "厄運", desc: "210 傷害與 45 厄運。" },
+          4: { id: "m_calamity", name: "厄運連鎖", seqTier: 4, cost: 12, dmg: 250, block: 140, jinx: 65, kw: "厄運", desc: "250 傷害、140 盾與 65 厄運。" },
+          2: { id: "m_prophet", name: "河道先知", seqTier: 2, cost: 15, dmg: 350, block: 190, jinx: 90, kw: "命運", desc: "350 傷害、190 盾與 90 厄運。" },
+          0: { id: "m_coil", name: "命運之蛇", seqTier: 0, cost: 10, dmg: 510, block: 280, jinx: 130, kw: "命運", desc: "510 傷、280 盾與 130 厄運。" }
         }
       },
       midnight: {
-        id: "midnight", name: "黑夜途徑", badge: "永恆之夜",
-        desc: "沉寂封鎖敵方污染／蓄力／易傷，低血量安魂斬殺並回血；扮演法：沉寂或斬殺額外 +6 消化。",
+        id: "midnight", name: "黑夜途徑", shortName: "黑夜", badge: "永恆之夜",
+        novelDesc: "深沉的夜幕替喧囂畫上句點，讓嘶吼歸於沉寂，在殘喘之際送出安魂的裁決。",
         passiveShort: "沉寂控場＋安魂回血", baseSpirit: 31, spiritRegen: 27,
         seqNames: { 9: "不眠者", 8: "午夜詩人", 7: "噩夢", 6: "鎮魂曲", 5: "靈巫", 4: "黑夜導師", 3: "恐懼主教", 2: "持燈人", 1: "黑暗天災", 0: "永恆之夜" },
         cards: [
@@ -332,16 +372,16 @@
           { id: "n_reap", name: "寂滅裁決", cost: 20, dmg: 150, executeRatio: 0.25, kw: "安魂", desc: "150 傷害；敵方血量 ≤25% 額外 +120 斬殺。" }
         ],
         unlockCards: {
-          8: { id: "n_lullaby", name: "催眠搖籃", cost: 10, dmg: 120, block: 70, silence: 1, kw: "沉寂", desc: "晉升獎勵：120 傷、70 盾與沉寂。" },
-          6: { id: "n_requiem", name: "安魂鎮曲", cost: 20, dmg: 210, block: 110, heal: 60, kw: "安魂", desc: "中序列秘技：210 傷、110 盾與回血。" },
-          4: { id: "n_conceal", name: "歸於沉寂", cost: 12, dmg: 260, block: 150, silence: 2, kw: "沉寂", desc: "半神權柄：260 傷、150 盾與雙層沉寂。" },
-          2: { id: "n_lantern", name: "持燈引路", cost: 15, dmg: 350, block: 200, heal: 110, kw: "安魂", desc: "天使權柄：350 傷、200 盾與回血。" },
-          0: { id: "n_eternal", name: "永恆夜幕", cost: 10, dmg: 520, block: 290, silence: 2, kw: "沉寂", desc: "序列 0 唯一權柄：520 傷、290 盾與沉寂。" }
+          8: { id: "n_lullaby", name: "催眠搖籃", seqTier: 8, cost: 10, dmg: 120, block: 70, silence: 1, kw: "沉寂", desc: "120 傷、70 盾與沉寂。" },
+          6: { id: "n_requiem", name: "安魂鎮曲", seqTier: 6, cost: 20, dmg: 210, block: 110, heal: 60, kw: "安魂", desc: "210 傷、110 盾與回血。" },
+          4: { id: "n_conceal", name: "歸於沉寂", seqTier: 4, cost: 12, dmg: 260, block: 150, silence: 2, kw: "沉寂", desc: "260 傷、150 盾與雙層沉寂。" },
+          2: { id: "n_lantern", name: "持燈引路", seqTier: 2, cost: 15, dmg: 350, block: 200, heal: 110, kw: "安魂", desc: "350 傷、200 盾與回血。" },
+          0: { id: "n_eternal", name: "永恆夜幕", seqTier: 0, cost: 10, dmg: 520, block: 290, silence: 2, kw: "沉寂", desc: "520 傷、290 盾與沉寂。" }
         }
       },
       sun: {
-        id: "sun", name: "太陽途徑", badge: "永恆烈陽",
-        desc: "專剋亡靈與污染類敵人（+30% 穿透傷與破盾），並淨化自身易傷與失控；扮演法：淨化或特攻命中額外 +6 消化。",
+        id: "sun", name: "太陽途徑", shortName: "太陽", badge: "永恆烈陽",
+        novelDesc: "白晝與聖歌焚盡陰影，凡是亡靈與污染之物，在烈陽面前無所遁形。",
         passiveShort: "烈陽特攻＋淨化失控", baseSpirit: 30, spiritRegen: 26,
         seqNames: { 9: "歌頌者", 8: "祈光人", 7: "太陽神官", 6: "公證人", 5: "光之祭司", 4: "無暗者", 3: "正義導師", 2: "逐光者", 1: "純白天使", 0: "太陽" },
         cards: [
@@ -350,16 +390,16 @@
           { id: "u_lance", name: "審判炎槍", cost: 20, dmg: 160, shatterRatio: 0.3, sunSmite: true, kw: "烈陽", desc: "160 傷、擊碎 30% 敵盾；對亡靈／污染 +30% 傷。" }
         ],
         unlockCards: {
-          8: { id: "u_chant", name: "祈光聖歌", cost: 10, dmg: 125, block: 75, purifyMadness: 6, sunSmite: true, kw: "烈陽", desc: "晉升獎勵：125 傷、75 盾、降 6% 失控與特攻。" },
-          6: { id: "u_notary", name: "神聖公證", cost: 20, dmg: 215, block: 115, shatterRatio: 0.35, sunSmite: true, kw: "淨化", desc: "中序列秘技：215 傷、115 盾與破盾特攻。" },
-          4: { id: "u_unshadow", name: "純白領域", cost: 12, dmg: 270, block: 170, cleanseVuln: true, purifyMadness: 10, sunSmite: true, kw: "淨化", desc: "半神權柄：270 傷、170 盾、淨化與特攻。" },
-          2: { id: "u_pursuer", name: "逐光審判", cost: 15, dmg: 365, block: 210, shatterRatio: 0.5, sunSmite: true, kw: "烈陽", desc: "天使權柄：365 傷、210 盾與 50% 破盾。" },
-          0: { id: "u_solar", name: "永恆烈陽", cost: 10, dmg: 540, block: 300, cleanseVuln: true, purifyMadness: 15, shatterRatio: 0.6, sunSmite: true, kw: "烈陽", desc: "序列 0 唯一權柄：540 傷、300 盾、全淨化與特攻。" }
+          8: { id: "u_chant", name: "祈光聖歌", seqTier: 8, cost: 10, dmg: 125, block: 75, purifyMadness: 6, sunSmite: true, kw: "烈陽", desc: "125 傷、75 盾、降 6% 失控與特攻。" },
+          6: { id: "u_notary", name: "神聖公證", seqTier: 6, cost: 20, dmg: 215, block: 115, shatterRatio: 0.35, sunSmite: true, kw: "淨化", desc: "215 傷、115 盾與破盾特攻。" },
+          4: { id: "u_unshadow", name: "純白領域", seqTier: 4, cost: 12, dmg: 270, block: 170, cleanseVuln: true, purifyMadness: 10, sunSmite: true, kw: "淨化", desc: "270 傷、170 盾、淨化與特攻。" },
+          2: { id: "u_pursuer", name: "逐光審判", seqTier: 2, cost: 15, dmg: 365, block: 210, shatterRatio: 0.5, sunSmite: true, kw: "烈陽", desc: "365 傷、210 盾與 50% 破盾。" },
+          0: { id: "u_solar", name: "永恆烈陽", seqTier: 0, cost: 10, dmg: 540, block: 300, cleanseVuln: true, purifyMadness: 15, shatterRatio: 0.6, sunSmite: true, kw: "烈陽", desc: "540 傷、300 盾、全淨化與特攻。" }
         }
       },
       reader: {
-        id: "reader", name: "讀書人途徑", badge: "知識荒野",
-        desc: "累積靈感換取降費與抽牌，弱點解析增傷並洞察下 2 回合；扮演法：觸發降費連發或解析額外 +6 消化。",
+        id: "reader", name: "讀書人途徑", shortName: "讀書人", badge: "知識荒野",
+        novelDesc: "書頁翻動間拆解萬物規則，靈感在推演中連綿不絕，讓最難解的敵人露出破綻。",
         passiveShort: "靈感降費＋弱點解析", baseSpirit: 34, spiritRegen: 29,
         seqNames: { 9: "閱讀者", 8: "推理學員", 7: "守知者", 6: "博學者", 5: "秘術導師", 4: "預言家", 3: "洞察者", 2: "智慧天使", 1: "全知之眼", 0: "白塔" },
         cards: [
@@ -368,11 +408,11 @@
           { id: "r_deconstruct", name: "真理拆解", cost: 20, dmg: 145, consumeInspiration: 2, kw: "解析", desc: "145 傷；若靈感 ≥2 自動消耗 2 層，降費 10 靈性並 +50 傷。" }
         ],
         unlockCards: {
-          8: { id: "r_deduce", name: "推理連鎖", cost: 10, dmg: 115, block: 60, inspirationGain: 1, analyzeGain: 1, draw: 1, kw: "靈感", desc: "晉升獎勵：115 傷、60 盾、解析與抽牌。" },
-          6: { id: "r_ward", name: "守知結界", cost: 20, dmg: 195, block: 120, inspirationGain: 2, analyzeGain: 1, kw: "解析", desc: "中序列秘技：195 傷、120 盾與雙層靈感。" },
-          4: { id: "r_reconstruct", name: "秘術重構", cost: 12, dmg: 255, block: 150, consumeInspiration: 2, analyzeGain: 2, kw: "解析", desc: "半神權柄：255 傷、150 盾、拆解與解析。" },
-          2: { id: "r_omniscient", name: "洞察萬物", cost: 15, dmg: 345, block: 200, inspirationGain: 2, analyzeGain: 2, draw: 1, kw: "靈感", desc: "天使權柄：345 傷、200 盾、抽牌與解析。" },
-          0: { id: "r_tower", name: "全知白塔", cost: 10, dmg: 515, block: 280, consumeInspiration: 2, analyzeGain: 3, kw: "解析", desc: "序列 0 唯一權柄：515 傷、280 盾與全知解析。" }
+          8: { id: "r_deduce", name: "推理連鎖", seqTier: 8, cost: 10, dmg: 115, block: 60, inspirationGain: 1, analyzeGain: 1, draw: 1, kw: "靈感", desc: "115 傷、60 盾、解析與抽牌。" },
+          6: { id: "r_ward", name: "守知結界", seqTier: 6, cost: 20, dmg: 195, block: 120, inspirationGain: 2, analyzeGain: 1, kw: "解析", desc: "195 傷、120 盾與雙層靈感。" },
+          4: { id: "r_reconstruct", name: "秘術重構", seqTier: 4, cost: 12, dmg: 255, block: 150, consumeInspiration: 2, analyzeGain: 2, kw: "解析", desc: "255 傷、150 盾、拆解與解析。" },
+          2: { id: "r_omniscient", name: "洞察萬物", seqTier: 2, cost: 15, dmg: 345, block: 200, inspirationGain: 2, analyzeGain: 2, draw: 1, kw: "靈感", desc: "345 傷、200 盾、抽牌與解析。" },
+          0: { id: "r_tower", name: "全知白塔", seqTier: 0, cost: 10, dmg: 515, block: 280, consumeInspiration: 2, analyzeGain: 3, kw: "解析", desc: "515 傷、280 盾與全知解析。" }
         }
       }
     };
@@ -382,7 +422,6 @@
       return { seer: 0, demoness: 0, sailor: 0, monster: 0, midnight: 0, sun: 0, reader: 0 };
     }
 
-    // 54 題開局占卜測驗題庫（涵蓋 7 途徑權重）
     const QUIZ_THEMES = ["霧港", "夢境", "契約", "審判", "失控", "鏡像"];
     const QUIZ_BANK = [
       { id: "q01", theme: "霧港", q: "霧港起濃霧、碼頭燈塔熄滅時，你會先做什麼？", a: [{ t: "觀察風向與船影，先算下一步", w: { seer: 3, monster: 1 } }, { t: "借霧掩護摸清誰在暗處", w: { demoness: 3 } }, { t: "直接鳴笛衝破浪頭", w: { sailor: 3 } }, { t: "摸出硬幣賭這場霧會散", w: { monster: 3 } }, { t: "讓喧囂安靜下來，等夜色接管", w: { midnight: 3 } }, { t: "點燃火把驅散霧氣與邪祟", w: { sun: 3 } }, { t: "翻閱海圖與潮汐表推演航線", w: { reader: 3 } }] },
@@ -395,12 +434,11 @@
     for (let i = 6; i < 54; i++) {
       const base = QUIZ_BANK[i % 6];
       const theme = QUIZ_THEMES[i % QUIZ_THEMES.length];
-      const shift = i % base.a.length;
       QUIZ_BANK.push({
         id: `q${String(i + 1).padStart(2, "0")}`,
         theme,
-        q: `【${theme}試煉 #${i + 1}】${base.q}`,
-        a: base.a.map((opt, idx) => ({ t: opt.t + (idx === shift ? "（直覺首選）" : ""), w: opt.w }))
+        q: base.q,
+        a: base.a.map(opt => ({ t: opt.t, w: opt.w }))
       });
     }
 
@@ -428,6 +466,16 @@
     function computeRecommended3(scores) {
       const ranked = ALL_PATHWAY_IDS.slice().sort((a, b) => (scores[b] || 0) - (scores[a] || 0));
       return [ranked[0], ranked[1], ranked[2]].filter(Boolean);
+    }
+
+    function getCardVisualTier(card) {
+      const lv = card.level || 0;
+      const tier = typeof card.seqTier === "number" ? (9 - card.seqTier) : 0;
+      const score = tier + lv * 2;
+      if (score >= 7) return 3;
+      if (score >= 4) return 2;
+      if (score >= 1) return 1;
+      return 0;
     }
 
     const INTENT_LABELS = { attack: "攻擊", heavy: "重擊", guard: "凝護", curse: "污染", charge: "蓄力", shatter: "破盾", debuff: "易傷" };
@@ -479,11 +527,14 @@
     function getSeerRetentionRatio(seq) { return seq <= 4 ? 0.5 : seq <= 6 ? 0.4 : 0.3; }
     function readSave() {
       try {
-        const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !PATHWAYS[parsed.pathwayId] || !Array.isArray(parsed.activeDeck)) return null;
-        return parsed;
+        const keys = [SAVE_KEY, ...LEGACY_SAVE_KEYS];
+        for (const k of keys) {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && PATHWAYS[parsed.pathwayId] && Array.isArray(parsed.activeDeck)) return parsed;
+        }
+        return null;
       } catch (_e) { return null; }
     }
 
@@ -512,9 +563,14 @@
       const [stats, setStats] = useState({ totalTurns: 0, totalDamage: 0, clashPlays: 0 });
       const [showDeckModal, setShowDeckModal] = useState(false); const [pileModal, setPileModal] = useState(null);
       const [deckFilter, setDeckFilter] = useState("all");
-      const [logs, setLogs] = useState(["歡迎來到灰霧之上。先完成 5 題占卜測驗，再挑選共鳴途徑。"]);
+      const [logs, setLogs] = useState(["歡迎來到占卜俱樂部。先完成 5 題占卜，再挑選共鳴途徑。"]);
       const [hoveredCard, setHoveredCard] = useState(null);
-      const [enemyHit, setEnemyHit] = useState(false); const [playerHit, setPlayerHit] = useState(false); const [clashShake, setClashShake] = useState(false);
+      const [consumingUid, setConsumingUid] = useState(null);
+      const [enemyHit, setEnemyHit] = useState(false); const [enemyLunge, setEnemyLunge] = useState(false);
+      const [playerHit, setPlayerHit] = useState(false); const [clashShake, setClashShake] = useState(false);
+      const [beamFx, setBeamFx] = useState(null);
+      const [floatNums, setFloatNums] = useState([]);
+      const [endTurnPrompt, setEndTurnPrompt] = useState(false);
       const [combat, setCombat] = useState(null); const [market, setMarket] = useState(null); const [sanctuaryOpen, setSanctuaryOpen] = useState(false);
 
       const sfx = (kind) => audioRef.current.play(kind, soundEnabled);
@@ -532,7 +588,7 @@
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); setSavedMeta(payload); setSavedAt(stamp); } catch (_e) {}
       }, [pathwayId, soundEnabled, seq, bestSeq, hp, maxHp, maxSpirit, gold, digestion, madness, calmPotions, purgeCount, activeDeck, reserveDeck, activeAct, currentLocId, unlockedIdx, clearedLocs, victory, stats, logs]);
 
-      const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_SAVE_KEY); } catch (_e) {} setSavedMeta(null); setSavedAt(null); };
+      const clearSave = () => { try { [SAVE_KEY, ...LEGACY_SAVE_KEYS].forEach(k => localStorage.removeItem(k)); } catch (_e) {} setSavedMeta(null); setSavedAt(null); };
       const restartQuiz = () => { sfx("play"); setQuizQuestions(pickQuizQuestions(5)); setQuizStep(0); setQuizScores(emptyQuizScores()); setOfferedPathways(null); };
       const answerQuiz = (weights) => {
         sfx("buy");
@@ -555,23 +611,33 @@
         setActiveAct(data.activeAct || 1); setCurrentLocId(data.currentLocId || "a1_harbor");
         setUnlockedIdx(data.unlockedIdx || 0); setClearedLocs(data.clearedLocs || []);
         setVictory(Boolean(data.victory)); setStats(data.stats || { totalTurns: 0, totalDamage: 0, clashPlays: 0 });
-        setCombat(null); setMarket(null); setSanctuaryOpen(false);
+        setCombat(null); setMarket(null); setSanctuaryOpen(false); setEndTurnPrompt(false);
         setLogs([...(data.logs || []), `已讀取自動存檔（${data.savedAt || "本機"}）。`].slice(0, 45));
       };
 
       const triggerAnim = (setter, ms = 380) => { setter(false); requestAnimationFrame(() => { setter(true); setTimeout(() => setter(false), ms); }); };
+      const spawnFloat = (text, kind, xPct = 55, yPct = 36) => {
+        const id = `${Date.now()}_${Math.random()}`;
+        setFloatNums(prev => [...prev.slice(-6), { id, text, kind, xPct, yPct }]);
+        setTimeout(() => setFloatNums(prev => prev.filter(item => item.id !== id)), 860);
+      };
+      const triggerBeam = (side) => {
+        const id = `${Date.now()}_${side}`;
+        setBeamFx({ id, side });
+        setTimeout(() => setBeamFx(cur => (cur && cur.id === id ? null : cur)), 390);
+      };
       const addLog = (msg) => setLogs(prev => [msg, ...prev].slice(0, 45));
 
       const startGame = (pid) => {
         clearSave(); sfx("play");
         const p = PATHWAYS[pid];
-        const starter = [p.cards[0], p.cards[0], p.cards[1], p.cards[1], p.cards[2], p.cards[0]].map((c, idx) => makeCardInstance({ ...c, pathway: pid, pathwayName: p.name }, idx + 1));
+        const starter = [p.cards[0], p.cards[0], p.cards[1], p.cards[1], p.cards[2], p.cards[0]].map((c, idx) => makeCardInstance({ ...c, seqTier: 9, pathway: pid, pathwayName: p.name }, idx + 1));
         setPathwayId(pid); setSeq(9); setBestSeq(9); setHp(800); setMaxHp(800); setMaxSpirit(p.baseSpirit);
         setGold(90); setDigestion(0); setMadness(12); setCalmPotions(1); setPurgeCount(0);
         setActiveDeck(starter); setReserveDeck([]); setActiveAct(1); setCurrentLocId("a1_harbor"); setUnlockedIdx(0); setClearedLocs([]);
         setVictory(false); setShowSummaryModal(false); setStats({ totalTurns: 0, totalDamage: 0, clashPlays: 0 });
-        setCombat(null); setMarket(null); setSanctuaryOpen(false);
-        setLogs([`測驗共鳴後飲下「${p.name}」序列 9・${p.seqNames[9]} 魔藥（${p.passiveShort}）。`]);
+        setCombat(null); setMarket(null); setSanctuaryOpen(false); setEndTurnPrompt(false);
+        setLogs([`飲下魔藥，成為了序列 9・${p.seqNames[9]}的非凡者`]);
       };
 
       const highestUnlockedAct = useMemo(() => (unlockedIdx >= 12 ? 3 : unlockedIdx >= 6 ? 2 : 1), [unlockedIdx]);
@@ -584,7 +650,7 @@
 
       const enterLoc = (loc, idx) => {
         if (idx > unlockedIdx) return;
-        sfx("play"); setCurrentLocId(loc.id); setCombat(null); setMarket(null); setSanctuaryOpen(false);
+        sfx("play"); setCurrentLocId(loc.id); setCombat(null); setMarket(null); setSanctuaryOpen(false); setEndTurnPrompt(false);
         if (loc.type === "combat" || loc.type === "elite" || loc.type === "boss") {
           setCombat({
             locId: loc.id, locIdx: idx, title: loc.title, type: loc.type, enemyKind: loc.enemyKind || "mortal", intents: loc.intents,
@@ -612,7 +678,7 @@
           if (locIdx === LINEAR_LOCS.length - 1) { setVictory(true); setShowSummaryModal(true); sfx("promote"); }
           else if (locIdx >= 0) unlockNext(locIdx);
         }
-        setCombat(null); setMarket(null); setSanctuaryOpen(false);
+        setCombat(null); setMarket(null); setSanctuaryOpen(false); setEndTurnPrompt(false);
       };
 
       const monsterReroll = () => {
@@ -628,7 +694,7 @@
       const applyDamageToEnemy = (enemyHp, enemyBlock, rawDmg) => { const absorbed = Math.min(enemyBlock, rawDmg); return { nextHp: Math.max(0, enemyHp - Math.max(0, rawDmg - absorbed)), nextBlock: enemyBlock - absorbed }; };
 
       const playCard = (card) => {
-        if (!combat) return;
+        if (!combat || consumingUid) return;
         let inspiration = combat.inspiration || 0;
         let effectiveCost = card.cost;
         let inspiredBonusDmg = 0;
@@ -649,6 +715,7 @@
 
         if (combat.spirit < effectiveCost) return;
 
+        setConsumingUid(card.uid);
         const seqBonus = Math.max(0, (9 - seq) * 30);
         const madnessMult = madness >= 65 ? 1.35 : madness >= 35 ? 1.15 : 1;
         const highMad = madness >= 50;
@@ -671,12 +738,8 @@
           nextMadness = Math.max(0, nextMadness - card.purifyMadness);
           purified = true;
         }
-
         let nextVuln = combat.vulnerable;
-        if (card.cleanseVuln && nextVuln > 0) {
-          nextVuln = 0;
-          purified = true;
-        }
+        if (card.cleanseVuln && nextVuln > 0) { nextVuln = 0; purified = true; }
         if (purified) setMadness(nextMadness);
 
         const madDmgBonus = highMad && (card.kw === "絲線" || card.kw === "詛咒" || card.kw === "風暴" || card.kw === "命運" || card.kw === "沉寂" || card.kw === "烈陽") ? 40 : 0;
@@ -700,9 +763,15 @@
         if (card.id === "m_miracle" && nextJinx > 0) { jinxBurst = Math.round(nextJinx * 1.4); nextJinx = 0; }
 
         const totalDmg = baseDmg + burnDmg + jinxBurst;
-        if (totalDmg > 0) { sfx("hit"); triggerAnim(setEnemyHit, 360); setStats(s => ({ ...s, totalDamage: s.totalDamage + totalDmg })); }
-        else if ((card.block || 0) > 0) sfx("guard");
-        else sfx("play");
+        const gainedBlock = (card.block || 0) + madBlockBonus;
+        if (totalDmg > 0) {
+          sfx("hit"); triggerBeam("player"); triggerAnim(setEnemyHit, 380);
+          spawnFloat(`-${totalDmg}`, "enemy", 34, 34);
+          setStats(s => ({ ...s, totalDamage: s.totalDamage + totalDmg }));
+        } else if (gainedBlock > 0) {
+          sfx("guard");
+          spawnFloat(`+${gainedBlock} 盾`, "guard", 68, 34);
+        } else sfx("play");
 
         if (card.heal) setHp(h => Math.min(maxHp, h + card.heal));
         const nextSilenced = Math.max(combat.enemySilenced, card.silence || 0);
@@ -712,7 +781,7 @@
         const nextAnalyze = Math.min(5, (combat.analyze || 0) + (card.analyzeGain || 0));
 
         let actDigest = 5;
-        let nextTurnBlock = combat.turnBlockGain + (card.block || 0) + madBlockBonus;
+        let nextTurnBlock = combat.turnBlockGain + gainedBlock;
         if (pathwayId === "seer" && nextTurnBlock >= 100 && combat.turnBlockGain < 100) actDigest += 6;
         else if (pathwayId === "demoness" && ((card.curse || 0) + madCurseBonus) > 0) actDigest += 6;
         else if (pathwayId === "sailor" && nextCombo >= 2) actDigest += 6;
@@ -747,24 +816,39 @@
           if (drawPool.length < need) { drawPool = [...drawPool, ...discardPool]; discardPool = []; }
           nextHand.push(...drawPool.splice(0, need));
         }
-        if (hitRes.nextHp <= 0) {
-          if (pathwayId === "midnight") setHp(h => Math.min(maxHp, h + 60));
-          setGold(g => g + combat.rewardGold); setDigestion(d => Math.min(500, d + combat.rewardDigest));
-          addLog(`平定「${combat.title}」${pathwayId === "midnight" ? "（安魂回血 +60）" : ""}！獲得 ${combat.rewardGold} 金鎊。`);
-          leaveCurrentPanel(true, combat.locIdx); return;
-        }
-        setCombat({
-          ...combat, spirit: combat.spirit - effectiveCost, enemyHp: hitRes.nextHp,
-          enemyBlock: hitRes.nextBlock + (!combat.enemyPhase2 && nextPhase2 ? 120 : 0),
-          enemyPhase2: nextPhase2, clashCounter: nextClashCounter, jinx: nextJinx, enemySilenced: nextSilenced,
-          inspiration, analyze: nextAnalyze, vulnerable: nextVuln,
-          enemyIntimidated: nextIntimidated, intimidateSpiritBonus: nextIntimidateBonus, comboCount: nextCombo,
-          block: combat.block + (card.block || 0) + madBlockBonus, turnBlockGain: nextTurnBlock,
-          curse: combat.curse + (card.curse || 0) + madCurseBonus, hand: nextHand, drawPile: drawPool, discard: discardPool
+
+        setTimeout(() => {
+          setConsumingUid(null);
+          if (hitRes.nextHp <= 0) {
+            if (pathwayId === "midnight") setHp(h => Math.min(maxHp, h + 60));
+            setGold(g => g + combat.rewardGold); setDigestion(d => Math.min(500, d + combat.rewardDigest));
+            addLog(`平定「${combat.title}」${pathwayId === "midnight" ? "（安魂回血 +60）" : ""}！獲得 ${combat.rewardGold} 金鎊。`);
+            leaveCurrentPanel(true, combat.locIdx); return;
+          }
+          setCombat({
+            ...combat, spirit: combat.spirit - effectiveCost, enemyHp: hitRes.nextHp,
+            enemyBlock: hitRes.nextBlock + (!combat.enemyPhase2 && nextPhase2 ? 120 : 0),
+            enemyPhase2: nextPhase2, clashCounter: nextClashCounter, jinx: nextJinx, enemySilenced: nextSilenced,
+            inspiration, analyze: nextAnalyze, vulnerable: nextVuln,
+            enemyIntimidated: nextIntimidated, intimidateSpiritBonus: nextIntimidateBonus, comboCount: nextCombo,
+            block: combat.block + gainedBlock, turnBlockGain: nextTurnBlock,
+            curse: combat.curse + (card.curse || 0) + madCurseBonus, hand: nextHand, drawPile: drawPool, discard: discardPool
+          });
+        }, 280);
+      };
+
+      const requestEndTurn = () => {
+        if (!combat) return;
+        const hasAffordable = combat.hand.some(c => {
+          const eff = (pathwayId === "reader" && (combat.inspiration || 0) >= 2 && c.cost > combat.spirit) ? Math.max(0, c.cost - 10) : c.cost;
+          return eff <= combat.spirit;
         });
+        if (hasAffordable) { setEndTurnPrompt(true); return; }
+        endTurn();
       };
 
       const endTurn = () => {
+        setEndTurnPrompt(false);
         if (!combat) return;
         const p = PATHWAYS[pathwayId];
         const intent = combat.intents[(combat.turn - 1) % combat.intents.length];
@@ -793,18 +877,19 @@
             rawAtk = Math.round(rawAtk * 0.5);
             addLog(`【沉寂封鎖】壓制了「${intent.label}」的威脅！`);
           }
-          if (pathwayId === "sun" && (intent.type === "curse" || intent.type === "debuff")) {
-            rawAtk = Math.round(rawAtk * 0.75);
-          }
+          if (pathwayId === "sun" && (intent.type === "curse" || intent.type === "debuff")) rawAtk = Math.round(rawAtk * 0.75);
           if (combat.enemyPhase2) rawAtk = Math.round(rawAtk * 1.2);
           if (combat.clashCounter) rawAtk = Math.round(rawAtk * 1.15);
           if (combat.vulnerable > 0) rawAtk = Math.round(rawAtk * 1.25);
           if (combat.enemyIntimidated > 0) rawAtk = Math.round(rawAtk * 0.8);
           absorbed = Math.min(nextBlock, rawAtk); hpLoss = Math.max(0, rawAtk - absorbed); nextBlock -= absorbed;
-          if (hpLoss > 0) { sfx("hurt"); triggerAnim(setPlayerHit, 420); } else if (absorbed > 0) sfx("guard");
+          triggerAnim(setEnemyLunge, 420);
+          triggerBeam("enemy");
+          if (hpLoss > 0) { sfx("hurt"); triggerAnim(setPlayerHit, 420); spawnFloat(`-${hpLoss}`, "player", 68, 30); }
+          else if (absorbed > 0) { sfx("guard"); spawnFloat(`格擋 ${absorbed}`, "guard", 68, 30); }
           if (pathwayId === "demoness" && absorbed > 0) {
             const reflectDmg = Math.round(absorbed * (seq <= 6 ? 0.4 : 0.25));
-            enemyHp = Math.max(0, enemyHp - reflectDmg); triggerAnim(setEnemyHit, 320);
+            enemyHp = Math.max(0, enemyHp - reflectDmg); triggerAnim(setEnemyHit, 320); spawnFloat(`反折 -${reflectDmg}`, "enemy", 34, 30);
             setDigestion(d => Math.min(500, d + 6)); setStats(s => ({ ...s, totalDamage: s.totalDamage + reflectDmg }));
           }
           addLog(`敵方「${intent.label}」造成 ${rawAtk} 傷害（格擋 ${absorbed}，承受 ${hpLoss}）。`);
@@ -839,7 +924,7 @@
         if (gold < cost) return;
         sfx("buy"); const s = market.seed + 29; setGold(g => g - cost); setMarket({ ...market, paidRerollCount: market.paidRerollCount + 1, seed: s, items: rollMarketItems(pathwayId, s) });
       };
-      const buyMarketCard = (item) => { if (gold < item.price) return; sfx("buy"); setGold(g => g - item.price); setReserveDeck(prev => [...prev, makeCardInstance(item, Date.now() % 10000)]); if (item.isClash) setMadness(m => Math.min(100, m + 6)); setMarket({ ...market, items: market.items.filter(x => x.slotId !== item.slotId) }); };
+      const buyMarketCard = (item) => { if (gold < item.price) return; sfx("buy"); setGold(g => g - item.price); setReserveDeck(prev => [...prev, makeCardInstance({ ...item, seqTier: 9 }, Date.now() % 10000)]); if (item.isClash) setMadness(m => Math.min(100, m + 6)); setMarket({ ...market, items: market.items.filter(x => x.slotId !== item.slotId) }); };
       const buyCalmPotion = () => { if (gold < CALM_POTION_COST) return; sfx("buy"); setGold(g => g - CALM_POTION_COST); setCalmPotions(c => c + 1); };
       const upgradeCard = (card, isActive) => {
         if (gold < UPGRADE_COST || (card.level || 0) >= 2) return;
@@ -864,7 +949,7 @@
         setMaxSpirit(ms => ms + rule.spiritGain); setMadness(m => Math.min(100, m + rule.madnessAdd)); setDigestion(d => Math.max(0, d - rule.needDigestion));
         setSeq(nextSeq); setBestSeq(bs => Math.min(bs, nextSeq));
         const unlock = p.unlockCards[nextSeq];
-        if (unlock) setActiveDeck(prev => [...prev, makeCardInstance({ ...unlock, pathway: pathwayId, pathwayName: p.name }, Date.now() % 100000)]);
+        if (unlock) setActiveDeck(prev => [...prev, makeCardInstance({ ...unlock, seqTier: nextSeq, pathway: pathwayId, pathwayName: p.name }, Date.now() % 100000)]);
       };
 
       const currentPurgeCost = PURGE_COSTS[Math.min(purgeCount, PURGE_COSTS.length - 1)];
@@ -879,8 +964,8 @@
             <div className="card" style={{ marginBottom: 16 }}>
               <div className="row">
                 <div>
-                  <h1 style={{ margin: "0 0 6px" }}>灰霧之上</h1>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>七途徑三幕版｜題庫共 {QUIZ_BANK.length} 題（已納入太陽與讀書人途徑），5 題占卜後挑出 3 條共鳴途徑。</p>
+                  <h1 style={{ margin: "0 0 4px" }}>占卜俱樂部</h1>
+                  {!offeredPathways && <p style={{ margin: 0, color: "var(--muted)" }}>灰霧深處的五道低語，將映照你與哪一條途徑共鳴。</p>}
                 </div>
                 <div className="row"><button className="btn" onClick={() => setSoundEnabled(v => !v)}>{soundEnabled ? "音效：開" : "音效：靜音"}</button><NodeIcon type="sanctuary" /></div>
               </div>
@@ -896,33 +981,22 @@
             )}
             {!offeredPathways ? (
               <div className="card">
-                <div className="row" style={{ marginBottom: 10 }}><span className="tag own">灰霧占卜測驗・第 {quizStep + 1} / {quizQuestions.length} 題</span><span className="tag">主題：{curQ.theme}</span></div>
+                <div className="row" style={{ marginBottom: 10 }}><span className="tag own">第 {quizStep + 1} / {quizQuestions.length} 問</span></div>
                 <h2 style={{ margin: "0 0 14px" }}>{curQ.q}</h2>
                 <div style={{ display: "grid", gap: 10 }}>{curQ.a.map((opt, idx) => (<button key={idx} className="quiz-opt" onClick={() => answerQuiz(opt.w)}>{opt.t}</button>))}</div>
-                <div className="row" style={{ marginTop: 14 }}><button className="btn" onClick={restartQuiz}>重新抽題</button></div>
               </div>
             ) : (
-              <div>
-                <div className="card" style={{ marginBottom: 14 }}>
-                  <div className="row">
-                    <div><h2 style={{ margin: "0 0 4px", color: "var(--gold)" }}>占卜共鳴結果：請挑選 1 條途徑</h2><p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>涵蓋占卜家、魔女、水手、怪物、黑夜、太陽與讀書人途徑。</p></div>
-                    <button className="btn" onClick={restartQuiz}>重測 5 題</button>
-                  </div>
-                </div>
-                <div className="grid-3">
-                  {offeredPathways.map((pid, idx) => {
-                    const pw = PATHWAYS[pid];
-                    return (
-                      <div key={pw.id} className="card pathway-card" role="button" tabIndex={0} onClick={() => startGame(pw.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") startGame(pw.id); }}>
-                        <div className="art-banner"><PathwayArt id={pw.id} size={62} /></div>
-                        <div className="row"><span className="tag">{idx === 0 ? "最高共鳴" : pw.badge}</span><span className="tag own">靈性 {pw.baseSpirit}｜+{pw.spiritRegen}/回</span></div>
-                        <h2 style={{ margin: "10px 0 6px" }}>{pw.name}</h2>
-                        <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 8px" }}>{pw.desc}</p>
-                        <span className="tag passive">{pw.passiveShort}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="grid-3">
+                {offeredPathways.map((pid) => {
+                  const pw = PATHWAYS[pid];
+                  return (
+                    <div key={pw.id} className="card pathway-card" role="button" tabIndex={0} onClick={() => startGame(pw.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") startGame(pw.id); }}>
+                      <div className="art-banner"><PathwayArt id={pw.id} size={68} /></div>
+                      <h2 style={{ margin: "4px 0 8px", textAlign: "center" }}>{pw.shortName}</h2>
+                      <p style={{ color: "var(--muted)", fontSize: 14, margin: 0, lineHeight: 1.6 }}>{pw.novelDesc.slice(0, 80)}</p>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -946,6 +1020,11 @@
 
       return (
         <div className={`app ${clashShake ? "clash-shake" : ""}`}>
+          {beamFx && <div key={beamFx.id} className={`beam-fx ${beamFx.side}`} />}
+          {floatNums.map(fn => (
+            <div key={fn.id} className={`float-dmg ${fn.kind}`} style={{ left: `${fn.xPct}%`, top: `${fn.yPct}%` }}>{fn.text}</div>
+          ))}
+
           {victory && (
             <div className="victory-banner">
               <h2 style={{ margin: "0 0 8px", color: "var(--gold)" }}>登臨灰霧之巔</h2>
@@ -977,34 +1056,36 @@
             </div>
           </div>
 
-          <div className="card" style={{ marginBottom: 14 }}>
-            <div className="row"><strong>灰霧之上・三幕進程（本幕建議：{actInfo.recSeq}）</strong><span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "失控高壓：傷害 +35%，達 100% 將反噬" : madness >= 50 ? "失控共鳴：解鎖特殊牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "靈性平穩"}</span></div>
-            <div className="act-tabs">{ACTS.map(a => <button key={a.id} disabled={unlockedIdx < a.startIdx} className={`act-tab ${activeAct === a.id ? "active" : ""}`} onClick={() => setActiveAct(a.id)}>{a.title}</button>)}</div>
-            <div className="linear-map">
-              {visibleLocs.map((loc, localIdx) => {
-                const globalIdx = actInfo.startIdx + localIdx; const isLocked = globalIdx > unlockedIdx; const isCleared = !loc.repeatable && clearedLocs.includes(loc.id);
-                return (
-                  <div key={loc.id} className="map-step">
-                    <button disabled={isLocked} className={`loc-btn ${isCleared ? "cleared" : ""} ${loc.repeatable && !isLocked ? "repeatable" : ""} ${currentLocId === loc.id ? "current" : ""}`} onClick={() => enterLoc(loc, globalIdx)}>
-                      <div className="node-head"><strong style={{ fontSize: 14 }}>{loc.title}</strong><NodeIcon type={loc.type} /></div>
-                      <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        {isLocked && <span className="tag">未解鎖</span>}
-                        {loc.repeatable && !isLocked && <span className="repeat-badge">可重複造訪</span>}
-                        {loc.type === "elite" && !isLocked && !isCleared && <span className="elite-badge">精英</span>}
-                        {isCleared && <span className="tag">已平定</span>}
-                      </div>
-                    </button>
-                    {localIdx < visibleLocs.length - 1 && <span className="map-arrow">→</span>}
-                  </div>
-                );
-              })}
+          {!combat && (
+            <div className="card" style={{ marginBottom: 14 }}>
+              <div className="row"><strong>灰霧之上・三幕進程（本幕建議：{actInfo.recSeq}）</strong><span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "失控高壓：傷害 +35%，達 100% 將反噬" : madness >= 50 ? "失控共鳴：解鎖特殊牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "靈性平穩"}</span></div>
+              <div className="act-tabs">{ACTS.map(a => <button key={a.id} disabled={unlockedIdx < a.startIdx} className={`act-tab ${activeAct === a.id ? "active" : ""}`} onClick={() => setActiveAct(a.id)}>{a.title}</button>)}</div>
+              <div className="linear-map">
+                {visibleLocs.map((loc, localIdx) => {
+                  const globalIdx = actInfo.startIdx + localIdx; const isLocked = globalIdx > unlockedIdx; const isCleared = !loc.repeatable && clearedLocs.includes(loc.id);
+                  return (
+                    <div key={loc.id} className="map-step">
+                      <button disabled={isLocked} className={`loc-btn ${isCleared ? "cleared" : ""} ${loc.repeatable && !isLocked ? "repeatable" : ""} ${currentLocId === loc.id ? "current" : ""}`} onClick={() => enterLoc(loc, globalIdx)}>
+                        <div className="node-head"><strong style={{ fontSize: 14 }}>{loc.title}</strong><NodeIcon type={loc.type} /></div>
+                        <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {isLocked && <span className="tag">未解鎖</span>}
+                          {loc.repeatable && !isLocked && <span className="repeat-badge">可重複造訪</span>}
+                          {loc.type === "elite" && !isLocked && !isCleared && <span className="elite-badge">精英</span>}
+                          {isCleared && <span className="tag">已平定</span>}
+                        </div>
+                      </button>
+                      {localIdx < visibleLocs.length - 1 && <span className="map-arrow">→</span>}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {combat && curIntent && (
-            <div className="card" style={{ marginBottom: 14 }}>
+            <div className="card combat-arena" style={{ marginBottom: 14 }}>
               <div className="combat-split">
-                <div className="enemy-box">
+                <div className={`enemy-box ${enemyLunge ? "lunge" : ""}`}>
                   <EnemyArt type={combat.type} isHit={enemyHit} />
                   <div style={{ flex: 1 }}>
                     <div className="row" style={{ marginBottom: 6 }}>
@@ -1037,19 +1118,27 @@
               <div className="hand">
                 {combat.hand.map(card => {
                   const previewCost = (pathwayId === "reader" && (combat.inspiration || 0) >= 2 && card.cost > combat.spirit) ? Math.max(0, card.cost - 10) : card.cost;
+                  const tier = getCardVisualTier(card);
+                  const tierClass = tier >= 3 ? "tier-myth" : tier === 2 ? "tier-high" : tier === 1 ? "tier-mid" : "";
+                  const isConsuming = consumingUid === card.uid;
                   return (
-                    <button key={card.uid} className={`play-card ${cardMadClass}`} disabled={combat.spirit < previewCost} onMouseEnter={() => setHoveredCard(card.uid)} onMouseLeave={() => setHoveredCard(null)} onClick={() => playCard(card)}>
+                    <button key={card.uid} className={`play-card ${tierClass} ${cardMadClass} ${isConsuming ? "consuming" : ""}`} disabled={combat.spirit < previewCost || Boolean(consumingUid)} onMouseEnter={() => setHoveredCard(card.uid)} onMouseLeave={() => setHoveredCard(null)} onClick={() => playCard(card)}>
                       <div>
                         <div className="row"><strong className="card-title">{distortText(card.name, madness, hoveredCard === card.uid)}{card.level > 0 ? ` +${card.level}` : ""}</strong><span className="tag">{previewCost} 靈性</span></div>
-                        <CardArt kw={card.kw} />
-                        <div><span className="tag">{card.kw}</span>{card.level > 0 && <span className="tag upg">強化</span>}{card.pathway && card.pathway !== pathwayId && <span className="tag clash">異途共鳴</span>}</div>
+                        <CardArt kw={card.kw} tier={tier} />
+                        <div>
+                          <span className="tag">{card.kw}</span>
+                          {typeof card.seqTier === "number" && card.seqTier < 9 && <span className="tag seq-badge">序列 {card.seqTier}</span>}
+                          {card.level > 0 && <span className="tag upg">+{card.level}</span>}
+                          {card.pathway && card.pathway !== pathwayId && <span className="tag clash">異途共鳴</span>}
+                        </div>
                         <p className="card-desc" style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>{distortText(card.desc, madness, hoveredCard === card.uid)}</p>
                       </div>
                     </button>
                   );
                 })}
               </div>
-              <div style={{ marginTop: 12 }}><button className={`btn primary ${noPlayableCard ? "end-turn-pulse" : ""}`} onClick={endTurn}>結束回合</button></div>
+              <div style={{ marginTop: 12 }}><button className={`btn primary ${noPlayableCard ? "end-turn-pulse" : ""}`} onClick={requestEndTurn}>結束回合</button></div>
             </div>
           )}
 
@@ -1063,7 +1152,7 @@
                   <button className="btn" onClick={() => leaveCurrentPanel(false)}>離開黑市</button>
                 </div>
               </div>
-              <div className="grid-3" style={{ marginTop: 12 }}>{market.items.map(item => (<div key={item.slotId} className="card" style={{ background: "var(--panel-2)" }}><div className="row"><strong>{item.name}</strong><span className="tag">{item.cost} 靈性</span></div><CardArt kw={item.kw} /><p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p><button className="btn primary" disabled={gold < item.price} onClick={() => buyMarketCard(item)}>購入（{item.price} 金鎊）</button></div>))}</div>
+              <div className="grid-3" style={{ marginTop: 12 }}>{market.items.map(item => (<div key={item.slotId} className="card" style={{ background: "var(--panel-2)" }}><div className="row"><strong>{item.name}</strong><span className="tag">{item.cost} 靈性</span></div><CardArt kw={item.kw} tier={0} /><p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p><button className="btn primary" disabled={gold < item.price} onClick={() => buyMarketCard(item)}>購入（{item.price} 金鎊）</button></div>))}</div>
             </div>
           )}
 
@@ -1084,11 +1173,24 @@
 
           <div className="card"><strong style={{ display: "block", marginBottom: 6 }}>命運紀錄</strong><div className="log">{logs.map((l, i) => <div key={i}>{l}</div>)}</div></div>
 
+          {endTurnPrompt && (
+            <div className="modal-backdrop" onClick={() => setEndTurnPrompt(false)}>
+              <div className="modal" style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
+                <h2 style={{ margin: "0 0 8px", color: "var(--gold)" }}>尚有剩餘靈性</h2>
+                <p style={{ color: "var(--muted)", margin: "0 0 16px" }}>目前靈性（{currentSpirit}）仍足夠支付手牌費用，確定要結束本回合嗎？</p>
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                  <button className="btn" onClick={() => setEndTurnPrompt(false)}>返回出牌</button>
+                  <button className="btn primary" onClick={endTurn}>仍要結束回合</button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {pileModal && combat && (
             <div className="modal-backdrop" onClick={() => setPileModal(null)}>
               <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="row"><h2 style={{ margin: 0 }}>{pileModal === "draw" ? "抽牌堆" : "棄牌堆"}（{(pileModal === "draw" ? combat.drawPile : combat.discard).length}）</h2><button className="btn" onClick={() => setPileModal(null)}>關閉</button></div>
-                <div className="hand">{(pileModal === "draw" ? combat.drawPile : combat.discard).map((c, idx) => (<div key={`${c.uid}_${idx}`} className="play-card"><div><div className="row"><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><span className="tag">{c.cost} 靈性</span></div><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div></div>))}</div>
+                <div className="hand">{(pileModal === "draw" ? combat.drawPile : combat.discard).map((c, idx) => { const t = getCardVisualTier(c); return (<div key={`${c.uid}_${idx}`} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div><div className="row"><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><span className="tag">{c.cost} 靈性</span></div><CardArt kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div></div>); })}</div>
               </div>
             </div>
           )}
@@ -1115,9 +1217,9 @@
                 <div className="row"><h2 style={{ margin: 0 }}>牌組整備（強化 {UPGRADE_COST} 金鎊｜剔除 {currentPurgeCost} 金鎊）</h2><button className="btn" onClick={() => setShowDeckModal(false)}>關閉</button></div>
                 <div className="row" style={{ margin: "10px 0" }}>{["all", ...ALL_PATHWAY_IDS].map(f => <button key={f} className={`btn ${deckFilter === f ? "primary" : ""}`} onClick={() => setDeckFilter(f)}>{f === "all" ? "全部" : PATHWAYS[f].name}</button>)}</div>
                 <h3>出戰牌組（{activeDeck.length}）</h3>
-                <div className="hand">{activeDeck.map(c => (<div key={c.uid} className="play-card"><div><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" disabled={gold < UPGRADE_COST || (c.level || 0) >= 2} onClick={() => upgradeCard(c, true)}>強化（{UPGRADE_COST}）</button><button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button></div></div>))}</div>
+                <div className="hand">{activeDeck.map(c => { const t = getCardVisualTier(c); return (<div key={c.uid} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" disabled={gold < UPGRADE_COST || (c.level || 0) >= 2} onClick={() => upgradeCard(c, true)}>強化（{UPGRADE_COST}）</button><button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button></div></div>); })}</div>
                 <h3 style={{ marginTop: 16 }}>封存牌組（{reserveDeck.length}）</h3>
-                <div className="hand">{filteredReserve.map(c => (<div key={c.uid} className="play-card"><div><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button><button className="btn danger" disabled={gold < currentPurgeCost} onClick={() => purgeReserveCard(c.uid)}>剔除（{currentPurgeCost}）</button></div></div>))}</div>
+                <div className="hand">{filteredReserve.map(c => { const t = getCardVisualTier(c); return (<div key={c.uid} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button><button className="btn danger" disabled={gold < currentPurgeCost} onClick={() => purgeReserveCard(c.uid)}>剔除（{currentPurgeCost}）</button></div></div>); })}</div>
               </div>
             </div>
           )}
