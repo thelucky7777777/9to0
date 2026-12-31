@@ -94,16 +94,27 @@
       display: flex; align-items: center; justify-content: center;
       margin-bottom: 12px; overflow: hidden; border-radius: 4px;
     }
-    /* 戰鬥／黑市／牌組卡面完整顯示 */
+
+    /* 統一戰鬥／黑市／牌組卡面外框：1:1 滿版、內陰影、黃銅細邊 */
     .card-art {
       width: 100%;
-      aspect-ratio: 4 / 3;
-      min-height: 118px;
-      max-height: 185px;
-      border: 1px solid #3c475c;
-      background: linear-gradient(160deg, #131822 0%, #202838 100%);
+      aspect-ratio: 1 / 1;
+      border: 1px solid rgba(201, 155, 78, 0.45);
+      background: #0d1118;
       display: flex; align-items: center; justify-content: center;
-      margin: 6px 0 8px; overflow: hidden; border-radius: 3px; position: relative;
+      margin: 8px 0 8px;
+      overflow: hidden;
+      border-radius: 4px;
+      position: relative;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .card-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px rgba(240, 202, 125, 0.18), inset 0 0 22px rgba(6, 8, 13, 0.45);
     }
     .smart-img {
       width: 100%;
@@ -118,6 +129,11 @@
     .smart-img.cover {
       object-fit: cover;
       object-position: center;
+    }
+    /* 針對自帶塔羅邊框的插圖做等比微放大，消除雙層框感 */
+    .smart-img.trim-frame {
+      transform: scale(1.22);
+      transform-origin: center center;
     }
 
     .save-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(90deg, rgba(44, 34, 18, 0.92), rgba(22, 27, 38, 0.96)); border: 1px solid var(--brass); border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; }
@@ -197,7 +213,6 @@
       .app { padding: 10px; }
       .sts-panel { padding: 12px; }
       .art-banner { max-height: 240px; }
-      .card-art { aspect-ratio: 1 / 1; min-height: 112px; max-height: 165px; }
       .avatar-pedestal { width: 84px; height: 84px; }
       .avatar-side { gap: 10px; }
       .hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -296,6 +311,9 @@
     const PURGE_COSTS = [25, 40, 60, 80];
     const UPGRADE_COST = 35;
     const CALM_POTION_COST = 35;
+
+    // 圖片若自帶外框／留白，列入此清單即會自動等比微放大裁邊，確保與滿版卡面視覺一致
+    const TRIM_FRAME_CARD_IDS = new Set(["s_divine"]);
 
     function withAssetVer(path) {
       if (!path) return null;
@@ -421,7 +439,7 @@
       return <canvas ref={ref} className="stage-canvas" />;
     }
 
-    function SmartArt({ assetPath, fallback, fit = "cover", alt = "" }) {
+    function SmartArt({ assetPath, fallback, fit = "cover", trimFrame = false, alt = "" }) {
       const [failed, setFailed] = useState(false);
       const src = useMemo(() => withAssetVer(assetPath), [assetPath]);
       useEffect(() => { setFailed(false); }, [src]);
@@ -433,7 +451,7 @@
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
-            className={`smart-img ${fit === "contain" ? "contain" : "cover"}`}
+            className={`smart-img ${fit === "contain" ? "contain" : "cover"} ${trimFrame ? "trim-frame" : ""}`}
           />
         );
       }
@@ -481,21 +499,26 @@
       }[kw] || ["#1c2230", "#f0ca7d"];
       const strokeC = tier >= 3 ? "#ffd25a" : tier === 2 ? "#e2aaff" : palette[1];
       const fallback = (
-        <svg width="100%" height="100%" viewBox="0 0 220 140" fill="none" preserveAspectRatio="xMidYMid slice">
-          <rect width="220" height="140" fill={palette[0]} />
+        <svg width="100%" height="100%" viewBox="0 0 220 220" fill="none" preserveAspectRatio="xMidYMid slice">
+          <rect width="220" height="220" fill={palette[0]} />
           <radialGradient id={`g_${kw}_${id || "x"}`} cx="50%" cy="50%" r="60%">
             <stop offset="0%" stopColor={strokeC} stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#090c12" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#090c12" stopOpacity="0.88" />
           </radialGradient>
-          <rect width="220" height="140" fill={`url(#g_${kw}_${id || "x"})`} />
-          <circle cx="110" cy="70" r="42" stroke={strokeC} strokeWidth="1.4" strokeDasharray="4 4" opacity="0.65" />
-          <path d="M70 70 L110 34 L150 70 L110 106 Z" stroke={strokeC} strokeWidth="2.2" fill="rgba(0,0,0,0.28)" />
-          <circle cx="110" cy="70" r="9" fill={strokeC} />
+          <rect width="220" height="220" fill={`url(#g_${kw}_${id || "x"})`} />
+          <circle cx="110" cy="110" r="68" stroke={strokeC} strokeWidth="1.8" strokeDasharray="6 5" opacity="0.65" />
+          <path d="M52 110 L110 52 L168 110 L110 168 Z" stroke={strokeC} strokeWidth="2.6" fill="rgba(0,0,0,0.32)" />
+          <circle cx="110" cy="110" r="14" fill={strokeC} />
         </svg>
       );
       return (
         <div className="card-art" style={tier >= 3 ? { borderColor: "#ffd25a" } : tier === 2 ? { borderColor: "#c678dd" } : undefined}>
-          <SmartArt assetPath={id ? `./assets/cards/${id}.webp` : null} fallback={fallback} fit="contain" />
+          <SmartArt
+            assetPath={id ? `./assets/cards/${id}.webp` : null}
+            fallback={fallback}
+            fit="cover"
+            trimFrame={Boolean(id && TRIM_FRAME_CARD_IDS.has(id))}
+          />
         </div>
       );
     }
