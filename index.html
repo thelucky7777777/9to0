@@ -61,8 +61,9 @@
       background: linear-gradient(180deg, #252d3c 0%, #171c26 100%);
       color: var(--text); border: 1px solid #48556e; border-radius: 3px;
       padding: 7px 13px; cursor: pointer; font-size: 13.5px; font-weight: 600;
-      transition: .14s; display: inline-flex; align-items: center; gap: 6px;
+      transition: .14s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
+    .btn.icon-btn { width: 38px; height: 36px; padding: 0; }
     .btn:hover:not(:disabled) { border-color: var(--brass-bright); color: #fff6dc; transform: translateY(-1px); }
     .btn:disabled { opacity: .42; cursor: not-allowed; }
     .btn.primary { background: linear-gradient(180deg, #4b3818 0%, #2b200e 100%); border-color: var(--brass); color: #ffe7ad; }
@@ -370,6 +371,24 @@
     function withAssetVer(path) {
       if (!path) return null;
       return `${path}${path.includes("?") ? "&" : "?"}v=${ASSET_VER}`;
+    }
+
+    function SoundIcon({ enabled }) {
+      if (enabled) {
+        return (
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.5h3.8L13 5v14l-5.2-4.5H4v-5z" fill="#f0ca7d" />
+            <path d="M16.5 8.5a5 5 0 0 1 0 7" stroke="#f0ca7d" strokeWidth="2" strokeLinecap="round" />
+            <path d="M19.3 6a8.8 8.8 0 0 1 0 12" stroke="#f0ca7d" strokeWidth="1.8" strokeLinecap="round" opacity="0.85" />
+          </svg>
+        );
+      }
+      return (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 9.5h3.8L13 5v14l-5.2-4.5H4v-5z" fill="#98a3b8" />
+          <path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5" stroke="#ff7b8b" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
     }
 
     class ErrorBoundary extends React.Component {
@@ -1327,7 +1346,10 @@
                     </p>
                   )}
                 </div>
-                <div className="row"><button className="btn" onClick={() => setSoundEnabled(v => !v)}>{soundEnabled ? "音效：開" : "音效：靜音"}</button><NodeIcon type="sanctuary" /></div>
+                <div className="row">
+                  <button className="btn icon-btn" aria-label={soundEnabled ? "靜音" : "開啟音效"} title={soundEnabled ? "音效已開啟（點擊靜音）" : "音效已靜音（點擊開啟）"} onClick={() => setSoundEnabled(v => !v)}><SoundIcon enabled={soundEnabled} /></button>
+                  <NodeIcon type="sanctuary" />
+                </div>
               </div>
             </div>
             {savedMeta && metaPath && (
@@ -1399,7 +1421,7 @@
               <div className="row">
                 <button className="btn ok" disabled={calmPotions <= 0 || madness <= 0} onClick={useCalmPotion}>鎮靜劑（{calmPotions}）</button>
                 <button className="btn" onClick={() => setShowDeckModal(true)}>牌組整備（{activeDeck.length}／{reserveDeck.length}）</button>
-                <button className="btn" onClick={() => setSoundEnabled(v => !v)}>{soundEnabled ? "音效開" : "靜音"}</button>
+                <button className="btn icon-btn" aria-label={soundEnabled ? "靜音" : "開啟音效"} title={soundEnabled ? "音效已開啟（點擊靜音）" : "音效已靜音（點擊開啟）"} onClick={() => setSoundEnabled(v => !v)}><SoundIcon enabled={soundEnabled} /></button>
                 <button className="btn" onClick={() => { clearSave(); setPathwayId(null); restartQuiz(); }}>重開</button>
               </div>
             </div>
