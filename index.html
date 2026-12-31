@@ -568,9 +568,9 @@
         passiveShort: "靈視預知＋替身留影", baseSpirit: 35, spiritRegen: 30,
         seqNames: { 9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師", 4: "詭法師", 3: "古代學者", 2: "奇蹟師", 1: "詭秘侍者", 0: "愚者" },
         cards: [
-          { id: "s_divine", name: "靈擺占卜", cost: 10, dmg: 60, block: 50, kw: "占卜", desc: "60 傷害、50 護盾。沸騰≥50% 額外 +30 盾。" },
+          { id: "s_divine", name: "靈擺占卜", cost: 10, dmg: 60, block: 50, kw: "占卜", desc: "60 傷害、50 護盾。失控≥50% 額外 +30 盾。" },
           { id: "s_paper", name: "紙人替身", cost: 10, dmg: 0, block: 120, draw: 1, kw: "替身", desc: "120 護盾並抽 1 張牌。" },
-          { id: "s_thread", name: "靈線牽引", cost: 20, dmg: 140, block: 40, kw: "絲線", desc: "140 傷害與 40 護盾。沸騰≥50% 傷害 +40。" }
+          { id: "s_thread", name: "靈線牽引", cost: 20, dmg: 140, block: 40, kw: "絲線", desc: "140 傷害與 40 護盾。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
           8: { id: "s_jump", name: "火焰跳躍", seqTier: 8, cost: 10, dmg: 120, block: 80, kw: "占卜", desc: "120 傷害與 80 護盾。" },
@@ -586,9 +586,9 @@
         passiveShort: "黑炎蝕骨＋鏡界反折", baseSpirit: 30, spiritRegen: 28,
         seqNames: { 9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女", 4: "絕望魔女", 3: "不老魔女", 2: "災難魔女", 1: "末日魔女", 0: "魔女" },
         cards: [
-          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "80 傷害並施加 20 蝕骨。沸騰≥50% 額外 +15 蝕骨。" },
+          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "80 傷害並施加 20 蝕骨。失控≥50% 額外 +15 蝕骨。" },
           { id: "d_mirror", name: "鏡像折射", cost: 10, dmg: 40, block: 90, kw: "鏡面", desc: "90 護盾並造成 40 傷害。" },
-          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "100 傷害與 40 蝕骨。沸騰≥50% 傷害 +40。" }
+          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "100 傷害與 40 蝕骨。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
           8: { id: "d_blade", name: "隱形刺殺", seqTier: 8, cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "140 傷害與 20 蝕骨。" },
@@ -604,7 +604,7 @@
         passiveShort: "怒濤連擊＋威懾蓄勢", baseSpirit: 28, spiritRegen: 25,
         seqNames: { 9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者", 4: "災難主祭", 3: "海王", 2: "天災", 1: "雷神", 0: "暴君" },
         cards: [
-          { id: "w_gale", name: "狂瀾重擊", cost: 10, dmg: 100, block: 20, kw: "風暴", desc: "100 傷害與 20 護盾。沸騰≥50% 傷害 +40。" },
+          { id: "w_gale", name: "狂瀾重擊", cost: 10, dmg: 100, block: 20, kw: "風暴", desc: "100 傷害與 20 護盾。失控≥50% 傷害 +40。" },
           { id: "w_bolt", name: "怒濤雷霆", cost: 20, dmg: 180, block: 0, kw: "雷霆", desc: "180 傷害，高階威力更強。" },
           { id: "w_tide", name: "海嘯護壁", cost: 10, dmg: 30, block: 100, kw: "狂暴", desc: "100 護盾並造成 30 傷害。" }
         ],
@@ -618,12 +618,12 @@
       },
       monster: {
         id: "monster", name: "怪物途徑", shortName: "怪物", focusBadge: "改命＆轉嫁",
-        novelDesc: "命運之河總是偏愛荒誕的轉折，你把自身的沸騰化作厄運，靜候對手自食其果。",
+        novelDesc: "命運之河總是偏愛荒誕的轉折，你把自身的失控化作厄運，靜候對手自食其果。",
         passiveShort: "改命重抽＋厄運轉嫁", baseSpirit: 32, spiritRegen: 27,
         seqNames: { 9: "怪物", 8: "幸運兒", 7: "災厄師", 6: "撰寫者", 5: "贏家", 4: "厄運法師", 3: "混亂導師", 2: "先知", 1: "命運蛇", 0: "命運之輪" },
         cards: [
           { id: "m_wheel", name: "命運撥輪", cost: 10, dmg: 70, block: 40, jinx: 15, kw: "命運", desc: "70 傷害、40 護盾並施加 15 層厄運。" },
-          { id: "m_shift", name: "厄運轉嫁", cost: 10, dmg: 20, block: 60, jinx: 25, shiftMadness: 8, kw: "厄運", desc: "轉嫁 8% 沸騰為 25 層厄運與 60 護盾。" },
+          { id: "m_shift", name: "厄運轉嫁", cost: 10, dmg: 20, block: 60, jinx: 25, shiftMadness: 8, kw: "厄運", desc: "轉嫁 8% 失控為 25 層厄運與 60 護盾。" },
           { id: "m_miracle", name: "逢凶化吉", cost: 20, dmg: 130, block: 50, jinx: 20, kw: "命運", desc: "130 傷害、50 護盾並引爆厄運。" }
         ],
         unlockCards: {
@@ -655,15 +655,15 @@
       sun: {
         id: "sun", name: "太陽途徑", shortName: "太陽", focusBadge: "破盾＆淨化",
         novelDesc: "白晝與聖歌焚盡陰影，凡是亡靈與異象之物，在烈陽面前無所遁形。",
-        passiveShort: "烈陽特攻＋淨化沸騰", baseSpirit: 30, spiritRegen: 26,
+        passiveShort: "烈陽特攻＋淨化失控", baseSpirit: 30, spiritRegen: 26,
         seqNames: { 9: "歌頌者", 8: "祈光人", 7: "太陽神官", 6: "公證人", 5: "光之祭司", 4: "無暗者", 3: "正義導師", 2: "逐光者", 1: "純白天使", 0: "太陽" },
         cards: [
-          { id: "u_song", name: "歌頌之光", cost: 10, dmg: 75, block: 35, purifyMadness: 4, sunSmite: true, kw: "烈陽", desc: "75 傷、35 盾、降 4% 沸騰；對亡靈／異象 +30% 傷。" },
-          { id: "u_shield", name: "烈陽聖盾", cost: 10, dmg: 0, block: 95, cleanseVuln: true, purifyMadness: 5, kw: "淨化", desc: "95 盾、解除易傷並降 5% 沸騰。" },
+          { id: "u_song", name: "歌頌之光", cost: 10, dmg: 75, block: 35, purifyMadness: 4, sunSmite: true, kw: "烈陽", desc: "75 傷、35 盾、降 4% 失控；對亡靈／異象 +30% 傷。" },
+          { id: "u_shield", name: "烈陽聖盾", cost: 10, dmg: 0, block: 95, cleanseVuln: true, purifyMadness: 5, kw: "淨化", desc: "95 盾、解除易傷並降 5% 失控。" },
           { id: "u_lance", name: "審判炎槍", cost: 20, dmg: 160, shatterRatio: 0.3, sunSmite: true, kw: "烈陽", desc: "160 傷、擊碎 30% 敵盾；對亡靈／異象 +30% 傷。" }
         ],
         unlockCards: {
-          8: { id: "u_chant", name: "祈光聖歌", seqTier: 8, cost: 10, dmg: 125, block: 75, purifyMadness: 6, sunSmite: true, kw: "烈陽", desc: "125 傷、75 盾、降 6% 沸騰與特攻。" },
+          8: { id: "u_chant", name: "祈光聖歌", seqTier: 8, cost: 10, dmg: 125, block: 75, purifyMadness: 6, sunSmite: true, kw: "烈陽", desc: "125 傷、75 盾、降 6% 失控與特攻。" },
           6: { id: "u_notary", name: "神聖公證", seqTier: 6, cost: 20, dmg: 215, block: 115, shatterRatio: 0.35, sunSmite: true, kw: "淨化", desc: "215 傷、115 盾與破盾特攻。" },
           4: { id: "u_unshadow", name: "純白領域", seqTier: 4, cost: 12, dmg: 270, block: 170, cleanseVuln: true, purifyMadness: 10, sunSmite: true, kw: "淨化", desc: "270 傷、170 盾、淨化與特攻。" },
           2: { id: "u_pursuer", name: "逐光審判", seqTier: 2, cost: 15, dmg: 365, block: 210, shatterRatio: 0.5, sunSmite: true, kw: "烈陽", desc: "365 傷、210 盾與 50% 破盾。" },
@@ -1296,8 +1296,8 @@
             </div>
             <div className="bars-grid">
               <div className="bar-card"><div className="bar-label"><span>生命</span><strong>{hp} / {maxHp}</strong></div><div className="bar-track"><div className="bar-fill hp" style={{ width: `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%` }} /></div></div>
-              <div className={`bar-card ${noPlayableCard ? "spirit-empty" : ""}`}><div className="bar-label"><span>靈性（出牌資源）</span><strong>{currentSpirit} / {maxSpirit}</strong></div><div className="bar-track"><div className="bar-fill spirit" style={{ width: `${Math.max(0, Math.min(100, (currentSpirit / maxSpirit) * 100))}%` }} /></div></div>
-              <div className="bar-card"><div className="bar-label"><span>沸騰度（≥50% 強化）</span><strong style={{ color: madness >= 65 ? "#ff7b8b" : undefined }}>{madness}%</strong></div><div className="bar-track"><div className="bar-fill madness" style={{ width: `${Math.max(0, Math.min(100, madness))}%` }} /></div></div>
+              <div className={`bar-card ${noPlayableCard ? "spirit-empty" : ""}`}><div className="bar-label"><span>靈性</span><strong>{currentSpirit} / {maxSpirit}</strong></div><div className="bar-track"><div className="bar-fill spirit" style={{ width: `${Math.max(0, Math.min(100, (currentSpirit / maxSpirit) * 100))}%` }} /></div></div>
+              <div className="bar-card"><div className="bar-label"><span>失控度（≥50% 強化）</span><strong style={{ color: madness >= 65 ? "#ff7b8b" : undefined }}>{madness}%</strong></div><div className="bar-track"><div className="bar-fill madness" style={{ width: `${Math.max(0, Math.min(100, madness))}%` }} /></div></div>
             </div>
             <div className="hud-subbar">
               <div className="status-chips">
@@ -1321,7 +1321,7 @@
 
           {!combat && (
             <div className="sts-panel" style={{ marginBottom: 14 }}>
-              <div className="row"><strong>灰霧之上・三幕進程（本幕建議：{actInfo.recSeq}）</strong><span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "高壓沸騰：傷害 +35%" : madness >= 50 ? "沸騰共鳴：強化牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "節奏平穩"}</span></div>
+              <div className="row"><strong>灰霧之上・三幕進程（本幕建議：{actInfo.recSeq}）</strong><span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "高壓失控：傷害 +35%" : madness >= 50 ? "失控共鳴：強化牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "節奏平穩"}</span></div>
               <div className="act-tabs">{ACTS.map(a => <button key={a.id} disabled={unlockedIdx < a.startIdx} className={`act-tab ${activeAct === a.id ? "active" : ""}`} onClick={() => setActiveAct(a.id)}>{a.title}</button>)}</div>
               <div className="linear-map">
                 {visibleLocs.map((loc, localIdx) => {
@@ -1447,11 +1447,11 @@
           {sanctuaryOpen && (
             <div className="sts-panel" style={{ marginBottom: 14 }}>
               <div className="row"><h2 style={{ margin: 0 }}>灰霧庇護所</h2><button className="btn" onClick={() => leaveCurrentPanel(false)}>離開庇護所</button></div>
-              <p style={{ color: "var(--emerald)" }}>生命已補滿，沸騰度已歸零，鎮靜劑已補給至至少 1 瓶。</p>
+              <p style={{ color: "var(--emerald)" }}>生命已補滿，失控度已歸零，鎮靜劑已補給至至少 1 瓶。</p>
               {rule && (
                 <div className="sts-panel">
                   <strong>晉升預覽：序列 {seq}・{p.seqNames[seq]} → 序列 {seq - 1}・{p.seqNames[seq - 1]}</strong>
-                  <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0" }}>需求：消化度 ≥ {rule.needDigestion}、金鎊 ≥ {rule.gold}、生命 &gt; {rule.hpCost}、須達第 {rule.minAct} 幕{rule.maxMadnessReq ? `、沸騰度 < ${rule.maxMadnessReq}%` : ""}</p>
+                  <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0" }}>需求：消化度 ≥ {rule.needDigestion}、金鎊 ≥ {rule.gold}、生命 &gt; {rule.hpCost}、須達第 {rule.minAct} 幕{rule.maxMadnessReq ? `、失控度 < ${rule.maxMadnessReq}%` : ""}</p>
                   {actBlocked && <p style={{ fontSize: 13, color: "#ff9aa8", margin: "4px 0 8px" }}>※ 已達當前幕次序列上限，請推進至第 {rule.minAct} 幕解鎖後續魔藥儀式。</p>}
                   <button className="btn danger" disabled={!canPromote} onClick={promote}>飲用魔藥晉升序列 {seq - 1}</button>
                 </div>
