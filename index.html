@@ -603,21 +603,21 @@
         }
       },
       demoness: {
-        id: "demoness", name: "魔女途徑", shortName: "魔女", focusBadge: "蝕骨＆反折",
+        id: "demoness", name: "魔女途徑", shortName: "魔女", focusBadge: "詛咒＆反折",
         novelDesc: "鏡面映出人心最深的執念，黑炎與詛咒在悄無聲息間把反噬送回敵人身上。",
-        passiveShort: "黑炎蝕骨＋鏡界反折", baseSpirit: 30, spiritRegen: 28,
+        passiveShort: "黑炎詛咒＋鏡界反折", baseSpirit: 30, spiritRegen: 28,
         seqNames: { 9: "刺客", 8: "教唆者", 7: "女巫", 6: "歡愉魔女", 5: "痛苦魔女", 4: "絕望魔女", 3: "不老魔女", 2: "災難魔女", 1: "末日魔女", 0: "魔女" },
         cards: [
-          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "80 傷害並施加 20 蝕骨。失控≥50% 額外 +15 蝕骨。" },
+          { id: "d_flame", name: "黑炎灼燒", cost: 10, dmg: 80, curse: 20, kw: "黑炎", desc: "80 傷害並施加 20 詛咒。失控≥50% 額外 +15 詛咒。" },
           { id: "d_mirror", name: "鏡像折射", cost: 10, dmg: 40, block: 90, kw: "鏡面", desc: "90 護盾並造成 40 傷害。" },
-          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "100 傷害與 40 蝕骨。失控≥50% 傷害 +40。" }
+          { id: "d_hex", name: "疫病纏繞", cost: 20, dmg: 100, curse: 40, kw: "詛咒", desc: "100 傷害與 40 詛咒。失控≥50% 傷害 +40。" }
         ],
         unlockCards: {
-          8: { id: "d_blade", name: "隱形刺殺", seqTier: 8, cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "140 傷害與 20 蝕骨。" },
-          6: { id: "d_plague", name: "災厄蔓延", seqTier: 6, cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "180 傷害與 60 蝕骨。" },
-          4: { id: "d_endmirror", name: "末日鏡界", seqTier: 4, cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "180 盾、220 傷與 40 蝕骨。" },
-          2: { id: "d_cataclysm", name: "災難之源", seqTier: 2, cost: 15, dmg: 320, curse: 90, kw: "詛咒", desc: "320 傷害與 90 蝕骨。" },
-          0: { id: "d_apocalypse", name: "終焉魔女", seqTier: 0, cost: 10, dmg: 480, block: 260, curse: 120, kw: "黑炎", desc: "480 傷、260 盾與 120 蝕骨。" }
+          8: { id: "d_blade", name: "隱形刺殺", seqTier: 8, cost: 10, dmg: 140, curse: 20, kw: "黑炎", desc: "140 傷害與 20 詛咒。" },
+          6: { id: "d_plague", name: "災厄蔓延", seqTier: 6, cost: 20, dmg: 180, curse: 60, kw: "詛咒", desc: "180 傷害與 60 詛咒。" },
+          4: { id: "d_endmirror", name: "末日鏡界", seqTier: 4, cost: 12, dmg: 220, block: 180, curse: 40, kw: "鏡面", desc: "180 盾、220 傷與 40 詛咒。" },
+          2: { id: "d_cataclysm", name: "災難之源", seqTier: 2, cost: 15, dmg: 320, curse: 90, kw: "詛咒", desc: "320 傷害與 90 詛咒。" },
+          0: { id: "d_apocalypse", name: "終焉魔女", seqTier: 0, cost: 10, dmg: 480, block: 260, curse: 120, kw: "黑炎", desc: "480 傷、260 盾與 120 詛咒。" }
         }
       },
       sailor: {
@@ -1436,7 +1436,7 @@
                   <React.Fragment>
                     <span className="status-chip" data-tip="本回合可吸收傷害的護盾">盾 {combat.block}</span>
                     <span className="status-chip" data-tip="敵方剩餘護盾">敵盾 {combat.enemyBlock}</span>
-                    <span className="status-chip" data-tip="每回合/攻擊附加額外傷害">蝕骨 {combat.curse}</span>
+                    <span className="status-chip" data-tip="每回合/攻擊附加額外傷害">詛咒 {combat.curse}</span>
                     <span className="status-chip" data-tip="累積後可引爆或造成回合傷害">厄運 {combat.jinx}</span>
                     <span className="status-chip" data-tip="壓制敵方特殊意圖與減傷">封鎖 {combat.enemySilenced}</span>
                     <span className="status-chip" data-tip="累積可降低高費牌消耗">靈感 {combat.inspiration || 0}</span>
