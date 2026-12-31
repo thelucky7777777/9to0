@@ -109,45 +109,114 @@
     .smart-img.cover { object-fit: cover; object-position: center; }
     .smart-img.trim-frame { transform: scale(1.22); transform-origin: center center; }
 
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .smart-img.contain {
-      object-fit: contain;
-      object-position: center top;
-      padding: 4px;
-    }
-    .smart-img.cover {
-      object-fit: cover;
-      object-position: center;
-    }
-    /* 針對自帶塔羅邊框的插圖做等比微放大，消除雙層框感 */
-    .smart-img.trim-frame {
-      transform: scale(1.22);
-      transform-origin: center center;
-    }
-
     .save-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(90deg, rgba(44, 34, 18, 0.92), rgba(22, 27, 38, 0.96)); border: 1px solid var(--brass); border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; }
-    .act-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
-    .act-tab { background: #10141c; border: 1px solid var(--iron); color: var(--muted); border-radius: 3px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
-    .act-tab.active { border-color: var(--act-accent); color: var(--brass-bright); background: #2c2212; }
+    .act-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
+    .act-tab { background: #10141c; border: 1px solid var(--iron); color: var(--muted); border-radius: 3px; padding: 6px 13px; cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: 0.03em; transition: .15s; }
+    .act-tab.active { border-color: var(--act-accent); color: var(--brass-bright); background: linear-gradient(180deg, rgba(66, 48, 20, 0.85), rgba(26, 21, 13, 0.95)); box-shadow: 0 0 14px color-mix(in srgb, var(--act-accent) 28%, transparent); }
     .act-tab:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    .linear-map { display: flex; align-items: stretch; gap: 0; margin-top: 12px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
-    .map-step { display: flex; align-items: center; flex: 1; min-width: 165px; }
-    .map-connector { width: 22px; height: 2px; background: linear-gradient(90deg, rgba(201,155,78,0.4), var(--brass-bright)); flex-shrink: 0; position: relative; }
-    .map-connector::after { content: "▸"; position: absolute; right: -5px; top: -10px; color: var(--brass-bright); font-size: 13px; }
-    .loc-btn { width: 100%; background: #171c26; border: 1px solid var(--iron); border-radius: 3px; padding: 11px 12px; text-align: left; color: var(--text); cursor: pointer; transition: .14s; }
-    .loc-btn:hover:not(:disabled) { border-color: var(--brass-bright); transform: translateY(-2px); }
-    .loc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .loc-btn.cleared { opacity: 0.65; border-style: dashed; }
-    .loc-btn.repeatable { border-color: #467399; opacity: 1; }
-    .loc-btn.current { border-color: var(--brass-bright); box-shadow: 0 0 0 1px var(--brass-bright), inset 0 0 14px rgba(240,202,125,0.12); }
-    .node-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .node-sub { margin-top: 6px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 4px; }
+    /* 因蒂斯之謎 × 殺戮尖塔 2 風格路線圖 */
+    .atlas-map {
+      position: relative;
+      margin-top: 12px;
+      padding: 20px 18px 18px;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 155, 78, 0.35);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(201, 155, 78, 0.11), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(87, 169, 230, 0.10), transparent 46%),
+        repeating-linear-gradient(0deg, rgba(240, 202, 125, 0.03) 0px, rgba(240, 202, 125, 0.03) 1px, transparent 1px, transparent 28px),
+        linear-gradient(180deg, #121620 0%, #0b0e15 100%);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.72);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .atlas-map::before {
+      content: "INTIS · FOG ATLAS";
+      position: absolute; top: 8px; right: 14px;
+      font-size: 10px; letter-spacing: 0.22em;
+      color: rgba(240, 202, 125, 0.32); font-weight: 700; pointer-events: none;
+    }
+    .atlas-track {
+      display: flex;
+      align-items: center;
+      min-width: max-content;
+      gap: 0;
+      position: relative;
+    }
+    .atlas-node-wrap {
+      display: flex;
+      align-items: center;
+    }
+    .atlas-edge {
+      width: 44px;
+      height: 18px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .atlas-edge::before {
+      content: "";
+      width: 100%;
+      height: 2px;
+      background: repeating-linear-gradient(90deg, rgba(201, 155, 78, 0.28) 0 6px, transparent 6px 11px);
+    }
+    .atlas-edge.active::before {
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--brass), var(--brass-bright));
+      box-shadow: 0 0 8px rgba(240, 202, 125, 0.55);
+    }
+    .atlas-edge.active::after {
+      content: "✦";
+      position: absolute;
+      font-size: 9px;
+      color: var(--brass-bright);
+      text-shadow: 0 0 6px var(--brass-bright);
+    }
+    .atlas-node {
+      width: 162px;
+      background: linear-gradient(180deg, rgba(27, 33, 46, 0.96) 0%, rgba(14, 18, 26, 0.98) 100%);
+      border: 1px solid rgba(152, 163, 184, 0.35);
+      border-radius: 6px;
+      padding: 12px 11px 11px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      position: relative;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .atlas-node:hover:not(:disabled) {
+      transform: translateY(-4px);
+      border-color: var(--brass-bright);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), 0 0 16px rgba(240, 202, 125, 0.24);
+    }
+    .atlas-node:disabled { opacity: 0.34; cursor: not-allowed; filter: grayscale(0.45); }
+    .atlas-node.cleared { border-style: dashed; border-color: rgba(68, 184, 141, 0.55); opacity: 0.78; }
+    .atlas-node.repeatable { border-color: rgba(87, 169, 230, 0.58); }
+    .atlas-node.elite { border-color: rgba(198, 120, 221, 0.7); background: linear-gradient(180deg, rgba(44, 26, 62, 0.94) 0%, rgba(17, 14, 27, 0.98) 100%); }
+    .atlas-node.boss { border-color: rgba(240, 202, 125, 0.85); background: linear-gradient(180deg, rgba(64, 24, 34, 0.95) 0%, rgba(20, 12, 18, 0.98) 100%); }
+    .atlas-node.current {
+      border-color: var(--brass-bright);
+      box-shadow: 0 0 0 1.5px var(--brass-bright), 0 0 24px rgba(240, 202, 125, 0.38);
+    }
+    .atlas-crest {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(240, 202, 125, 0.55);
+      background: radial-gradient(circle at 35% 30%, rgba(240, 202, 125, 0.22), rgba(10, 13, 20, 0.96));
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 8px;
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.75);
+    }
+    .atlas-node.boss .atlas-crest { border-color: #ff8c9a; width: 40px; height: 40px; }
+    .atlas-title { text-align: center; font-size: 13.5px; font-weight: 800; color: #f6f0e2; }
+    .atlas-meta { margin-top: 4px; text-align: center; font-size: 11px; color: var(--muted); }
+    .atlas-badges { margin-top: 7px; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
     .repeat-badge { font-size: 10px; padding: 1px 6px; border-radius: 2px; background: #1a2d3f; color: #9ad8ff; border: 1px solid #35587a; }
     .elite-badge { font-size: 10px; padding: 1px 6px; border-radius: 2px; background: #341e40; color: #e5b8ff; border: 1px solid #6b4182; }
+    .boss-badge { font-size: 10px; padding: 1px 6px; border-radius: 2px; background: #4a1c28; color: #ffd0d6; border: 1px solid #c94657; }
 
     .hud-subbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 12.5px; color: var(--muted); }
     .status-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -201,6 +270,9 @@
       .hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .play-card { padding: 11px 9px 10px; }
       .btn { padding: 6px 10px; font-size: 12.5px; }
+      .btn.icon-btn { width: 34px; height: 32px; }
+      .atlas-node { width: 142px; }
+      .atlas-edge { width: 28px; }
     }
     .avatar-pedestal.shielded { box-shadow: 0 0 0 3px rgba(120, 204, 255, 0.55), 0 0 28px rgba(87, 169, 230, 0.4); }
     .avatar-pedestal.enemy { border-color: #d95d6c; }
@@ -474,7 +546,7 @@
     function NodeIcon({ type }) {
       if (type === "market") return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 6h6l2 3H7l2-3z" stroke="#f0ca7d" strokeWidth="1.8" /><rect x="5" y="9" width="14" height="10" rx="3" stroke="#f0ca7d" strokeWidth="1.8" /></svg>);
       if (type === "sanctuary") return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#c7d2f0" strokeWidth="1.8" strokeDasharray="3 2" /><circle cx="12" cy="12" r="2.5" fill="#f0ca7d" /></svg>);
-      if (type === "boss") return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 18L6 8l6 5 6-5 2 10H4z" stroke="#ff7b8b" strokeWidth="1.8" fill="#3b1c26" /></svg>);
+      if (type === "boss") return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 18L6 8l6 5 6-5 2 10H4z" stroke="#ff8c9a" strokeWidth="1.8" fill="#4a1c28" /></svg>);
       if (type === "elite") return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><polygon points="12,3 20,12 12,21 4,12" stroke="#e2aaff" strokeWidth="1.8" fill="#362240" /></svg>);
       return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M14 4l6 6-9 9H5v-6l9-9z" stroke="#8fd3ff" strokeWidth="1.8" /></svg>);
     }
@@ -1358,30 +1430,52 @@
 
           {!combat && (
             <div className="sts-panel" style={{ marginBottom: 14 }}>
-              <div className="row"><strong>灰霧之上・三幕進程（本幕建議：{actInfo.recSeq}）</strong><span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>{madness >= 65 ? "高壓失控：傷害 +35%" : madness >= 50 ? "失控共鳴：強化牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "節奏平穩"}</span></div>
-              <div className="act-tabs">{ACTS.map(a => <button key={a.id} disabled={unlockedIdx < a.startIdx} className={`act-tab ${activeAct === a.id ? "active" : ""}`} onClick={() => setActiveAct(a.id)}>{a.title}</button>)}</div>
-              <div className="linear-map">
-                {visibleLocs.map((loc, localIdx) => {
-                  const globalIdx = actInfo.startIdx + localIdx; const isLocked = globalIdx > unlockedIdx; const isCleared = !loc.repeatable && clearedLocs.includes(loc.id);
-                  return (
-                    <div key={loc.id} className="map-step">
-                      <button disabled={isLocked} className={`loc-btn ${isCleared ? "cleared" : ""} ${loc.repeatable && !isLocked ? "repeatable" : ""} ${currentLocId === loc.id ? "current" : ""}`} onClick={() => enterLoc(loc, globalIdx)}>
-                        <div className="node-head"><strong style={{ fontSize: 14 }}>{loc.title}</strong><NodeIcon type={loc.type} /></div>
-                        <div className="node-sub">
-                          <span>{loc.enemyKind ? ENEMY_KIND_LABEL[loc.enemyKind] : loc.type === "market" ? "卡牌／補給" : "回血／晉升"}</span>
-                          {loc.rewardGold && <span>+{loc.rewardGold}鎊</span>}
-                        </div>
-                        <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          {isLocked && <span className="tag">未解鎖</span>}
-                          {loc.repeatable && !isLocked && <span className="repeat-badge">可重複</span>}
-                          {loc.type === "elite" && !isLocked && !isCleared && <span className="elite-badge">精英</span>}
-                          {isCleared && <span className="tag">已平定</span>}
-                        </div>
-                      </button>
-                      {localIdx < visibleLocs.length - 1 && <div className="map-connector" />}
-                    </div>
-                  );
-                })}
+              <div className="row">
+                <strong>灰霧星盤・三幕路線（本幕建議：{actInfo.recSeq}）</strong>
+                <span style={{ color: madness >= 65 ? "#ff7b8b" : "var(--muted)", fontSize: 13 }}>
+                  {madness >= 65 ? "高壓失控：傷害 +35%" : madness >= 50 ? "失控共鳴：強化牌效" : madness >= 35 ? "低語回響：傷害 +15%" : "節奏平穩"}
+                </span>
+              </div>
+              <div className="act-tabs">
+                {ACTS.map(a => <button key={a.id} disabled={unlockedIdx < a.startIdx} className={`act-tab ${activeAct === a.id ? "active" : ""}`} onClick={() => setActiveAct(a.id)}>{a.title}</button>)}
+              </div>
+              <div className="atlas-map">
+                <div className="atlas-track">
+                  {visibleLocs.map((loc, localIdx) => {
+                    const globalIdx = actInfo.startIdx + localIdx;
+                    const isLocked = globalIdx > unlockedIdx;
+                    const isCleared = !loc.repeatable && clearedLocs.includes(loc.id);
+                    const isEdgeActive = globalIdx < unlockedIdx;
+                    const nodeClasses = [
+                      "atlas-node",
+                      isCleared ? "cleared" : "",
+                      loc.repeatable && !isLocked ? "repeatable" : "",
+                      loc.type === "elite" ? "elite" : "",
+                      loc.type === "boss" ? "boss" : "",
+                      currentLocId === loc.id ? "current" : ""
+                    ].filter(Boolean).join(" ");
+                    return (
+                      <div key={loc.id} className="atlas-node-wrap">
+                        <button disabled={isLocked} className={nodeClasses} onClick={() => enterLoc(loc, globalIdx)}>
+                          <div className="atlas-crest"><NodeIcon type={loc.type} /></div>
+                          <div className="atlas-title">{loc.title}</div>
+                          <div className="atlas-meta">
+                            {loc.enemyKind ? ENEMY_KIND_LABEL[loc.enemyKind] : loc.type === "market" ? "黑市補給" : "庇護晉升"}
+                            {loc.rewardGold ? ` · +${loc.rewardGold}鎊` : ""}
+                          </div>
+                          <div className="atlas-badges">
+                            {isLocked && <span className="tag">未解鎖</span>}
+                            {loc.type === "boss" && !isLocked && !isCleared && <span className="boss-badge">首領</span>}
+                            {loc.type === "elite" && !isLocked && !isCleared && <span className="elite-badge">精英</span>}
+                            {loc.repeatable && !isLocked && <span className="repeat-badge">可重返</span>}
+                            {isCleared && <span className="tag">已平定</span>}
+                          </div>
+                        </button>
+                        {localIdx < visibleLocs.length - 1 && <div className={`atlas-edge ${isEdgeActive ? "active" : ""}`} />}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
