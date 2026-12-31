@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>灰霧之上｜殺戮尖塔 2 風格三幕版 v9</title>
+  <title>灰霧之上｜殺戮尖塔 2 風格三幕版 v10</title>
   <script crossorigin="anonymous" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script crossorigin="anonymous" src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
@@ -83,8 +83,8 @@
     }
     .quiz-opt:hover { border-color: var(--brass-bright); background: linear-gradient(90deg, rgba(61, 47, 22, 0.85) 0%, rgba(25, 30, 42, 0.95) 100%); transform: translateX(4px); }
 
-    .art-banner { width: 100%; height: 104px; border: 1px solid #445066; background: radial-gradient(circle at center, #2d364a 0%, #10141c 100%); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-    .card-art { width: 100%; height: 60px; border: 1px solid #3c475c; background: linear-gradient(160deg, #131822 0%, #202838 100%); display: flex; align-items: center; justify-content: center; margin: 4px 0 6px; }
+    .art-banner { width: 100%; height: 120px; border: 1px solid #445066; background: radial-gradient(circle at center, #2d364a 0%, #10141c 100%); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden; border-radius: 3px; }
+    .card-art { width: 100%; height: 84px; border: 1px solid #3c475c; background: linear-gradient(160deg, #131822 0%, #202838 100%); display: flex; align-items: center; justify-content: center; margin: 4px 0 6px; overflow: hidden; border-radius: 3px; position: relative; }
     .save-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(90deg, rgba(44, 34, 18, 0.92), rgba(22, 27, 38, 0.96)); border: 1px solid var(--brass); border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; }
     .act-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
     .act-tab { background: #10141c; border: 1px solid var(--iron); color: var(--muted); border-radius: 3px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
@@ -110,8 +110,7 @@
     .status-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .status-chip { position: relative; padding: 3px 8px; border-radius: 2px; background: #101520; border: 1px solid #36435c; color: #dce5f7; font-size: 12px; cursor: help; }
     .status-chip:hover::after {
-      content: attr(data-tip);
-      position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+      content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
       white-space: nowrap; background: #080a0f; color: #fff4d2; border: 1px solid var(--brass);
       padding: 4px 8px; border-radius: 3px; font-size: 11.5px; z-index: 60; box-shadow: 0 6px 18px rgba(0,0,0,0.7);
     }
@@ -128,57 +127,48 @@
     .bar-fill.spirit { background: linear-gradient(90deg, #276fa8, #78ccff); }
     .bar-fill.madness { background: linear-gradient(90deg, #8b43b8, #ff4d63); }
 
-    /* 左右對峙戰鬥舞台 */
+    /* 三幕大面積戰鬥舞台 */
     .combat-stage {
       position: relative;
       display: grid;
       grid-template-columns: 1fr auto 1.35fr;
       align-items: center;
       gap: 16px;
-      padding: 20px 18px;
+      padding: 24px 20px;
       margin-bottom: 14px;
-      border: 1px solid #3c475c;
-      border-radius: 3px;
-      background:
-        radial-gradient(circle at 22% 65%, rgba(87, 169, 230, 0.14), transparent 42%),
-        radial-gradient(circle at 78% 55%, rgba(201, 70, 87, 0.18), transparent 45%),
-        linear-gradient(180deg, #101520 0%, #0a0d14 100%);
+      border: 1px solid #445066;
+      border-radius: 4px;
+      min-height: 196px;
       overflow: hidden;
     }
     @media (max-width: 860px) { .combat-stage { grid-template-columns: 1fr; } }
-    .stage-horizon { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: linear-gradient(180deg, transparent, rgba(201,155,78,0.08)); border-top: 1px solid rgba(255,255,255,0.05); pointer-events: none; }
-    .avatar-side { position: relative; display: flex; align-items: center; gap: 14px; z-index: 2; }
+    .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .stage-vignette { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(6, 8, 13, 0.72) 100%); z-index: 1; pointer-events: none; }
+    .avatar-side { position: relative; display: flex; align-items: center; gap: 14px; z-index: 3; }
     .avatar-side.player-side.lunge { animation: player-lunge 0.36s ease; }
     .avatar-side.enemy-side.lunge { animation: enemy-lunge 0.42s cubic-bezier(.22,1,.36,1); }
     .avatar-pedestal {
-      width: 92px; height: 92px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(28,38,56,0.95), rgba(11,15,23,0.98));
+      width: 112px; height: 112px; border-radius: 10px;
+      background: radial-gradient(circle at 50% 35%, rgba(36, 46, 66, 0.94), rgba(10, 13, 20, 0.98));
       border: 2px solid var(--brass); display: flex; align-items: center; justify-content: center;
-      position: relative; flex-shrink: 0; box-shadow: 0 0 24px rgba(0,0,0,0.65);
+      position: relative; flex-shrink: 0; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,0.75);
     }
-    .avatar-pedestal.shielded { box-shadow: 0 0 0 3px rgba(120, 204, 255, 0.45), 0 0 26px rgba(87, 169, 230, 0.35); }
+    .avatar-pedestal.shielded { box-shadow: 0 0 0 3px rgba(120, 204, 255, 0.55), 0 0 28px rgba(87, 169, 230, 0.4); }
     .avatar-pedestal.enemy { border-color: #d95d6c; }
     .avatar-pedestal.hit { animation: enemy-hit 0.38s ease; }
-    .vs-emblem { font-weight: 900; color: var(--brass-bright); letter-spacing: 0.14em; font-size: 13px; padding: 6px 10px; border: 1px solid rgba(240,202,125,0.4); background: rgba(12,15,22,0.85); border-radius: 2px; z-index: 2; }
-    .stage-beam {
-      position: absolute; top: 50%; left: 16%; right: 16%; height: 6px; border-radius: 999px;
-      z-index: 15; pointer-events: none; animation: stage-slash 0.36s ease-out forwards;
-    }
+    .vs-emblem { font-weight: 900; color: var(--brass-bright); letter-spacing: 0.14em; font-size: 13px; padding: 6px 10px; border: 1px solid rgba(240,202,125,0.45); background: rgba(12,15,22,0.88); border-radius: 2px; z-index: 3; }
+    .stage-beam { position: absolute; top: 50%; left: 16%; right: 16%; height: 6px; border-radius: 999px; z-index: 15; pointer-events: none; animation: stage-slash 0.36s ease-out forwards; }
     .stage-beam.player { background: linear-gradient(90deg, transparent, #78ccff 35%, #fff5c0 70%, transparent); box-shadow: 0 0 22px #78ccff; }
     .stage-beam.enemy { background: linear-gradient(90deg, transparent, #ff4d63 35%, #ff9aa8 70%, transparent); box-shadow: 0 0 24px #ff4d63; }
-    .stage-float {
-      position: absolute; top: 14%; z-index: 25; pointer-events: none;
-      font-weight: 900; font-size: 24px; text-shadow: 0 2px 10px rgba(0,0,0,0.95);
-      animation: float-up 0.85s ease-out forwards;
-    }
+    .stage-float { position: absolute; top: 14%; z-index: 25; pointer-events: none; font-weight: 900; font-size: 24px; text-shadow: 0 2px 10px rgba(0,0,0,0.95); animation: float-up 0.85s ease-out forwards; }
     .stage-float.enemy { right: 18%; color: #ffe082; }
     .stage-float.player { left: 16%; color: #ff6b7d; }
     .stage-float.guard { left: 18%; color: #7fd0ff; }
 
     .intent-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
-    .intent-pill { padding: 2px 8px; border-radius: 2px; border: 1px solid #82445d; background: #2c1726; color: #ffc6cf; font-weight: 700; }
-    .intent-pill.next { border-color: #46587a; background: #151d2c; color: #c2d2f0; font-weight: 500; }
-    .intent-pill.warn { border-color: var(--brass-bright); background: #332612; color: #ffe39e; }
+    .intent-pill { padding: 2px 8px; border-radius: 2px; border: 1px solid #82445d; background: rgba(44, 23, 38, 0.92); color: #ffc6cf; font-weight: 700; }
+    .intent-pill.next { border-color: #46587a; background: rgba(21, 29, 44, 0.92); color: #c2d2f0; font-weight: 500; }
+    .intent-pill.warn { border-color: var(--brass-bright); background: rgba(51, 38, 18, 0.92); color: #ffe39e; }
 
     /* 手牌弧形層次 + 凸出費用徽章 */
     .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px; margin-top: 16px; padding-top: 10px; align-items: end; }
@@ -247,9 +237,9 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect, useRef } = React;
 
-    const SAVE_KEY = "lord_of_mysteries_act3_save_v9";
-    const LEGACY_SAVE_KEYS = ["lord_of_mysteries_act3_save_v8", "lord_of_mysteries_act3_save_v7", "lord_of_mysteries_act3_save_v6"];
-    const QUIZ_HIST_KEY = "lord_of_mysteries_quiz_seen_v5";
+    const SAVE_KEY = "lord_of_mysteries_act3_save_v10";
+    const LEGACY_SAVE_KEYS = ["lord_of_mysteries_act3_save_v9", "lord_of_mysteries_act3_save_v8", "lord_of_mysteries_act3_save_v7"];
+    const QUIZ_HIST_KEY = "lord_of_mysteries_quiz_seen_v6";
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
     const PURGE_COSTS = [25, 40, 60, 80];
     const UPGRADE_COST = 35;
@@ -286,19 +276,13 @@
         } catch (_e) { return null; }
       };
       const tone = (freq, duration, type = "sine", gainVal = 0.08, delay = 0, slideTo = null) => {
-        const c = getCtx();
-        if (!c) return;
+        const c = getCtx(); if (!c) return;
         const now = c.currentTime + delay;
-        const osc = c.createOscillator();
-        const gain = c.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
+        const osc = c.createOscillator(); const gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
         if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain); gain.connect(c.destination);
-        osc.start(now); osc.stop(now + duration + 0.02);
+        gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain); gain.connect(c.destination); osc.start(now); osc.stop(now + duration + 0.02);
       };
       return {
         play(kind, enabled) {
@@ -327,44 +311,136 @@
       }).join("");
     }
 
-    function PathwayArt({ id, size = 44 }) {
-      if (id === "seer") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="#f0ca7d" strokeWidth="2" strokeDasharray="4 3" /><polygon points="32,12 38,26 52,32 38,38 32,52 26,38 12,32 26,26" fill="#2b2540" stroke="#f0ca7d" strokeWidth="1.8" /><circle cx="32" cy="32" r="5" fill="#f0ca7d" /></svg>);
-      if (id === "demoness") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="32" rx="16" ry="23" fill="#24162b" stroke="#e06375" strokeWidth="2.2" /><path d="M22 24 C27 18, 37 18, 42 24" stroke="#ff9aa8" strokeWidth="2" strokeLinecap="round" /><path d="M32 42 L26 51 L38 51 Z" fill="#e06375" opacity="0.85" /></svg>);
-      if (id === "monster") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="23" fill="#132924" stroke="#57c49a" strokeWidth="2" /><circle cx="32" cy="32" r="11" stroke="#a7f3d0" strokeWidth="1.8" strokeDasharray="3 2" /><path d="M32 14 V22 M32 42 V50 M14 32 H22 M42 32 H50" stroke="#57c49a" strokeWidth="2" /></svg>);
-      if (id === "midnight") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="23" fill="#16142e" stroke="#b99cff" strokeWidth="2" /><path d="M38 14 A19 19 0 1 0 50 42 A15 15 0 1 1 38 14 Z" fill="#d8c8ff" /></svg>);
-      if (id === "sun") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="13" fill="#3a2810" stroke="#ffd25a" strokeWidth="2.2" /><path d="M32 6 V15 M32 49 V58 M6 32 H15 M49 32 H58 M13.5 13.5 L20 20 M44 44 L50.5 50.5 M50.5 13.5 L44 20 M20 44 L13.5 50.5" stroke="#ffd25a" strokeWidth="2.2" strokeLinecap="round" /></svg>);
-      if (id === "reader") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><rect x="13" y="14" width="38" height="36" rx="5" fill="#142333" stroke="#7dd3fc" strokeWidth="2" /><path d="M32 16 V48 M20 24 H28 M20 32 H27 M36 24 H44 M36 32 H43" stroke="#bae6fd" strokeWidth="2" strokeLinecap="round" /></svg>);
-      return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="23" fill="#112336" stroke="#5fb3e8" strokeWidth="2" /><path d="M36 12 L22 34 L33 34 L28 52 L44 29 L33 29 Z" fill="#8fd3ff" stroke="#e6f6ff" strokeWidth="1.4" /></svg>);
+    /* 三幕分層背景 Canvas（霧港／貝克蘭德暗影／神棄之地） */
+    function StageBackdropCanvas({ act, madness, phase2 }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        const canvas = ref.current; if (!canvas) return;
+        const ctx = canvas.getContext("2d"); if (!ctx) return;
+        let raf = 0; let t = 0;
+        const palette = act === 1
+          ? { top: "#0d1b2a", mid: "#15293d", rim: "rgba(120,204,255,0.22)", sil: "#091019" }
+          : act === 2
+          ? { top: "#1a1026", mid: "#281738", rim: "rgba(198,120,221,0.24)", sil: "#100a18" }
+          : { top: "#24170c", mid: "#362011", rim: "rgba(240,202,125,0.28)", sil: "#140c06" };
+        const particles = Array.from({ length: 24 }, (_, i) => ({
+          x: ((i * 97) % 100) / 100, y: ((i * 53) % 100) / 100, r: 1 + (i % 3), s: 0.0004 + (i % 5) * 0.00012
+        }));
+        const draw = () => {
+          t += 1;
+          const w = canvas.width = canvas.offsetWidth || 900;
+          const h = canvas.height = canvas.offsetHeight || 200;
+          const grad = ctx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, palette.top);
+          grad.addColorStop(0.65, palette.mid);
+          grad.addColorStop(1, phase2 ? "#3b111c" : palette.sil);
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+          // 天體／光環
+          ctx.save();
+          ctx.strokeStyle = phase2 ? "rgba(255,107,125,0.45)" : palette.rim;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.36, Math.min(w, h) * 0.34, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+
+          // 遠景剪影
+          ctx.fillStyle = palette.sil;
+          const baseY = h * 0.82;
+          for (let i = 0; i < 14; i++) {
+            const bw = (w / 12) * 0.9;
+            const bh = 22 + ((i * 37) % 68) + (act === 2 ? 20 : 0);
+            const bx = i * (w / 13) + Math.sin(t * 0.004 + i) * 3;
+            ctx.fillRect(bx, baseY - bh, bw, bh + h * 0.25);
+          }
+
+          // 霧氣與浮游微粒
+          for (const pt of particles) {
+            const px = ((pt.x + t * pt.s) % 1) * w;
+            const py = (pt.y + Math.sin(t * 0.02 + pt.x * 12) * 0.04) * h;
+            ctx.fillStyle = madness >= 65 ? "rgba(255,123,139,0.35)" : "rgba(240,202,125,0.28)";
+            ctx.beginPath(); ctx.arc(px, py, pt.r, 0, Math.PI * 2); ctx.fill();
+          }
+          raf = requestAnimationFrame(draw);
+        };
+        draw();
+        return () => cancelAnimationFrame(raf);
+      }, [act, madness, phase2]);
+      return <canvas ref={ref} className="stage-canvas" />;
     }
 
-    function CardArt({ kw, tier = 0 }) {
-      const map = {
-        "占卜": { c: "#f0ca7d", d: "M32 10 L32 34 M24 38 A8 8 0 1 0 40 38 A8 8 0 1 0 24 38" },
-        "替身": { c: "#c7d2f0", d: "M20 48 L32 16 L44 48 Z M26 36 H38" },
-        "絲線": { c: "#d8b25c", d: "M12 20 Q32 44 52 18 M14 44 Q32 20 50 42" },
-        "黑炎": { c: "#ff7b8b", d: "M32 12 C42 24, 46 34, 38 48 C34 42, 28 42, 26 48 C18 34, 22 24, 32 12 Z" },
-        "鏡面": { c: "#ff9aa8", d: "M22 14 H42 V48 H22 Z M27 20 L37 42" },
-        "詛咒": { c: "#c678dd", d: "M32 14 A18 18 0 1 0 48 40 M32 24 V36 M26 30 H38" },
-        "風暴": { c: "#5fb3e8", d: "M12 26 H44 A6 6 0 1 0 40 16 M18 38 H50 A5 5 0 1 1 46 46" },
-        "雷霆": { c: "#8fd3ff", d: "M36 10 L20 34 H32 L26 54 L46 28 H34 Z" },
-        "狂暴": { c: "#57c49a", d: "M16 44 L32 16 L48 44 M22 34 H42" },
-        "命運": { c: "#57c49a", d: "M32 12 A20 20 0 1 0 52 32 M32 20 L38 32 L32 44 L26 32 Z" },
-        "厄運": { c: "#a7f3d0", d: "M16 16 L48 48 M48 16 L16 48" },
-        "沉寂": { c: "#b99cff", d: "M36 14 A18 18 0 1 0 48 40 A14 14 0 1 1 36 14 Z" },
-        "安魂": { c: "#d8c8ff", d: "M32 12 V52 M18 26 H46" },
-        "烈陽": { c: "#ffd25a", d: "M32 16 A16 16 0 1 0 48 32 A16 16 0 0 0 32 16 Z M32 8 V12 M32 52 V56 M8 32 H12 M52 32 H56" },
-        "淨化": { c: "#fde68a", d: "M32 10 L38 26 L54 32 L38 38 L32 54 L26 38 L10 32 L26 26 Z" },
-        "解析": { c: "#7dd3fc", d: "M14 20 H50 M14 32 H38 M14 44 H44" },
-        "靈感": { c: "#bae6fd", d: "M32 12 C22 12, 16 20, 16 29 C16 36, 22 40, 26 45 H38 C42 40, 48 36, 48 29 C48 20, 42 12, 32 12 Z" }
-      };
-      const item = map[kw] || map["占卜"];
-      const strokeC = tier >= 3 ? "#ffd25a" : tier === 2 ? "#e2aaff" : item.c;
+    /* 混合插圖元件：優先讀 ./assets/...，失敗自動退回精緻分層 SVG/Canvas 雕刻 */
+    function SmartArt({ assetPath, fallback }) {
+      const [failed, setFailed] = useState(false);
+      useEffect(() => { setFailed(false); }, [assetPath]);
+      if (!failed && assetPath) {
+        return (
+          <img
+            src={assetPath}
+            alt=""
+            onError={() => setFailed(true)}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        );
+      }
+      return fallback;
+    }
+
+    function PathwayFallbackArt({ id, size = 56 }) {
+      const theme = {
+        seer: { bg: "#1c1830", stroke: "#f0ca7d", accent: "#c7d2f0" },
+        demoness: { bg: "#291426", stroke: "#ff7b8b", accent: "#e2aaff" },
+        sailor: { bg: "#102336", stroke: "#78ccff", accent: "#38bdf8" },
+        monster: { bg: "#102922", stroke: "#5ce0ad", accent: "#a7f3d0" },
+        midnight: { bg: "#15122c", stroke: "#c4b5fd", accent: "#818cf8" },
+        sun: { bg: "#33220c", stroke: "#ffd25a", accent: "#fde68a" },
+        reader: { bg: "#112433", stroke: "#7dd3fc", accent: "#e0f2fe" }
+      }[id] || { bg: "#1c2230", stroke: "#f0ca7d", accent: "#cbd5eb" };
       return (
-        <div className="card-art" style={tier >= 3 ? { borderColor: "#ffd25a", background: "radial-gradient(circle, #3d2c12, #151224)" } : tier === 2 ? { borderColor: "#c678dd" } : undefined}>
-          <svg width="70" height="48" viewBox="0 0 64 64" fill="none">
-            {tier >= 2 && <circle cx="32" cy="32" r="24" stroke={strokeC} strokeWidth="1" strokeDasharray="3 3" opacity="0.7" />}
-            <path d={item.d} stroke={strokeC} strokeWidth={tier >= 3 ? "3.4" : "2.8"} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <svg width="100%" height="100%" viewBox="0 0 120 120" fill="none">
+          <rect width="120" height="120" fill={theme.bg} />
+          <circle cx="60" cy="60" r="44" stroke={theme.stroke} strokeWidth="1.5" strokeDasharray="5 4" opacity="0.55" />
+          <circle cx="60" cy="60" r="30" fill="rgba(0,0,0,0.32)" stroke={theme.accent} strokeWidth="1.2" />
+          <polygon points="60,24 72,48 96,60 72,72 60,96 48,72 24,60 48,48" fill="rgba(255,255,255,0.04)" stroke={theme.stroke} strokeWidth="2.2" />
+          <circle cx="60" cy="60" r="9" fill={theme.stroke} />
+          <path d="M18 104 Q60 86 102 104" stroke={theme.accent} strokeWidth="1.5" opacity="0.6" />
+        </svg>
+      );
+    }
+
+    function PathwayArt({ id, size = 44 }) {
+      return (
+        <div style={{ width: size, height: size, borderRadius: 4, overflow: "hidden", flexShrink: 0 }}>
+          <SmartArt assetPath={`./assets/pathways/${id}.webp`} fallback={<PathwayFallbackArt id={id} size={size} />} />
+        </div>
+      );
+    }
+
+    function CardArt({ id, kw, tier = 0 }) {
+      const palette = {
+        "占卜": ["#252038", "#f0ca7d"], "替身": ["#1c2436", "#c7d2f0"], "絲線": ["#2c2314", "#eab308"],
+        "黑炎": ["#301320", "#ff7b8b"], "鏡面": ["#261933", "#e2aaff"], "詛咒": ["#261230", "#c678dd"],
+        "風暴": ["#0f2438", "#78ccff"], "雷霆": ["#112740", "#93c5fd"], "狂暴": ["#112b26", "#5ce0ad"],
+        "命運": ["#102922", "#44b88d"], "厄運": ["#1b2926", "#a7f3d0"], "沉寂": ["#171430", "#c4b5fd"],
+        "安魂": ["#1e1936", "#ddd6fe"], "烈陽": ["#36240c", "#ffd25a"], "淨化": ["#332911", "#fde68a"],
+        "解析": ["#102536", "#7dd3fc"], "靈感": ["#132a3d", "#bae6fd"]
+      }[kw] || ["#1c2230", "#f0ca7d"];
+      const strokeC = tier >= 3 ? "#ffd25a" : tier === 2 ? "#e2aaff" : palette[1];
+      const fallback = (
+        <svg width="100%" height="100%" viewBox="0 0 220 96" fill="none" preserveAspectRatio="xMidYMid slice">
+          <rect width="220" height="96" fill={palette[0]} />
+          <radialGradient id={`g_${kw}`} cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stopColor={strokeC} stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#090c12" stopOpacity="0.85" />
+          </radialGradient>
+          <rect width="220" height="96" fill={`url(#g_${kw})`} />
+          <circle cx="110" cy="48" r="34" stroke={strokeC} strokeWidth="1.4" strokeDasharray="4 4" opacity="0.65" />
+          <path d="M74 48 L110 22 L146 48 L110 74 Z" stroke={strokeC} strokeWidth="2.2" fill="rgba(0,0,0,0.28)" />
+          <circle cx="110" cy="48" r="8" fill={strokeC} />
+        </svg>
+      );
+      return (
+        <div className="card-art" style={tier >= 3 ? { borderColor: "#ffd25a" } : tier === 2 ? { borderColor: "#c678dd" } : undefined}>
+          <SmartArt assetPath={id ? `./assets/cards/${id}.webp` : null} fallback={fallback} />
         </div>
       );
     }
@@ -377,10 +453,32 @@
       return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M14 4l6 6-9 9H5v-6l9-9z" stroke="#8fd3ff" strokeWidth="1.8" /></svg>);
     }
 
-    function EnemyArt({ type, size = 62 }) {
-      if (type === "boss") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><circle cx="32" cy="34" r="19" fill="#2b1424" stroke="#ff7b8b" strokeWidth="2.2" /><path d="M16 18 L26 26 M48 18 L38 26" stroke="#f0ca7d" strokeWidth="2.4" /><circle cx="25" cy="33" r="3" fill="#ff9aa8" /><circle cx="39" cy="33" r="3" fill="#ff9aa8" /><path d="M22 44 Q32 37 42 44" stroke="#ff7b8b" strokeWidth="2" /></svg>);
-      if (type === "elite") return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><polygon points="32,8 52,32 32,56 12,32" fill="#2d193a" stroke="#e2aaff" strokeWidth="2.2" /><circle cx="26" cy="30" r="3" fill="#f0ca7d" /><circle cx="38" cy="30" r="3" fill="#f0ca7d" /></svg>);
-      return (<svg width={size} height={size} viewBox="0 0 64 64" fill="none"><path d="M18 48 L22 20 Q32 10 42 20 L46 48 Z" fill="#221d33" stroke="#9aa4bd" strokeWidth="2" /><circle cx="27" cy="30" r="2.6" fill="#f0ca7d" /><circle cx="37" cy="30" r="2.6" fill="#f0ca7d" /></svg>);
+    function EnemyArt({ locId, type }) {
+      const fallback = (
+        <svg width="100%" height="100%" viewBox="0 0 120 120" fill="none">
+          <rect width="120" height="120" fill={type === "boss" ? "#29101a" : type === "elite" ? "#241433" : "#151926"} />
+          <circle cx="60" cy="60" r="42" stroke={type === "boss" ? "#ff7b8b" : "#e2aaff"} strokeWidth="1.5" strokeDasharray="6 4" opacity="0.55" />
+          {type === "boss" ? (
+            <React.Fragment>
+              <circle cx="60" cy="62" r="25" fill="#3b1626" stroke="#ff7b8b" strokeWidth="2.6" />
+              <path d="M32 34 L48 48 M88 34 L72 48" stroke="#f0ca7d" strokeWidth="3" />
+              <circle cx="50" cy="59" r="4" fill="#ffe082" /><circle cx="70" cy="59" r="4" fill="#ffe082" />
+              <path d="M44 76 Q60 66 76 76" stroke="#ff9aa8" strokeWidth="2.5" />
+            </React.Fragment>
+          ) : type === "elite" ? (
+            <React.Fragment>
+              <polygon points="60,18 96,60 60,102 24,60" fill="#331c42" stroke="#e2aaff" strokeWidth="2.5" />
+              <circle cx="51" cy="56" r="4" fill="#f0ca7d" /><circle cx="69" cy="56" r="4" fill="#f0ca7d" />
+            </React.Fragment>
+          ) : (
+            <React.Fragment>
+              <path d="M32 94 L40 38 Q60 18 80 38 L88 94 Z" fill="#23293d" stroke="#9aa4bd" strokeWidth="2.4" />
+              <circle cx="51" cy="58" r="3.8" fill="#f0ca7d" /><circle cx="69" cy="58" r="3.8" fill="#f0ca7d" />
+            </React.Fragment>
+          )}
+        </svg>
+      );
+      return <SmartArt assetPath={locId ? `./assets/enemies/${locId}.webp` : null} fallback={fallback} />;
     }
 
     const ENEMY_KIND_LABEL = { mortal: "凡俗／教團", undead: "亡靈／靈體", corrupted: "污染／異象" };
@@ -1067,7 +1165,7 @@
                   const stateClass = selectingPid ? (selectingPid === pid ? "selecting" : "dimmed") : "";
                   return (
                     <div key={pw.id} className={`sts-panel gold-frame pathway-card ${stateClass}`} role="button" tabIndex={0} onClick={() => startGame(pw.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") startGame(pw.id); }}>
-                      <div className="art-banner"><PathwayArt id={pw.id} size={70} /></div>
+                      <div className="art-banner"><SmartArt assetPath={`./assets/pathways/${pw.id}.webp`} fallback={<PathwayFallbackArt id={pw.id} size={110} />} /></div>
                       <div style={{ textAlign: "center", marginBottom: 6 }}><span className="tag seq-badge">{pw.focusBadge}</span></div>
                       <h2 style={{ margin: "4px 0 8px", textAlign: "center", color: "var(--brass-bright)" }}>{pw.shortName}</h2>
                       <p style={{ color: "var(--muted)", fontSize: 14, margin: 0, lineHeight: 1.65 }}>{pw.novelDesc.slice(0, 80)}</p>
@@ -1102,11 +1200,10 @@
             </div>
           )}
 
-          {/* 分層 HUD：資源列 + 戰鬥狀態徽章 + 血條 */}
           <div className={`sts-panel player-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
             <div className="row">
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <PathwayArt id={pathwayId} size={34} />
+                <PathwayArt id={pathwayId} size={40} />
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 700 }}>{p.name}｜序列 {seq}・<span style={{ color: "var(--brass-bright)" }}>{p.seqNames[seq]}</span></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>金鎊 {gold}｜消化度 {digestion}｜鎮靜劑 {calmPotions} 瓶｜{p.passiveShort}</div>
@@ -1177,12 +1274,14 @@
           {combat && curIntent && (
             <div className="sts-panel" style={{ marginBottom: 14 }}>
               <div className="combat-stage">
+                <StageBackdropCanvas act={activeAct} madness={madness} phase2={combat.enemyPhase2} />
+                <div className="stage-vignette" />
                 {stageBeam && <div key={stageBeam.id} className={`stage-beam ${stageBeam.side}`} />}
                 {stageFloats.map(fn => (<div key={fn.id} className={`stage-float ${fn.kind}`}>{fn.text}</div>))}
 
                 <div className={`avatar-side player-side ${playerLunge ? "lunge" : ""}`}>
                   <div className={`avatar-pedestal ${combat.block > 0 ? "shielded" : ""} ${playerHit ? "hit" : ""}`}>
-                    <PathwayArt id={pathwayId} size={58} />
+                    <SmartArt assetPath={`./assets/pathways/${pathwayId}.webp`} fallback={<PathwayFallbackArt id={pathwayId} size={112} />} />
                   </div>
                   <div>
                     <div style={{ fontWeight: 800, color: "var(--brass-bright)" }}>{p.shortName}</div>
@@ -1207,10 +1306,9 @@
                     </div>
                   </div>
                   <div className={`avatar-pedestal enemy ${enemyHit ? "hit" : ""}`}>
-                    <EnemyArt type={combat.type} size={62} />
+                    <EnemyArt locId={combat.locId} type={combat.type} />
                   </div>
                 </div>
-                <div className="stage-horizon" />
               </div>
 
               <div className="row" style={{ justifyContent: "space-between" }}>
@@ -1233,7 +1331,7 @@
                       <div className="cost-diamond"><span>{preview.effCost}</span></div>
                       <div style={{ paddingLeft: 14 }}>
                         <strong className="card-title">{distortText(card.name, madness, hoveredCard === card.uid)}{card.level > 0 ? ` +${card.level}` : ""}</strong>
-                        <CardArt kw={card.kw} tier={tier} />
+                        <CardArt id={card.id} kw={card.kw} tier={tier} />
                         <div>
                           <span className="tag">{card.kw}</span>
                           {typeof card.seqTier === "number" && card.seqTier < 9 && <span className="tag seq-badge">序列 {card.seqTier}</span>}
@@ -1264,7 +1362,7 @@
                   <button className="btn" onClick={() => leaveCurrentPanel(false)}>離開黑市</button>
                 </div>
               </div>
-              <div className="grid-3" style={{ marginTop: 12 }}>{market.items.map(item => (<div key={item.slotId} className="sts-panel"><div className="row"><strong>{item.name}</strong><span className="tag">{item.cost} 靈性</span></div><CardArt kw={item.kw} tier={0} /><p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p><button className="btn primary" disabled={gold < item.price} onClick={() => buyMarketCard(item)}>購入（{item.price} 金鎊）</button></div>))}</div>
+              <div className="grid-3" style={{ marginTop: 12 }}>{market.items.map(item => (<div key={item.slotId} className="sts-panel"><div className="row"><strong>{item.name}</strong><span className="tag">{item.cost} 靈性</span></div><CardArt id={item.id} kw={item.kw} tier={0} /><p style={{ fontSize: 13, color: "var(--muted)" }}>{item.desc}</p><button className="btn primary" disabled={gold < item.price} onClick={() => buyMarketCard(item)}>購入（{item.price} 金鎊）</button></div>))}</div>
             </div>
           )}
 
@@ -1302,7 +1400,7 @@
             <div className="modal-backdrop" onClick={() => setPileModal(null)}>
               <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="row"><h2 style={{ margin: 0 }}>{pileModal === "draw" ? "抽牌堆" : "棄牌堆"}（{(pileModal === "draw" ? combat.drawPile : combat.discard).length}）</h2><button className="btn" onClick={() => setPileModal(null)}>關閉</button></div>
-                <div className="hand">{(pileModal === "draw" ? combat.drawPile : combat.discard).map((c, idx) => { const t = getCardVisualTier(c); return (<div key={`${c.uid}_${idx}`} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div className="cost-diamond"><span>{c.cost}</span></div><div style={{ paddingLeft: 14 }}><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div></div>); })}</div>
+                <div className="hand">{(pileModal === "draw" ? combat.drawPile : combat.discard).map((c, idx) => { const t = getCardVisualTier(c); return (<div key={`${c.uid}_${idx}`} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div className="cost-diamond"><span>{c.cost}</span></div><div style={{ paddingLeft: 14 }}><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt id={c.id} kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div></div>); })}</div>
               </div>
             </div>
           )}
@@ -1332,9 +1430,9 @@
                   <div className="row" style={{ justifyContent: "flex-start" }}>{["all", "10", "12", "15", "20"].map(cf => <button key={cf} className={`btn ${costFilter === cf ? "ok" : ""}`} onClick={() => setCostFilter(cf)}>{cf === "all" ? "全費用" : `${cf} 靈性`}</button>)}</div>
                 </div>
                 <h3>出戰牌組（{activeDeck.length}）</h3>
-                <div className="hand">{activeDeck.map(c => { const t = getCardVisualTier(c); const maxed = (c.level || 0) >= 2; return (<div key={c.uid} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div className="cost-diamond"><span>{c.cost}</span></div><div style={{ paddingLeft: 14 }}><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" disabled={gold < UPGRADE_COST || maxed} onClick={() => upgradeCard(c, true)}>{maxed ? "已達上限" : `強化（${UPGRADE_COST}）`}</button><button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button></div></div>); })}</div>
+                <div className="hand">{activeDeck.map(c => { const t = getCardVisualTier(c); const maxed = (c.level || 0) >= 2; return (<div key={c.uid} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div className="cost-diamond"><span>{c.cost}</span></div><div style={{ paddingLeft: 14 }}><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt id={c.id} kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" disabled={gold < UPGRADE_COST || maxed} onClick={() => upgradeCard(c, true)}>{maxed ? "已達上限" : `強化（${UPGRADE_COST}）`}</button><button className="btn" disabled={activeDeck.length <= 5} onClick={() => toggleCardLocation(c, true)}>移至封存</button></div></div>); })}</div>
                 <h3 style={{ marginTop: 16 }}>封存牌組（{reserveDeck.length}）</h3>
-                <div className="hand">{filteredReserve.map(c => { const t = getCardVisualTier(c); const maxed = (c.level || 0) >= 2; return (<div key={c.uid} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div className="cost-diamond"><span>{c.cost}</span></div><div style={{ paddingLeft: 14 }}><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button><button className="btn danger" disabled={gold < currentPurgeCost} onClick={() => purgeReserveCard(c.uid)}>剔除（{currentPurgeCost}）</button></div></div>); })}</div>
+                <div className="hand">{filteredReserve.map(c => { const t = getCardVisualTier(c); const maxed = (c.level || 0) >= 2; return (<div key={c.uid} className={`play-card ${t >= 3 ? "tier-myth" : t === 2 ? "tier-high" : t === 1 ? "tier-mid" : ""}`}><div className="cost-diamond"><span>{c.cost}</span></div><div style={{ paddingLeft: 14 }}><strong>{c.name}{c.level > 0 ? ` +${c.level}` : ""}</strong><CardArt id={c.id} kw={c.kw} tier={t} /><p style={{ fontSize: 12, color: "var(--muted)" }}>{c.desc}</p></div><div className="row"><button className="btn primary" onClick={() => toggleCardLocation(c, false)}>加入出戰</button><button className="btn danger" disabled={gold < currentPurgeCost} onClick={() => purgeReserveCard(c.uid)}>剔除（{currentPurgeCost}）</button></div></div>); })}</div>
               </div>
             </div>
           )}
