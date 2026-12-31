@@ -83,8 +83,42 @@
     }
     .quiz-opt:hover { border-color: var(--brass-bright); background: linear-gradient(90deg, rgba(61, 47, 22, 0.85) 0%, rgba(25, 30, 42, 0.95) 100%); transform: translateX(4px); }
 
-    .art-banner { width: 100%; height: 120px; border: 1px solid #445066; background: radial-gradient(circle at center, #2d364a 0%, #10141c 100%); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden; border-radius: 3px; }
-    .card-art { width: 100%; height: 84px; border: 1px solid #3c475c; background: linear-gradient(160deg, #131822 0%, #202838 100%); display: flex; align-items: center; justify-content: center; margin: 4px 0 6px; overflow: hidden; border-radius: 3px; position: relative; }
+    /* 1024x1024 途徑插圖完整顯示 */
+    .art-banner {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 300px;
+      border: 1px solid #445066;
+      background: radial-gradient(circle at 50% 42%, rgba(201, 155, 78, 0.14), #10141c 75%);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 12px; overflow: hidden; border-radius: 4px;
+    }
+    /* 戰鬥／黑市／牌組卡面完整顯示 */
+    .card-art {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 118px;
+      max-height: 185px;
+      border: 1px solid #3c475c;
+      background: linear-gradient(160deg, #131822 0%, #202838 100%);
+      display: flex; align-items: center; justify-content: center;
+      margin: 6px 0 8px; overflow: hidden; border-radius: 3px; position: relative;
+    }
+    .smart-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .smart-img.contain {
+      object-fit: contain;
+      object-position: center top;
+      padding: 4px;
+    }
+    .smart-img.cover {
+      object-fit: cover;
+      object-position: center;
+    }
+
     .save-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(90deg, rgba(44, 34, 18, 0.92), rgba(22, 27, 38, 0.96)); border: 1px solid var(--brass); border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; }
     .act-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
     .act-tab { background: #10141c; border: 1px solid var(--iron); color: var(--muted); border-radius: 3px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
@@ -237,6 +271,7 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect, useRef } = React;
 
+    const ASSET_VER = "v10";
     const SAVE_KEY = "lord_of_mysteries_act3_save_v10";
     const LEGACY_SAVE_KEYS = ["lord_of_mysteries_act3_save_v9", "lord_of_mysteries_act3_save_v8", "lord_of_mysteries_act3_save_v7"];
     const QUIZ_HIST_KEY = "lord_of_mysteries_quiz_seen_v6";
@@ -244,6 +279,11 @@
     const PURGE_COSTS = [25, 40, 60, 80];
     const UPGRADE_COST = 35;
     const CALM_POTION_COST = 35;
+
+    function withAssetVer(path) {
+      if (!path) return null;
+      return `${path}${path.includes("?") ? "&" : "?"}v=${ASSET_VER}`;
+    }
 
     class ErrorBoundary extends React.Component {
       constructor(props) { super(props); this.state = { error: null }; }
@@ -311,7 +351,6 @@
       }).join("");
     }
 
-    /* 三幕分層背景 Canvas（霧港／貝克蘭德暗影／神棄之地） */
     function StageBackdropCanvas({ act, madness, phase2 }) {
       const ref = useRef(null);
       useEffect(() => {
@@ -336,14 +375,12 @@
           grad.addColorStop(1, phase2 ? "#3b111c" : palette.sil);
           ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
 
-          // 天體／光環
           ctx.save();
           ctx.strokeStyle = phase2 ? "rgba(255,107,125,0.45)" : palette.rim;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(w * 0.5, h * 0.36, Math.min(w, h) * 0.34, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
 
-          // 遠景剪影
           ctx.fillStyle = palette.sil;
           const baseY = h * 0.82;
           for (let i = 0; i < 14; i++) {
@@ -353,7 +390,6 @@
             ctx.fillRect(bx, baseY - bh, bw, bh + h * 0.25);
           }
 
-          // 霧氣與浮游微粒
           for (const pt of particles) {
             const px = ((pt.x + t * pt.s) % 1) * w;
             const py = (pt.y + Math.sin(t * 0.02 + pt.x * 12) * 0.04) * h;
@@ -368,24 +404,26 @@
       return <canvas ref={ref} className="stage-canvas" />;
     }
 
-    /* 混合插圖元件：優先讀 ./assets/...，失敗自動退回精緻分層 SVG/Canvas 雕刻 */
-    function SmartArt({ assetPath, fallback }) {
+    function SmartArt({ assetPath, fallback, fit = "cover", alt = "" }) {
       const [failed, setFailed] = useState(false);
-      useEffect(() => { setFailed(false); }, [assetPath]);
-      if (!failed && assetPath) {
+      const src = useMemo(() => withAssetVer(assetPath), [assetPath]);
+      useEffect(() => { setFailed(false); }, [src]);
+      if (!failed && src) {
         return (
           <img
-            src={assetPath}
-            alt=""
+            src={src}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
             onError={() => setFailed(true)}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            className={`smart-img ${fit === "contain" ? "contain" : "cover"}`}
           />
         );
       }
       return fallback;
     }
 
-    function PathwayFallbackArt({ id, size = 56 }) {
+    function PathwayFallbackArt({ id }) {
       const theme = {
         seer: { bg: "#1c1830", stroke: "#f0ca7d", accent: "#c7d2f0" },
         demoness: { bg: "#291426", stroke: "#ff7b8b", accent: "#e2aaff" },
@@ -409,8 +447,8 @@
 
     function PathwayArt({ id, size = 44 }) {
       return (
-        <div style={{ width: size, height: size, borderRadius: 4, overflow: "hidden", flexShrink: 0 }}>
-          <SmartArt assetPath={`./assets/pathways/${id}.webp`} fallback={<PathwayFallbackArt id={id} size={size} />} />
+        <div style={{ width: size, height: size, borderRadius: 6, overflow: "hidden", flexShrink: 0, border: "1px solid rgba(240,202,125,0.35)", background: "#10141c" }}>
+          <SmartArt assetPath={`./assets/pathways/${id}.webp`} fallback={<PathwayFallbackArt id={id} />} fit="contain" />
         </div>
       );
     }
@@ -426,21 +464,21 @@
       }[kw] || ["#1c2230", "#f0ca7d"];
       const strokeC = tier >= 3 ? "#ffd25a" : tier === 2 ? "#e2aaff" : palette[1];
       const fallback = (
-        <svg width="100%" height="100%" viewBox="0 0 220 96" fill="none" preserveAspectRatio="xMidYMid slice">
-          <rect width="220" height="96" fill={palette[0]} />
-          <radialGradient id={`g_${kw}`} cx="50%" cy="50%" r="60%">
+        <svg width="100%" height="100%" viewBox="0 0 220 140" fill="none" preserveAspectRatio="xMidYMid slice">
+          <rect width="220" height="140" fill={palette[0]} />
+          <radialGradient id={`g_${kw}_${id || "x"}`} cx="50%" cy="50%" r="60%">
             <stop offset="0%" stopColor={strokeC} stopOpacity="0.28" />
             <stop offset="100%" stopColor="#090c12" stopOpacity="0.85" />
           </radialGradient>
-          <rect width="220" height="96" fill={`url(#g_${kw})`} />
-          <circle cx="110" cy="48" r="34" stroke={strokeC} strokeWidth="1.4" strokeDasharray="4 4" opacity="0.65" />
-          <path d="M74 48 L110 22 L146 48 L110 74 Z" stroke={strokeC} strokeWidth="2.2" fill="rgba(0,0,0,0.28)" />
-          <circle cx="110" cy="48" r="8" fill={strokeC} />
+          <rect width="220" height="140" fill={`url(#g_${kw}_${id || "x"})`} />
+          <circle cx="110" cy="70" r="42" stroke={strokeC} strokeWidth="1.4" strokeDasharray="4 4" opacity="0.65" />
+          <path d="M70 70 L110 34 L150 70 L110 106 Z" stroke={strokeC} strokeWidth="2.2" fill="rgba(0,0,0,0.28)" />
+          <circle cx="110" cy="70" r="9" fill={strokeC} />
         </svg>
       );
       return (
         <div className="card-art" style={tier >= 3 ? { borderColor: "#ffd25a" } : tier === 2 ? { borderColor: "#c678dd" } : undefined}>
-          <SmartArt assetPath={id ? `./assets/cards/${id}.webp` : null} fallback={fallback} />
+          <SmartArt assetPath={id ? `./assets/cards/${id}.webp` : null} fallback={fallback} fit="contain" />
         </div>
       );
     }
@@ -478,7 +516,7 @@
           )}
         </svg>
       );
-      return <SmartArt assetPath={locId ? `./assets/enemies/${locId}.webp` : null} fallback={fallback} />;
+      return <SmartArt assetPath={locId ? `./assets/enemies/${locId}.webp` : null} fallback={fallback} fit="contain" />;
     }
 
     const ENEMY_KIND_LABEL = { mortal: "凡俗／教團", undead: "亡靈／靈體", corrupted: "污染／異象" };
@@ -1165,7 +1203,7 @@
                   const stateClass = selectingPid ? (selectingPid === pid ? "selecting" : "dimmed") : "";
                   return (
                     <div key={pw.id} className={`sts-panel gold-frame pathway-card ${stateClass}`} role="button" tabIndex={0} onClick={() => startGame(pw.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") startGame(pw.id); }}>
-                      <div className="art-banner"><SmartArt assetPath={`./assets/pathways/${pw.id}.webp`} fallback={<PathwayFallbackArt id={pw.id} size={110} />} /></div>
+                      <div className="art-banner"><SmartArt assetPath={`./assets/pathways/${pw.id}.webp`} fallback={<PathwayFallbackArt id={pw.id} />} fit="contain" alt={pw.shortName} /></div>
                       <div style={{ textAlign: "center", marginBottom: 6 }}><span className="tag seq-badge">{pw.focusBadge}</span></div>
                       <h2 style={{ margin: "4px 0 8px", textAlign: "center", color: "var(--brass-bright)" }}>{pw.shortName}</h2>
                       <p style={{ color: "var(--muted)", fontSize: 14, margin: 0, lineHeight: 1.65 }}>{pw.novelDesc.slice(0, 80)}</p>
@@ -1203,7 +1241,7 @@
           <div className={`sts-panel player-panel ${playerHit ? "player-hit" : ""}`} style={{ marginBottom: 14 }}>
             <div className="row">
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <PathwayArt id={pathwayId} size={40} />
+                <PathwayArt id={pathwayId} size={46} />
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 700 }}>{p.name}｜序列 {seq}・<span style={{ color: "var(--brass-bright)" }}>{p.seqNames[seq]}</span></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>金鎊 {gold}｜消化度 {digestion}｜鎮靜劑 {calmPotions} 瓶｜{p.passiveShort}</div>
@@ -1281,7 +1319,7 @@
 
                 <div className={`avatar-side player-side ${playerLunge ? "lunge" : ""}`}>
                   <div className={`avatar-pedestal ${combat.block > 0 ? "shielded" : ""} ${playerHit ? "hit" : ""}`}>
-                    <SmartArt assetPath={`./assets/pathways/${pathwayId}.webp`} fallback={<PathwayFallbackArt id={pathwayId} size={112} />} />
+                    <SmartArt assetPath={`./assets/pathways/${pathwayId}.webp`} fallback={<PathwayFallbackArt id={pathwayId} />} fit="contain" alt={p.shortName} />
                   </div>
                   <div>
                     <div style={{ fontWeight: 800, color: "var(--brass-bright)" }}>{p.shortName}</div>
