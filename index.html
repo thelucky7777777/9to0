@@ -288,6 +288,7 @@
     const ASSET_VER = "v11";
     const SAVE_KEY = "lord_of_mysteries_act3_save_v11";
     const LEGACY_SAVE_KEYS = ["lord_of_mysteries_act3_save_v10", "lord_of_mysteries_act3_save_v9", "lord_of_mysteries_act3_save_v8"];
+    const QUIZ_HIST_KEY = "lord_of_mysteries_quiz_seen_v7";
     const GLITCH_CHARS = ["̷", "̴", "̸", "▒", "▓", "※", "§", "‽", "‡", "░"];
     const PURGE_COSTS = [25, 40, 60, 80];
     const UPGRADE_COST = 35;
@@ -623,71 +624,177 @@
     const ALL_PATHWAY_IDS = Object.keys(PATHWAYS);
     function emptyQuizScores() { return { seer: 0.01, demoness: 0.02, sailor: 0.03, monster: 0.04, midnight: 0.05, sun: 0.06, reader: 0.07 }; }
 
-    const QUIZ_BASE_TEMPLATES = [
-      { theme: "霧港", q: "傍晚的港口突然被濃霧吞沒，遠處傳來沉悶的鐘聲，你會怎麼行動？", a: [
+    // 18 道完全獨立的主題情境題，確保每次 5 題皆不重複
+    const QUIZ_BANK = [
+      { id: "q01", theme: "霧港", q: "傍晚的港口突然被濃霧吞沒，遠處傳來沉悶的鐘聲，你會怎麼行動？", a: [
         { t: "先退到高處觀察風向與船影，替自己留好退路", w: { seer: 3, reader: 1 } },
         { t: "貼著牆根繞到暗處，等看清誰在盯著碼頭", w: { demoness: 3, midnight: 1 } },
         { t: "吹響哨子、握緊武器，直接衝破霧氣", w: { sailor: 3, sun: 1 } },
         { t: "拋枚硬幣決定往左還是往右，交給運氣", w: { monster: 3 } },
         { t: "點起火把照亮腳下，把躲在霧裡的東西逼出來", w: { sun: 3, reader: 1 } }
       ]},
-      { theme: "鑰匙", q: "旅店老闆交給你一把沒有齒輪的鑰匙，只說它能打開某扇門，你會？", a: [
+      { id: "q02", theme: "鑰匙", q: "旅店老闆交給你一把沒有齒輪的鑰匙，只說它能打開某扇門，你會？", a: [
         { t: "先打聽這把鑰匙的來歷，確認背後沒有陷阱", w: { seer: 3, reader: 1 } },
         { t: "試著用它去套別人的鎖，看看會發生什麼事", w: { demoness: 3, monster: 1 } },
         { t: "懶得猜了，直接撬開門鎖進去看看", w: { sailor: 3 } },
         { t: "收進口袋等深夜再試，反正急不來", w: { midnight: 3 } },
         { t: "拿在燈下反覆比對刻痕，推敲它的用途", w: { reader: 3, sun: 1 } }
       ]},
-      { theme: "交易", q: "有人願意付你一筆足以翻身的酬勞，但條件寫得含糊不清，你最在意？", a: [
+      { id: "q03", theme: "交易", q: "有人願意付你一筆足以翻身的酬勞，但條件寫得含糊不清，你最在意？", a: [
         { t: "能不能分批收款，隨時抽身", w: { seer: 3 } },
         { t: "對方如果反悔，我有沒有辦法讓他也付出代價", w: { demoness: 3, monster: 1 } },
         { t: "拳頭夠不夠大，能不能當場談妥", w: { sailor: 3 } },
         { t: "把模糊的地方改成「視情況而定」", w: { monster: 3, reader: 1 } },
         { t: "白紙黑字寫明底線，不留任何灰色地帶", w: { sun: 3, reader: 2 } }
       ]},
-      { theme: "審判", q: "城鎮廣場上正在進行一場明顯偏袒權貴的審判，你會選擇？", a: [
+      { id: "q04", theme: "審判", q: "城鎮廣場上正在進行一場明顯偏袒權貴的審判，你會選擇？", a: [
         { t: "先記下在場每個人的破綻，等散場再翻盤", w: { seer: 3, reader: 1 } },
         { t: "在人群裡製造騷動，讓主審官自己露出馬腳", w: { demoness: 3, monster: 1 } },
         { t: "直接站出來拍桌質問，絕不吞這口氣", w: { sailor: 3, sun: 1 } },
         { t: "等天黑再處理，讓這場鬧劇安靜收場", w: { midnight: 3 } },
         { t: "拿出帳冊與時間線，當眾拆穿謊言", w: { reader: 3, sun: 1 } }
       ]},
-      { theme: "風暴", q: "你搭的小船在暴風雨中失去舵輪，船長問你現在該聽誰的？", a: [
+      { id: "q05", theme: "風暴", q: "你搭的小船在暴風雨中失去舵輪，船長問你現在該聽誰的？", a: [
         { t: "先穩住重心，找能減少晃動的位置", w: { seer: 3, midnight: 1 } },
         { t: "別管船長了，先搶救最值錢的物資", w: { demoness: 2, monster: 2 } },
         { t: "抓起船槳帶頭喊號子，硬撐到靠岸", w: { sailor: 3, sun: 1 } },
         { t: "祈禱下一道浪剛好把船推向沙灘", w: { monster: 3 } },
         { t: "計算浪潮間隔，抓準空檔調整配重", w: { reader: 3, seer: 1 } }
       ]},
-      { theme: "鏡子", q: "走進廢棄大宅時，你發現鏡子裡的倒影慢了半拍才抬頭，你會？", a: [
+      { id: "q06", theme: "鏡子", q: "走進廢棄大宅時，你發現鏡子裡的倒影慢了半拍才抬頭，你會？", a: [
         { t: "退後兩步換個角度觀察，不急著靠近", w: { seer: 3, reader: 1 } },
         { t: "對著鏡面做個挑釁的表情，看它敢不敢回敬", w: { demoness: 3, sailor: 1 } },
         { t: "舉起燈火照亮整面鏡子，驅散怪異感", w: { sun: 3 } },
         { t: "拉上窗簾讓房間暗下來，不去理會", w: { midnight: 3 } },
         { t: "丟一顆石子測試它是幻覺還是機關", w: { monster: 2, reader: 2 } }
+      ]},
+      { id: "q07", theme: "拍賣會", q: "地下拍賣會最後一件壓軸品是未知封印物，眾人都在加價，你會？", a: [
+        { t: "觀察出價者的呼吸與眼神，判斷誰在虛張聲勢", w: { seer: 3, reader: 1 } },
+        { t: "故意在最後一秒抬高價碼，讓對手吞下苦果", w: { demoness: 3, monster: 1 } },
+        { t: "直接亮出底牌，用氣勢逼退其他人", w: { sailor: 3 } },
+        { t: "等拍賣結束後，在散場路上再談條件", w: { midnight: 3, demoness: 1 } },
+        { t: "核對拍賣目錄的歷史紀錄，算準它的真實價值", w: { reader: 3, sun: 1 } }
+      ]},
+      { id: "q08", theme: "列車", q: "深夜的蒸汽列車突然停在荒野，車廂廣播要求乘客留在座位上，你會？", a: [
+        { t: "假裝熟睡，透過窗玻璃反光看月台", w: { seer: 3, midnight: 1 } },
+        { t: "順著廣播誘導隔壁乘客先去開門探路", w: { demoness: 3, monster: 1 } },
+        { t: "直接拔出左輪走到車門前守著", w: { sailor: 3, sun: 1 } },
+        { t: "熄掉座燈，在黑暗裡等發車", w: { midnight: 3 } },
+        { t: "檢查煞車管線與氣壓表，推斷故障原因", w: { reader: 3 } }
+      ]},
+      { id: "q09", theme: "信件", q: "你的桌上多了一封沒有郵票、寫著你明天行程的信，你會？", a: [
+        { t: "立刻更改明天所有路線，測試信件是否會跟著變", w: { seer: 3, monster: 1 } },
+        { t: "把信件內容抄一份塞進對手的口袋", w: { demoness: 3 } },
+        { t: "撕掉信紙，按原計畫走出去看看誰敢埋伏", w: { sailor: 3, sun: 1 } },
+        { t: "用蠟燭燒掉，當作沒這回事", w: { midnight: 2, sun: 2 } },
+        { t: "比對筆跡與紙張纖維，追查寄件人", w: { reader: 3 } }
+      ]},
+      { id: "q10", theme: "祭壇", q: "地底遺跡中央有一座仍在滴血的石祭壇，旁邊刻著警告，你會？", a: [
+        { t: "先在安全距離投擲石子與占卜擺", w: { seer: 3, reader: 1 } },
+        { t: "研究血槽流向，思考能否反過來利用它", w: { demoness: 3, midnight: 1 } },
+        { t: "砸毀祭壇邊緣的符文柱，打斷儀式", w: { sailor: 2, sun: 2 } },
+        { t: "等看看有沒有其他人先觸碰", w: { monster: 3 } },
+        { t: "抄錄銘文並對照教會文獻，確認禁忌等級", w: { reader: 3, sun: 1 } }
+      ]},
+      { id: "q11", theme: "假面", q: "舞會上所有人都戴著一模一樣的銀面具，有人輕聲叫出你的真名，你會？", a: [
+        { t: "立刻換掉披風並混入樂隊後方", w: { seer: 3, midnight: 1 } },
+        { t: "用同樣的語氣反問對方是哪一位", w: { demoness: 3 } },
+        { t: "直接走到燈光正下方，迎著目光看清楚", w: { sailor: 2, sun: 2 } },
+        { t: "隨手抓起一杯酒遞過去，看對方敢不敢喝", w: { monster: 2, demoness: 2 } },
+        { t: "留意對方鞋跟與習慣動作，鎖定身分", w: { reader: 3 } }
+      ]},
+      { id: "q12", theme: "燈塔", q: "海峽燈塔的光束突然轉成詭異的暗紅，船隊開始偏航，你會？", a: [
+        { t: "計算礁石分布，先讓船隻減速拋錨", w: { seer: 2, reader: 2 } },
+        { t: "發射信號彈引導追兵撞上暗礁", w: { demoness: 2, monster: 2 } },
+        { t: "掌舵硬轉，用蠻力把船頭拉回航道", w: { sailor: 3 } },
+        { t: "吹熄甲板燈火，靠星象辨位", w: { midnight: 3 } },
+        { t: "用探照燈對著燈塔閃爍摩斯密碼警告", w: { sun: 3, reader: 1 } }
+      ]},
+      { id: "q13", theme: "賭局", q: "酒館裡的骰子局明顯有人出千，但莊家是本地幫派老大，你會？", a: [
+        { t: "只下小注摸清出千手法，贏一筆就走", w: { seer: 3, monster: 1 } },
+        { t: "暗中調換骰盅，讓老大當眾輸到下不了台", w: { demoness: 3 } },
+        { t: "直接掀桌，把假骰子拍在老大面前", w: { sailor: 3 } },
+        { t: "坐到角落靜靜看戲，等衝突爆發再撿便宜", w: { midnight: 2, monster: 2 } },
+        { t: "算準機率與晃動頻率，拆穿手法", w: { reader: 3 } }
+      ]},
+      { id: "q14", theme: "墓園", q: "經過老墓園時，一塊新立的墓碑上刻著你的名字與今天的日期，你會？", a: [
+        { t: "繞道離開，並立刻做一次靈擺占卜", w: { seer: 3 } },
+        { t: "把名字刮掉改刻成仇家的名字", w: { demoness: 3, monster: 1 } },
+        { t: "舉起十字架與火把，站在墓碑前等著", w: { sun: 3, sailor: 1 } },
+        { t: "安靜地獻上一朵白花，祈求長眠", w: { midnight: 3 } },
+        { t: "檢查石材新舊與刻痕深度，判斷是惡作劇還是預兆", w: { reader: 3 } }
+      ]},
+      { id: "q15", theme: "契約", q: "一位古老靈體願意替你擋下一次致命傷，但代價是抹去你一段記憶，你會？", a: [
+        { t: "先問清楚會被抹去哪一段，再決定", w: { seer: 3, reader: 1 } },
+        { t: "答應它，反正總有辦法把代價轉嫁出去", w: { demoness: 2, monster: 2 } },
+        { t: "拒絕交易，寧願自己扛下這一刀", w: { sailor: 3, sun: 1 } },
+        { t: "把最痛苦的記憶交給它，當作解脫", w: { midnight: 3 } },
+        { t: "要求在契約裡加上「僅限非關鍵記憶」的條款", w: { reader: 3 } }
+      ]},
+      { id: "q16", theme: "鐘聲", q: "午夜十三響的鐘聲響起，街上的路燈逐一熄滅，你會？", a: [
+        { t: "躲進有雙向出口的巷弄，隨時準備跳躍", w: { seer: 3 } },
+        { t: "吹熄手上的燈，融入黑暗等待獵物", w: { midnight: 3, demoness: 1 } },
+        { t: "拔出武器背靠牆壁，準備迎戰", w: { sailor: 3 } },
+        { t: "點燃照明彈，把整條街照得如同白晝", w: { sun: 3 } },
+        { t: "記錄熄燈順序與間隔，推演異象範圍", w: { reader: 3 } }
+      ]},
+      { id: "q17", theme: "藥劑", q: "實驗室裡有兩瓶未標示的魔藥，一瓶發著金光、一瓶泛著紫霧，你會？", a: [
+        { t: "先用試紙與占卜確認成分，絕不盲飲", w: { seer: 2, reader: 2 } },
+        { t: "留著當毒藥或誘餌，比自己喝更有價值", w: { demoness: 3 } },
+        { t: "挑順眼的直接灌下去，見招拆招", w: { sailor: 2, monster: 2 } },
+        { t: "只拿發金光的那瓶，紫霧一律遠離", w: { sun: 3 } },
+        { t: "先封存起來，等回到安全處再分析", w: { midnight: 2, reader: 2 } }
+      ]},
+      { id: "q18", theme: "渡船", q: "冥河渡船只剩最後一個空位，岸邊還站著一名重傷的陌生人，你會？", a: [
+        { t: "幫他穩住傷勢，自己改走另一條暗道", w: { seer: 2, midnight: 2 } },
+        { t: "先上船再說，回頭用條件換取他的情報", w: { demoness: 3, monster: 1 } },
+        { t: "拉他一起上船，船沉了再一起打", w: { sailor: 3 } },
+        { t: "讓出位置給他，相信光明會再次指引自己", w: { sun: 3 } },
+        { t: "評估船隻載重與划槳效率，提出折衷方案", w: { reader: 3 } }
       ]}
     ];
 
-    const QUIZ_BANK = Array.from({ length: 54 }, (_, i) => {
-      const base = QUIZ_BASE_TEMPLATES[i % QUIZ_BASE_TEMPLATES.length];
-      return { id: `q_${String(i + 1).padStart(2, "0")}`, theme: base.theme, q: base.q, a: base.a.map((_, idx) => base.a[(idx + i) % base.a.length]).slice(0, 5) };
-    });
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
 
     function pickQuizQuestions(count = 5) {
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(QUIZ_HIST_KEY) || "[]"); } catch (_e) { seen = []; }
-      const fresh = QUIZ_BANK.filter(q => !seen.includes(q.id));
-      const pool = fresh.length >= count ? [...fresh] : [...QUIZ_BANK];
-      const picked = []; const usedIds = new Set(); let lastTheme = "";
-      while (picked.length < count && pool.length > 0) {
-        const candidates = pool.filter(q => !usedIds.has(q.id) && q.theme !== lastTheme);
-        const src = candidates.length > 0 ? candidates : pool.filter(q => !usedIds.has(q.id));
-        if (!src.length) break;
-        const chosen = src[Math.floor(Math.random() * src.length)];
-        picked.push(chosen); usedIds.add(chosen.id); lastTheme = chosen.theme;
-        const rm = pool.findIndex(x => x.id === chosen.id); if (rm >= 0) pool.splice(rm, 1);
+      const seenSet = new Set(seen);
+      let fresh = QUIZ_BANK.filter(q => !seenSet.has(q.id));
+      if (fresh.length < count) {
+        seenSet.clear();
+        fresh = [...QUIZ_BANK];
       }
-      try { localStorage.setItem(QUIZ_HIST_KEY, JSON.stringify([...seen, ...picked.map(x => x.id)].slice(-35))); } catch (_e) {}
+      const pool = shuffleArray(fresh);
+      const picked = [];
+      const usedIds = new Set();
+      const usedThemes = new Set();
+
+      for (const q of pool) {
+        if (picked.length >= count) break;
+        if (usedIds.has(q.id) || usedThemes.has(q.theme)) continue;
+        picked.push({ ...q, a: shuffleArray(q.a).slice(0, 5) });
+        usedIds.add(q.id);
+        usedThemes.add(q.theme);
+      }
+      if (picked.length < count) {
+        for (const q of shuffleArray(QUIZ_BANK)) {
+          if (picked.length >= count) break;
+          if (usedIds.has(q.id)) continue;
+          picked.push({ ...q, a: shuffleArray(q.a).slice(0, 5) });
+          usedIds.add(q.id);
+        }
+      }
+
+      const nextSeen = [...seen.filter(id => !usedIds.has(id)), ...picked.map(x => x.id)].slice(-13);
+      try { localStorage.setItem(QUIZ_HIST_KEY, JSON.stringify(nextSeen)); } catch (_e) {}
       return picked;
     }
 
