@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>灰霧之上｜v16 途徑深化與宿命共鳴版</title>
+  <title>灰霧之上｜v16.3 全面修復與占卜家擴充版</title>
   <script crossorigin="anonymous" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script crossorigin="anonymous" src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
@@ -143,8 +143,8 @@
   <script type="text/babel">
     const { useState, useMemo, useEffect } = React;
 
-    const SAVE_VERSION = 16;
-    const SAVE_KEY = "lotm_act3_save_v16";
+    const SAVE_VERSION = 16.3;
+    const SAVE_KEY = "lotm_act3_save_v16_3";
     const META_KEY = "lotm_meta_v16";
     const BASE_SPIRIT = 3;
     const HAND_SIZE = 5;
@@ -177,6 +177,15 @@
           unlocks: Array.isArray(d.unlocks) ? d.unlocks : []
         };
       } catch (_e) { return { knowledge: 0, wins: 0, runs: 0, unlocks: [] }; }
+    }
+
+    function canResumeGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const save = JSON.parse(raw);
+        return Number(save.version) >= 16.1 && Array.isArray(save.activeDeck) && save.activeDeck.length > 0;
+      } catch (_e) { return false; }
     }
 
     function nextSeed(seed) {
@@ -234,7 +243,7 @@
         desc: "石台上出現三件散發微弱波動的封印物：",
         choices: [
           { label: "取走「渴血的手套」（攻擊 ×1.5｜失控 +8%）", relicId: "r_blood_glove", madness: 8 },
-          { label: "取走「說謊的懷錶」（攻擊 +4｜失控 +6%）", relicId: "r_liar_watch", madness: 6 },
+          { label: "取走「說謊的懷錶」（攻擊 +4｜取得時失控 +15%）", relicId: "r_liar_watch", madness: 0 },
           { label: "取走「淨化銀鈴」（戰後失控 -8%｜知識 +1）", relicId: "r_silver_bell", knowledge: 1, madness: 0 }
         ]
       },
@@ -271,7 +280,12 @@
     const PATHWAYS = {
       seer: {
         id: "seer", shortName: "占卜家", role: "控制・靈視與替身",
-        actRule: "單場打出至少 2 張護盾／占卜牌",
+        actRule: "單場依照選定的扮演守則完成 2 次關鍵操作",
+        rules: [
+          { id: "seer_vision", name: "靈視先兆", keyword: "占卜", target: 2, desc: "單場打出至少 2 張占卜牌，獎勵消化度。" },
+          { id: "seer_substitute", name: "紙人替身", keyword: "替身", target: 2, desc: "單場打出至少 2 張替身牌，獎勵消化度。" },
+          { id: "seer_puppet", name: "秘偶操縱", keyword: "絲線", target: 2, desc: "單場打出至少 2 張絲線牌，獎勵消化度。" }
+        ],
         seqNames: { 9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師", 4: "詭法師" },
         ascendCard: { id: "s_ascend", name: "詭秘替身", cost: 1, dmg: 12, block: 12, draw: 1, kw: "替身", desc: "晉升贈禮：12 傷、12 盾並抽 1 張。" },
         starter: [
@@ -289,7 +303,30 @@
         pool: [
           { id: "s_jump", name: "火焰跳躍", cost: 1, dmg: 9, block: 6, kw: "占卜", desc: "9 傷與 6 盾。" },
           { id: "s_puppet", name: "秘偶戲法", cost: 2, dmg: 16, block: 8, kw: "絲線", desc: "16 傷與 8 盾。" },
-          { id: "s_miracle", name: "奇蹟改寫", cost: 1, dmg: 7, block: 10, draw: 1, kw: "替身", desc: "10 盾、7 傷並抽 1 張。" }
+          { id: "s_miracle", name: "奇蹟改寫", cost: 1, dmg: 7, block: 10, draw: 1, kw: "替身", desc: "10 盾、7 傷並抽 1 張。" },
+          { id: "s_glimpse", name: "靈性窺視", cost: 0, dmg: 0, block: 3, draw: 1, kw: "占卜", desc: "獲得 3 盾並抽 1 張。" },
+          { id: "s_paper_doll", name: "紙人列陣", cost: 1, dmg: 0, block: 10, kw: "替身", desc: "獲得 10 盾。" },
+          { id: "s_mirror_step", name: "鏡面側移", cost: 1, dmg: 5, block: 7, kw: "替身", desc: "造成 5 傷害並獲得 7 盾。" },
+          { id: "s_thread_bind", name: "絲線束縛", cost: 1, dmg: 7, block: 3, kw: "絲線", desc: "造成 7 傷害並獲得 3 盾。" },
+          { id: "s_spirit_chain", name: "靈界鎖鏈", cost: 2, dmg: 18, block: 0, kw: "絲線", desc: "造成 18 傷害。" },
+          { id: "s_fate_sight", name: "命運預讀", cost: 1, dmg: 6, block: 2, draw: 1, kw: "占卜", desc: "造成 6 傷害、獲得 2 盾並抽 1 張。" },
+          { id: "s_flame_spear", name: "火焰之矛", cost: 1, dmg: 13, block: 0, kw: "占卜", desc: "造成 13 傷害。" },
+          { id: "s_puppet_mark", name: "秘偶標記", cost: 1, dmg: 6, block: 5, kw: "絲線", desc: "造成 6 傷害並獲得 5 盾。" },
+          { id: "s_oracle", name: "神諭降臨", cost: 2, dmg: 7, block: 9, draw: 1, kw: "占卜", desc: "造成 7 傷害、獲得 9 盾並抽 1 張。" },
+          { id: "s_mirror_break", name: "鏡像破碎", cost: 2, dmg: 21, block: 0, kw: "替身", desc: "造成 21 傷害。" },
+          { id: "s_soul_husk", name: "靈魂空殼", cost: 1, dmg: 0, block: 13, kw: "替身", desc: "獲得 13 盾。" },
+          { id: "s_spirit_flame", name: "靈性火花", cost: 1, dmg: 8, block: 4, draw: 1, kw: "占卜", desc: "造成 8 傷害、獲得 4 盾並抽 1 張。" },
+          { id: "s_thread_pierce", name: "絲線穿刺", cost: 1, dmg: 11, block: 0, kw: "絲線", desc: "造成 11 傷害。" },
+          { id: "s_paper_storm", name: "紙人風暴", cost: 2, dmg: 0, block: 17, kw: "替身", desc: "獲得 17 盾。" },
+          { id: "s_prophecy", name: "預言回聲", cost: 1, dmg: 5, block: 4, draw: 2, kw: "占卜", desc: "造成 5 傷害、獲得 4 盾並抽 2 張。" },
+          { id: "s_marionette", name: "提線木偶", cost: 2, dmg: 15, block: 5, kw: "絲線", desc: "造成 15 傷害並獲得 5 盾。" },
+          { id: "s_shadow_doll", name: "影之替身", cost: 1, dmg: 4, block: 9, kw: "替身", desc: "造成 4 傷害並獲得 9 盾。" },
+          { id: "s_fog_step", name: "灰霧步伐", cost: 0, dmg: 0, block: 2, draw: 1, kw: "替身", desc: "獲得 2 盾並抽 1 張。" },
+          { id: "s_fate_rewrite", name: "命運改寫", cost: 2, dmg: 12, block: 12, draw: 1, kw: "占卜", desc: "造成 12 傷害、獲得 12 盾並抽 1 張。" },
+          { id: "s_fools_crown", name: "愚者冠冕", cost: 3, dmg: 27, block: 0, kw: "占卜", desc: "造成 27 傷害。" },
+          { id: "s_divine_sight", name: "靈視全開", cost: 1, dmg: 0, block: 5, draw: 2, kw: "占卜", desc: "獲得 5 盾並抽 2 張。" },
+          { id: "s_thread_puppet", name: "絲線秘偶", cost: 2, dmg: 13, block: 8, kw: "絲線", desc: "造成 13 傷害並獲得 8 盾。" },
+          { id: "s_paper_rebirth", name: "紙人重生", cost: 2, dmg: 0, block: 15, draw: 1, kw: "替身", desc: "獲得 15 盾並抽 1 張。" }
         ]
       },
       sailor: {
@@ -375,9 +412,12 @@
       const [prologueIdx, setPrologueIdx] = useState(0);
       const [prologueDraft, setPrologueDraft] = useState({ pathwayId: "seer", relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0 });
       const [inGame, setInGame] = useState(false);
+      const [hasSave, setHasSave] = useState(() => canResumeGame());
 
       const [pathwayId, setPathwayId] = useState("seer");
       const [resonanceId, setResonanceId] = useState("none");
+      const [seerRuleId, setSeerRuleId] = useState("seer_vision");
+      const [promotionsThisAct, setPromotionsThisAct] = useState(0);
       const [seq, setSeq] = useState(9);
       const [hp, setHp] = useState(80);
       const [maxHp, setMaxHp] = useState(80);
@@ -406,9 +446,52 @@
       const [showDeck, setShowDeck] = useState(false);
       const [victory, setVictory] = useState(false);
       const [gameOver, setGameOver] = useState(false);
-      const [logs, setLogs] = useState(["[系統] v16 啟動：完成序章三事件以踏入灰霧之上。"]);
+      const [logs, setLogs] = useState(["[系統] v16.3 啟動：核心修復與占卜家途徑深化完成。"]);
+
+      const activeSeerRule = PATHWAYS.seer.rules.find(r => r.id === seerRuleId) || PATHWAYS.seer.rules[0];
+      const currentBossNodeId = actMap.floors.find(f => f.floor === 5)?.nodes.find(n => n.type === "boss")?.id;
+      const bossDefeated = Boolean(currentBossNodeId && clearedIds.includes(currentBossNodeId));
+      const canAdvanceAct = currentFloor >= 5 && bossDefeated && activeAct < 3;
 
       const addLog = (tag, msg) => setLogs(prev => [`[${tag}] ${msg}`, ...prev].slice(0, 50));
+
+      const loadGame = () => {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) throw new Error("找不到存檔");
+          const save = JSON.parse(raw);
+          if (Number(save.version) < 16.1 || !Array.isArray(save.activeDeck) || !save.activeDeck.length) throw new Error("存檔版本不相容或牌組資料不完整");
+          const act = Math.max(1, Math.min(3, Number(save.activeAct) || 1));
+          setPathwayId(PATHWAYS[save.pathwayId] ? save.pathwayId : "seer");
+          setResonanceId(RESONANCE_DEFS[save.resonanceId] ? save.resonanceId : "none");
+          setSeerRuleId(PATHWAYS.seer.rules.some(r => r.id === save.seerRuleId) ? save.seerRuleId : "seer_vision");
+          setPromotionsThisAct(Math.max(0, Number(save.promotionsThisAct) || 0));
+          setSeq(Math.max(4, Math.min(9, Number(save.seq) || 9)));
+          setHp(Number(save.hp) || 1); setMaxHp(Math.max(1, Number(save.maxHp) || 80));
+          setGold(Number(save.gold) || 0); setDigestion(Number(save.digestion) || 0);
+          setKnowledge(Number(save.knowledge) || 0); setMadness(Math.max(0, Math.min(100, Number(save.madness) || 0)));
+          setMutation(Number(save.mutation) || 0); setActedCount(Number(save.actedCount) || 0);
+          setIntelRevealed(Boolean(save.intelRevealed)); setRngSeed(Number(save.rngSeed) || 20270116);
+          setRelics(Array.isArray(save.relics) ? save.relics : []);
+          setVaultRelics(Array.isArray(save.vaultRelics) ? save.vaultRelics : []);
+          setActiveDeck(save.activeDeck); setActiveAct(act); setCurrentFloor(Math.max(1, Math.min(5, Number(save.currentFloor) || 1)));
+          setClearedIds(Array.isArray(save.clearedIds) ? save.clearedIds : []); setActMap(buildActMap(act));
+          setCombat(save.combat || null);
+          const savedEvent = save.eventModal;
+          setEventModal(savedEvent ? (() => { const base = EVENTS.find(e => e.id === savedEvent.id); return base ? { ...base, nodeId: savedEvent.nodeId } : null; })() : null);
+          setMarket(save.market || null); setSanctuaryOpen(save.sanctuaryOpen || null);
+          setTarotOpen(Boolean(save.tarotOpen)); setDraftChoices(Array.isArray(save.draftChoices) ? save.draftChoices : null);
+          setVictory(Boolean(save.victory)); setGameOver(Boolean(save.gameOver));
+          setSoundEnabled(save.soundEnabled !== false);
+          setLogs(Array.isArray(save.logs) ? [`[存檔] 已還原至${save.combat ? `「${save.combat.title}」第 ${save.combat.turn} 回合` : `第 ${act} 幕・第 ${save.currentFloor || 1} 層`}。`, ...save.logs].slice(0, 50) : ["[存檔] 冒險已還原。"]);
+          setInGame(true);
+        } catch (err) {
+          console.error(err);
+          setHasSave(false);
+          try { localStorage.removeItem(SAVE_KEY); } catch (_e) {}
+          window.alert(`無法讀取存檔：${err.message || "資料格式錯誤"}。請開始新輪迴。`);
+        }
+      };
 
       const updateMeta = (updater) => {
         setMeta(prev => {
@@ -434,13 +517,26 @@
       useEffect(() => {
         if (!inGame) return;
         try {
+          const eventSave = eventModal ? { id: eventModal.id, nodeId: eventModal.nodeId } : null;
           localStorage.setItem(SAVE_KEY, JSON.stringify({
-            version: SAVE_VERSION, pathwayId, resonanceId, seq, hp, maxHp, gold, digestion, knowledge, madness, mutation, activeAct, currentFloor, clearedIds
+            version: SAVE_VERSION, pathwayId, resonanceId, seerRuleId, promotionsThisAct,
+            seq, hp, maxHp, gold, digestion, knowledge, madness, mutation, actedCount, intelRevealed,
+            rngSeed, relics, vaultRelics, activeDeck, activeAct, currentFloor, clearedIds,
+            combat, eventModal: eventSave, market, sanctuaryOpen, tarotOpen, draftChoices,
+            victory, gameOver, soundEnabled, logs
           }));
-        } catch (_e) {}
-      }, [inGame, pathwayId, resonanceId, seq, hp, maxHp, gold, digestion, knowledge, madness, mutation, activeAct, currentFloor, clearedIds]);
+          setHasSave(true);
+        } catch (err) { console.warn("自動存檔失敗", err); }
+      }, [inGame, pathwayId, resonanceId, seerRuleId, promotionsThisAct, seq, hp, maxHp, gold, digestion, knowledge, madness, mutation, actedCount, intelRevealed, rngSeed, relics, vaultRelics, activeDeck, activeAct, currentFloor, clearedIds, combat, eventModal, market, sanctuaryOpen, tarotOpen, draftChoices, victory, gameOver, soundEnabled, logs]);
 
       const discountMult = meta.unlocks.includes("m_discount") ? 0.8 : 1;
+
+      const applyRelicPickupCost = (relic) => {
+        if (!relic) return;
+        if (relic.id === "r_liar_watch") setMadness(m => Math.min(100, m + 15));
+        if (relic.id === "r_bone_prism") { setMaxHp(m => Math.max(1, m - 5)); setHp(h => Math.max(1, h - 5)); }
+        if (relic.id === "r_ink_quill") { setMaxHp(m => Math.max(1, m - 4)); setHp(h => Math.max(1, h - 4)); }
+      };
 
       const choosePrologue = (choice) => {
         const nextDraft = {
@@ -457,11 +553,15 @@
         const seed = ((Date.now() ^ 0x9e3779b9) >>> 0) || 20270116;
         const p = PATHWAYS[nextDraft.pathwayId];
         const relic = RELIC_POOL.find(r => r.id === nextDraft.relicId) || RELIC_POOL[0];
-        setPathwayId(nextDraft.pathwayId); setResonanceId("none"); setSeq(9); setHp(80); setMaxHp(80);
+        const hpPenalty = relic.id === "r_bone_prism" ? 5 : relic.id === "r_ink_quill" ? 4 : 0;
+        const startMaxHp = 80 - hpPenalty;
+        const relicMadnessCost = relic.id === "r_liar_watch" ? 15 : 0;
+        setPathwayId(nextDraft.pathwayId); setResonanceId("none"); setSeerRuleId("seer_vision"); setSeq(9);
+        setHp(startMaxHp); setMaxHp(startMaxHp);
         setGold(nextDraft.gold + (meta.unlocks.includes("m_gold") ? 20 : 0));
         setKnowledge(nextDraft.knowledge + (meta.unlocks.includes("m_relic_high") ? 1 : 0));
-        setMadness(Math.max(0, nextDraft.madness - (meta.unlocks.includes("m_calm") ? 6 : 0)));
-        setDigestion(nextDraft.digestion); setMutation(0); setActedCount(0); setIntelRevealed(false);
+        setMadness(Math.min(100, Math.max(0, nextDraft.madness - (meta.unlocks.includes("m_calm") ? 6 : 0)) + relicMadnessCost));
+        setDigestion(nextDraft.digestion); setMutation(0); setActedCount(0); setIntelRevealed(false); setPromotionsThisAct(0);
         setRngSeed(seed); setRelics([relic]); setVaultRelics([]);
         setActiveDeck(p.starter.map((c, i) => ({ ...c, uid: `init_${p.id}_${i}` })));
         setActiveAct(1); setCurrentFloor(1); setClearedIds([]); setActMap(buildActMap(1));
@@ -498,7 +598,8 @@
         const picked = avail[seed % avail.length];
         if (relics.length < MAX_RELICS) setRelics(prev => [...prev, picked]);
         else setVaultRelics(prev => [...prev, picked]);
-        addLog("封印物", `獲得「${picked.name}」（${picked.effect}）。`);
+        applyRelicPickupCost(picked);
+        addLog("封印物", `獲得「${picked.name}」（${picked.effect}；代價：${picked.sideEffect}）。`);
       };
 
       const drawCards = (drawPile, discard, count, seed) => {
@@ -527,6 +628,8 @@
         return dmg;
       };
 
+      const currentHandSize = () => relics.some(r => r.id === "r_rust_anchor") ? 6 : HAND_SIZE;
+
       const enterNode = (node) => {
         if (combat || eventModal || market || sanctuaryOpen || draftChoices || tarotOpen || gameOver) return;
         if (node.type === "event") { setEventModal({ ...EVENTS[(rngSeed + currentFloor) % EVENTS.length], nodeId: node.id }); return; }
@@ -540,13 +643,14 @@
         if (madness >= 35) deckForCombat.push({ ...WHISPER_CARD, uid: `whisp_${Date.now()}` });
         const { shuffled, seed: s1 } = seededShuffle(deckForCombat, rngSeed + currentFloor * 97);
         setRngSeed(s1);
+        if (relics.some(r => r.id === "r_nameless_coin")) setMadness(m => Math.min(100, m + 3));
         setCombat({
           nodeId: node.id, title: node.title, type: node.type, isMadnessTrial: false, enraged: false,
           intents: node.intents, turn: 1, spirit: BASE_SPIRIT, block: 0,
           enemyHp: node.hp, enemyMaxHp: node.hp, enemyBlock: 0,
-          jinx: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
-          rewardGold: node.gold, rewardDigest: node.digest,
-          hand: shuffled.slice(0, HAND_SIZE), drawPile: shuffled.slice(HAND_SIZE), discard: []
+          jinx: 0, jinxApplied: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
+          rewardGold: node.gold, rewardDigest: node.digest, ruleProgress: 0,
+          hand: shuffled.slice(0, currentHandSize()), drawPile: shuffled.slice(currentHandSize()), discard: []
         });
       };
 
@@ -558,21 +662,29 @@
           nodeId: "madness_trial", title: "失控的自己（撐過 3 回合）", type: "boss", isMadnessTrial: true, enraged: false,
           intents: [{ type: "attack", dmg: 10, label: "畸變撕裂" }, { type: "attack", dmg: 13, label: "理智崩解" }, { type: "heavy", dmg: 15, label: "終焉低語" }],
           turn: 1, spirit: BASE_SPIRIT, block: 0, enemyHp: 999, enemyMaxHp: 999, enemyBlock: 0,
-          jinx: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
+          jinx: 0, jinxApplied: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
           rewardGold: 0, rewardDigest: 0,
-          hand: shuffled.slice(0, HAND_SIZE), drawPile: shuffled.slice(HAND_SIZE), discard: []
+          hand: shuffled.slice(0, currentHandSize()), drawPile: shuffled.slice(currentHandSize()), discard: []
         });
         addLog("失控戰", "失控度達 100%，撐過 3 回合即可獲得永久變異。");
       };
 
       const advanceFloor = (nodeId) => {
-        setClearedIds(prev => [...prev, nodeId]);
+        const bossNodeId = actMap.floors.find(f => f.floor === 5)?.nodes.find(n => n.type === "boss")?.id;
+        const isBossVictory = Boolean(bossNodeId && nodeId === bossNodeId);
+        const nextClearedIds = clearedIds.includes(nodeId) ? clearedIds : [...clearedIds, nodeId];
+        setClearedIds(nextClearedIds);
         if (currentFloor >= 5) {
-          updateMeta(prev => ({ ...prev, knowledge: prev.knowledge + Math.max(2, knowledge) }));
-          if (activeAct >= 3) {
-            updateMeta(prev => ({ ...prev, wins: prev.wins + 1, knowledge: prev.knowledge + 4 }));
-            setVictory(true); return;
+          if (!isBossVictory && !nextClearedIds.includes(bossNodeId)) {
+            addLog("首領", "尚未擊敗本幕首領，無法進入下一幕。請完成首領戰。 ");
+            return;
           }
+          updateMeta(prev => ({
+            ...prev,
+            knowledge: prev.knowledge + Math.max(2, knowledge) + (activeAct >= 3 ? 4 : 0),
+            wins: prev.wins + (activeAct >= 3 ? 1 : 0)
+          }));
+          if (activeAct >= 3) { setVictory(true); return; }
           setTarotOpen(true);
         } else setCurrentFloor(f => f + 1);
       };
@@ -583,9 +695,27 @@
           setCombat({ ...combat, spirit: combat.spirit - card.cost, hand: combat.hand.filter(c => c.uid !== card.uid) });
           return;
         }
+        const jinxFromCard = (card.jinx || 0) + (resonanceId === "monster" && card.dmg && !combat.resUsedTurn ? 3 : 0);
+        let totalJinxApplied = (combat.jinxApplied || 0) + jinxFromCard;
+        let nextJinx = combat.jinx + jinxFromCard;
+        if (card.shiftMadness && madness > 0) {
+          const moved = Math.min(madness, card.shiftMadness);
+          setMadness(m => Math.max(0, m - moved));
+          nextJinx += moved;
+          totalJinxApplied += moved;
+        }
+        let passiveJinxDamage = 0;
+        let jinxTriggers = 0;
+        if (!card.jinxBurst && nextJinx >= 3) {
+          jinxTriggers = Math.floor(nextJinx / 3);
+          passiveJinxDamage = jinxTriggers * 4;
+          nextJinx -= jinxTriggers * 3;
+          addLog("厄運", `${jinxTriggers * 3} 點厄運聚合，造成 ${passiveJinxDamage} 點額外傷害。`);
+        }
         let dmg = calcDamageByRelics(card.dmg || 0, combat);
         if (card.jinxBurst && combat.jinx > 0) dmg += combat.jinx * 2;
-        let enemyBlock = combat.enemyBlock;
+        dmg += passiveJinxDamage;
+        let enemyBlock = combat.enemyBlock || 0;
         if (card.shatterRatio && enemyBlock > 0) enemyBlock = Math.max(0, enemyBlock - Math.floor(enemyBlock * card.shatterRatio));
         const absorbed = Math.min(enemyBlock, dmg);
         const nextEnemyHp = combat.isMadnessTrial ? combat.enemyHp : Math.max(0, combat.enemyHp - Math.max(0, dmg - absorbed));
@@ -596,19 +726,14 @@
         if (blockGain > 0 && resonanceId === "seer" && !combat.resUsedTurn) blockGain += 3;
         const nextBlock = combat.block + blockGain;
 
-        let nextJinx = combat.jinx + (card.jinx || 0) + (resonanceId === "monster" && card.dmg && !combat.resUsedTurn ? 3 : 0);
-        if (card.shiftMadness && madness > 0) {
-          const moved = Math.min(madness, card.shiftMadness);
-          setMadness(m => Math.max(0, m - moved));
-          nextJinx += moved;
-        }
         const nextFury = pathwayId === "sailor" && card.dmg ? combat.fury + (card.furyGain || 1) : combat.fury;
         const nextGuardPlays = combat.guardPlays + (blockGain > 0 ? 1 : 0);
         const nextAttacks = combat.attacksThisTurn + (card.dmg ? 1 : 0);
         let actedRule = combat.actedRule;
-        if (pathwayId === "seer" && nextGuardPlays >= 2) actedRule = true;
+        const nextRuleProgress = (combat.ruleProgress || 0) + (pathwayId === "seer" && card.kw === activeSeerRule.keyword ? 1 : 0);
+        if (pathwayId === "seer" && nextRuleProgress >= activeSeerRule.target) actedRule = true;
         if (pathwayId === "sailor" && nextAttacks >= 2) actedRule = true;
-        if (pathwayId === "monster" && nextJinx >= 6) actedRule = true;
+        if (pathwayId === "monster" && totalJinxApplied >= 6) actedRule = true;
 
         const enraged = !combat.isMadnessTrial && combat.type === "boss" && nextEnemyHp > 0 && nextEnemyHp <= combat.enemyMaxHp * 0.5;
         if (enraged && !combat.enraged) addLog("首領狂暴", `${combat.title} 生命低於 50%，進入狂暴階段！`);
@@ -619,21 +744,25 @@
 
         if (!combat.isMadnessTrial && nextEnemyHp <= 0) {
           const bonusGold = relics.some(r => r.mode === "econ") ? 10 : 0;
-          setGold(g => g + combat.rewardGold + bonusGold);
+          const silverBellTax = relics.some(r => r.id === "r_silver_bell") ? 3 : 0;
+          setGold(g => g + Math.max(0, combat.rewardGold + bonusGold - silverBellTax));
+          if (relics.some(r => r.id === "r_amber_eye")) setMadness(m => Math.min(100, m + 2));
           if (actedRule) { setDigestion(d => d + combat.rewardDigest); setActedCount(c => c + 1); addLog("扮演", `達成守則，消化度 +${combat.rewardDigest}。`); }
           if (relics.some(r => r.mode === "calm")) setMadness(m => Math.max(0, m - 8));
           const { shuffled } = seededShuffle(PATHWAYS[pathwayId].pool, rngSeed + combat.turn * 37);
           setDraftChoices(shuffled.slice(0, 3).map((c, i) => ({ ...c, uid: `dr_${c.id}_${i}` })));
+          playGameSound("reward", soundEnabled);
           advanceFloor(combat.nodeId); setCombat(null); return;
         }
 
         setCombat({
           ...combat, spirit: combat.spirit - card.cost, enemyHp: nextEnemyHp, enemyBlock, enraged,
-          block: nextBlock, jinx: card.jinxBurst ? 0 : nextJinx, fury: nextFury,
-          guardPlays: nextGuardPlays, attacksThisTurn: nextAttacks, actedRule,
+          block: nextBlock, jinx: card.jinxBurst ? 0 : nextJinx, jinxApplied: totalJinxApplied, fury: nextFury,
+          guardPlays: nextGuardPlays, attacksThisTurn: nextAttacks, actedRule, ruleProgress: nextRuleProgress,
           resUsedTurn: combat.resUsedTurn || Boolean(card.dmg || blockGain > 0),
           hand: [...handAfter, ...drawRes.drawn], drawPile: drawRes.drawPile, discard: drawRes.discard
         });
+        playGameSound(card.dmg ? "attack" : "guard", soundEnabled);
       };
 
       const endTurn = () => {
@@ -641,7 +770,13 @@
         const intent = combat.intents[(combat.turn - 1) % combat.intents.length];
         const rageMult = combat.enraged ? 1.25 : 1;
         let block = combat.block; let nextHp = hp;
-        if (relics.some(r => r.id === "r_blood_glove") && combat.attacksThisTurn === 0) nextHp = Math.max(0, nextHp - 3);
+        let enemyBlock = combat.enemyBlock || 0;
+        if (relics.some(r => r.id === "r_blood_glove") && combat.attacksThisTurn === 0) { nextHp = Math.max(0, nextHp - 3); addLog("封印物", "渴血的手套：本回合未攻擊，失去 3 生命。"); }
+        if (relics.some(r => r.id === "r_ash_lantern") && madness >= 50) { nextHp = Math.max(0, nextHp - 2); addLog("封印物", "灰燼提燈：失控達 50%，燃燒 2 點生命。"); }
+        if (intent.type === "guard" && intent.block > 0) {
+          enemyBlock += intent.block;
+          addLog("敵方", `「${intent.label}」建立 ${intent.block} 點護盾，敵方護盾累積至 ${enemyBlock}。`);
+        }
         if (intent.dmg) {
           const rawDmg = Math.round(intent.dmg * rageMult);
           const absorbed = Math.min(block, rawDmg);
@@ -649,32 +784,44 @@
           block -= absorbed;
           addLog("敵方", `「${intent.label}」造成 ${rawDmg} 傷（格擋 ${absorbed}）。`);
         }
-        const nextMad = madness + (intent.madness || 0);
+        const brokenSealCost = relics.some(r => r.id === "r_broken_seal") && block > 0 ? 1 : 0;
+        if (brokenSealCost) addLog("封印物", "殘缺封印：回合結束仍持有護盾，失控 +1%。");
+        const nextMad = madness + (intent.madness || 0) + brokenSealCost;
         if (nextHp <= 0) {
-          setHp(0); setGameOver(true); setCombat(null);
+          setHp(0); setGameOver(true); setCombat(null); playGameSound("damage", soundEnabled);
           updateMeta(prev => ({ ...prev, knowledge: prev.knowledge + Math.max(1, Math.floor(knowledge / 2)) }));
           return;
         }
         setHp(nextHp);
+        if (nextHp < hp) playGameSound("damage", soundEnabled);
         if (combat.isMadnessTrial) {
-          if (combat.turn >= 3) { setMutation(mu => mu + 1); setMadness(45); setCombat(null); addLog("失控戰", "存活！永久變異 +1，失控回落至 45%。"); return; }
+          if (combat.turn >= 3) { setMutation(mu => mu + 1); setMadness(45); setCombat(null); addLog("失控戰", "存活！永久變異 +1，失控回落至 45%。"); playGameSound("reward", soundEnabled); return; }
         } else if (nextMad >= 100) {
           setMadness(100); setCombat(null); startMadnessTrial(); return;
         } else setMadness(Math.min(100, nextMad));
 
         const retained = relics.some(r => r.mode === "retain") ? Math.round(block * 0.25) : 0;
-        const drawRes = drawCards(combat.drawPile, [...combat.discard, ...combat.hand], HAND_SIZE, rngSeed + combat.turn * 53);
+        const drawRes = drawCards(combat.drawPile, [...combat.discard, ...combat.hand], currentHandSize(), rngSeed + combat.turn * 53);
         setRngSeed(drawRes.seed);
-        setCombat({ ...combat, turn: combat.turn + 1, spirit: BASE_SPIRIT, block: retained, fury: 0, attacksThisTurn: 0, resUsedTurn: false, hand: drawRes.drawn, drawPile: drawRes.drawPile, discard: drawRes.discard });
+        setCombat({ ...combat, turn: combat.turn + 1, spirit: BASE_SPIRIT, block: retained, enemyBlock, fury: 0, attacksThisTurn: 0, resUsedTurn: false, hand: drawRes.drawn, drawPile: drawRes.drawPile, discard: drawRes.discard });
+        playGameSound("turn", soundEnabled);
+      };
+
+      const beginNewPrologue = () => {
+        setInGame(false);
+        setPrologueIdx(0);
+        setPrologueDraft({ pathwayId: "seer", relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0 });
       };
 
       const promoteSeq = () => {
-        if (seq <= 4 || digestion < 40) return;
+        if (seq <= 4 || digestion < 40 || promotionsThisAct >= 2) return false;
         const nextSeq = seq - 1;
         const p = PATHWAYS[pathwayId];
         setDigestion(d => d - 40); setSeq(nextSeq); setMaxHp(mh => mh + 14); setHp(h => h + 14);
+        setPromotionsThisAct(n => n + 1);
         setActiveDeck(prev => [...prev, { ...p.ascendCard, uid: `asc_${nextSeq}_${Date.now()}` }]);
         addLog("晉升", `成功晉升至序列 ${nextSeq}・${p.seqNames[nextSeq]}，並獲得「${p.ascendCard.name}」！`);
+        return true;
       };
 
       if (!inGame) {
@@ -683,8 +830,11 @@
           <div className="app">
             <div className="panel gold" style={{ marginBottom: 14 }}>
               <div className="row">
-                <div><h1 style={{ margin: "0 0 4px", color: "var(--brass-bright)" }}>灰霧之上 v16｜途徑深化與宿命共鳴</h1><p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>序列 9 → 4 蛻變、塔羅會雙途徑共鳴與跨局輪迴傳承。</p></div>
-                <span className="tag gold">跨局輪迴知識：{meta.knowledge}｜通關：{meta.wins} 次</span>
+                <div><h1 style={{ margin: "0 0 4px", color: "var(--brass-bright)" }}>灰霧之上 v16.3｜途徑深化與宿命共鳴</h1><p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>核心修復、手機版優化、占卜家 30 種卡牌與三條扮演守則。</p></div>
+                <div className="game-tools">
+                  <span className="tag gold">輪迴知識：{meta.knowledge}｜通關：{meta.wins}</span>
+                  {hasSave && <button className="btn ok" onClick={loadGame}>繼續上次冒險</button>}
+                </div>
               </div>
             </div>
             <div className="panel fog" style={{ marginBottom: 14 }}>
@@ -756,7 +906,12 @@
 
           {!combat && !eventModal && !market && !sanctuaryOpen && !tarotOpen && !draftChoices && !gameOver && (
             <div className="panel" style={{ marginBottom: 14 }}>
-              <div className="row"><strong>第 {activeAct} 幕分岔靈界地圖（第 {currentFloor} / 5 層）</strong><span className="tag blue">扮演守則：{p.actRule}</span></div>
+              <div className="row"><strong>第 {activeAct} 幕分岔靈界地圖（第 {currentFloor} / 5 層）</strong><span className="tag blue">扮演守則：{pathwayId === "seer" ? activeSeerRule.name : p.actRule}</span></div>
+              {pathwayId === "seer" && <div className="bar-card" style={{ marginTop: 8 }}>
+                <strong>占卜家扮演守則（每場戰鬥完成 2 次對應操作）</strong>
+                <div className="rule-select">{p.rules.map(rule => <button key={rule.id} className={`btn sm ${seerRuleId === rule.id ? "active" : ""}`} onClick={() => setSeerRuleId(rule.id)}>{rule.name}</button>)}</div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 5 }}>{activeSeerRule.desc} 進度：戰鬥中顯示。</div>
+              </div>}
               {intelRevealed && <div style={{ fontSize: 12, color: "var(--brass-bright)", marginTop: 6 }}>塔羅情報：首領「{actMap.bossTitle}」意圖 {actMap.bossIntents.map(it => `${it.label}(${it.dmg || it.block})`).join(" → ")}（半血狂暴 ×1.25）</div>}
               <div className="branch-map">
                 {actMap.floors.map(fl => (
@@ -778,20 +933,33 @@
 
           {combat && curIntent && (
             <div className={`panel ${combat.isMadnessTrial || combat.enraged ? "danger-box" : ""}`} style={{ marginBottom: 14 }}>
-              <div className="row" style={{ marginBottom: 8 }}>
-                <div>
-                  <strong style={{ fontSize: 17, color: "#ff9aa8" }}>{combat.title} {combat.enraged ? "【狂暴】" : ""}</strong>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>第 {combat.turn} 回合｜盾 {combat.block}｜厄運 {combat.jinx}｜怒意 {combat.fury}｜扮演：{combat.actedRule ? "已達成" : "未達成"}</div>
+              <div className="row" style={{ marginBottom: 8, alignItems: "center" }}>
+                <div className="row" style={{ justifyContent: "flex-start", flexWrap: "nowrap" }}>
+                  <img className="enemy-art" src={`assets/enemies/a${activeAct}_${combat.type === "boss" ? "boss" : "harbor"}.webp`} alt={`${combat.title}插畫`} />
+                  <div>
+                    <strong style={{ fontSize: 17, color: "#ff9aa8" }}>{combat.title} {combat.enraged ? "【狂暴】" : ""}</strong>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>第 {combat.turn} 回合｜我方盾 {combat.block}｜厄運 {combat.jinx}｜怒意 {combat.fury}</div>
+                    {pathwayId === "monster" && <div style={{ fontSize: 11, color: "#8be8c2" }}>厄運規則：每累積 3 點，自動造成 4 點傷害並消耗 3 點。</div>}
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>扮演：{combat.actedRule ? "已達成" : "未達成"}（{combat.ruleProgress || 0}/{pathwayId === "seer" ? activeSeerRule.target : 2}）</div>
+                  </div>
                 </div>
                 <div className="row">
-                  <span className="tag warn">意圖：{madness >= 65 && combat.turn % 2 === 0 ? "？？？" : `${curIntent.label} (${Math.round((curIntent.dmg || 0) * (combat.enraged ? 1.25 : 1))})`}</span>
+                  <span className="tag warn">意圖：{madness >= 65 && combat.turn % 2 === 0 ? "？？？" : `${curIntent.label} (${curIntent.type === "guard" ? `護盾 +${curIntent.block}` : `${Math.round((curIntent.dmg || 0) * (combat.enraged ? 1.25 : 1))} 傷害`})`}</span>
                   <button className="btn primary" onClick={endTurn}>結束回合</button>
                 </div>
               </div>
-              {!combat.isMadnessTrial && <div className="bar-track" style={{ marginBottom: 10 }}><div className="bar-fill enemy" style={{ width: `${(combat.enemyHp / combat.enemyMaxHp) * 100}%` }} /></div>}
+              {!combat.isMadnessTrial && <>
+                <div className="enemy-status">
+                  <div className="enemy-stat">敵方生命<strong>{combat.enemyHp} / {combat.enemyMaxHp}</strong></div>
+                  <div className="enemy-stat">敵方護盾<strong>{combat.enemyBlock || 0}</strong></div>
+                  <div className="enemy-stat">我方護盾<strong>{combat.block}</strong></div>
+                </div>
+                <div className="bar-track" style={{ marginBottom: 10 }}><div className="bar-fill enemy" style={{ width: `${Math.max(0, Math.min(100, (combat.enemyHp / combat.enemyMaxHp) * 100))}%` }} /></div>
+              </>}
               <div className="hand">
                 {combat.hand.map(card => (
                   <button key={card.uid} className={`card ${card.isWhisper ? "whisper" : ""}`} disabled={combat.spirit < card.cost} onClick={() => playCard(card)}>
+                    <img className="card-art" src={cardArtPath(card, pathwayId)} alt="" loading="lazy" />
                     <div><div className="row"><strong>{distortText(card.name, madness)}</strong><span className="tag gold">{card.cost}</span></div><p style={{ fontSize: 12, color: "var(--muted)", margin: "6px 0" }}>{distortText(card.desc, madness)}</p></div>
                     <div style={{ fontSize: 11.5, color: "#9ad8ff" }}>{card.dmg ? `預估 ${calcDamageByRelics(card.dmg, combat)} 傷` : "戰術"}</div>
                   </button>
@@ -805,16 +973,22 @@
               <div className="row">
                 <h2 style={{ margin: 0, color: "var(--brass-bright)" }}>灰霧之上・塔羅會據點</h2>
                 <button className="btn primary" onClick={() => {
-                  if (currentFloor >= 5) {
+                  if (currentFloor >= 5 && bossDefeated) {
                     const nextAct = activeAct + 1;
+                    if (nextAct > 3) return;
                     setRngSeed(s => nextSeed(s + nextAct * 101));
-                    setActiveAct(nextAct); setCurrentFloor(1); setIntelRevealed(false); setActedCount(0);
+                    setActiveAct(nextAct); setCurrentFloor(1); setIntelRevealed(false); setActedCount(0); setPromotionsThisAct(0);
                     setActMap(buildActMap(nextAct)); setTarotOpen(false);
-                    addLog("塔羅會", `散會並降臨第 ${nextAct} 幕！`);
+                    addLog("塔羅會", `首領已確認擊敗，散會並降臨第 ${nextAct} 幕！`);
                   } else setTarotOpen(false);
-                }}>{currentFloor >= 5 ? `散會並進入第 ${activeAct + 1} 幕` : "返回地圖"}</button>
+                }}>{currentFloor >= 5 ? (bossDefeated ? `散會並進入第 ${activeAct + 1} 幕` : "返回地圖（需擊敗首領）") : "返回地圖"}</button>
               </div>
               <div className="grid-2" style={{ marginTop: 12 }}>
+                {currentFloor >= 5 && bossDefeated && <div className="bar-card">
+                  <strong>灰霧之上・晉升儀式</strong>
+                  <div style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>每幕最多晉升 2 次（庇護所與塔羅會各可使用機會）。本幕已晉升 {promotionsThisAct}/2 次。</div>
+                  <button className="btn danger" disabled={seq <= 4 || digestion < 40 || promotionsThisAct >= 2} onClick={promoteSeq}>消耗 40 消化度，晉升至序列 {seq - 1}</button>
+                </div>}
                 <div className="bar-card">
                   <strong>宿命共鳴（消耗 2 知識）</strong>
                   <div style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>目前：{res.name} — {res.desc}</div>
@@ -869,7 +1043,7 @@
               <div className="grid-3">
                 <button className="btn ok" onClick={() => { setHp(h => Math.min(maxHp, h + Math.round(maxHp * 0.45))); advanceFloor(sanctuaryOpen); setSanctuaryOpen(null); }}>休息（回 45% 生命）</button>
                 <button className="btn primary" onClick={() => { setMadness(m => Math.max(0, m - 35)); advanceFloor(sanctuaryOpen); setSanctuaryOpen(null); }}>冥想（失控 -35%）</button>
-                <button className="btn danger" disabled={seq <= 4 || digestion < 40} onClick={() => { promoteSeq(); advanceFloor(sanctuaryOpen); setSanctuaryOpen(null); }}>晉升儀式（需消化 40 → 序列 {seq - 1}）</button>
+                <button className="btn danger" disabled={seq <= 4 || digestion < 40 || promotionsThisAct >= 2} onClick={() => { if (promoteSeq()) { advanceFloor(sanctuaryOpen); setSanctuaryOpen(null); } }}>晉升儀式（消化 40｜本幕 {promotionsThisAct}/2）</button>
               </div>
             </div>
           )}
