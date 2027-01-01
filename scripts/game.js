@@ -1,10 +1,15 @@
 const { useState, useMemo, useEffect } = React;
-const SAVE_VERSION = 16.3;
+const SAVE_VERSION = 16.8;
 const SAVE_KEY = "lotm_act3_save_v16_3";
 const META_KEY = "lotm_meta_v16";
 const BASE_SPIRIT = 3;
 const HAND_SIZE = 5;
 const MAX_RELICS = 5;
+const JINX_TRIGGER_SIZE = 3;
+const JINX_TRIGGER_DAMAGE = 3;
+const JINX_BURST_MULTIPLIER = 4;
+const MARKET_REMOVE_COST = 35;
+const MIN_DECK_SIZE = 10;
 const GLITCH_CHARS = ["̷", "̴", "▒", "▓", "※", "§", "‽"];
 const RESONANCE_DEFS = {
     none: { id: "none", name: "未共鳴", desc: "尚未建立跨途徑宿命共鳴。" },
@@ -112,6 +117,90 @@ function seededShuffle(arr, seed) {
     }
     return { shuffled: copy, seed: s };
 }
+function buildDraftOffer(pool, seed, preferredKeyword) {
+    const groups = new Map();
+    pool.forEach(card => {
+        const keyword = card.kw || "一般";
+        if (!groups.has(keyword))
+            groups.set(keyword, []);
+        groups.get(keyword).push(card);
+    });
+    const keywords = [...groups.keys()];
+    const orderedKeywords = [];
+    if (preferredKeyword && groups.has(preferredKeyword))
+        orderedKeywords.push(preferredKeyword);
+    const remaining = keywords.filter(keyword => keyword !== preferredKeyword);
+    const shuffledKeywords = seededShuffle(remaining, seed + 17).shuffled;
+    orderedKeywords.push(...shuffledKeywords);
+    const selected = [];
+    orderedKeywords.forEach((keyword, index) => {
+        if (selected.length >= 3)
+            return;
+        const group = seededShuffle(groups.get(keyword), seed + 101 + index * 37).shuffled;
+        if (group.length)
+            selected.push(group[0]);
+    });
+    if (selected.length < 3) {
+        const selectedIds = new Set(selected.map(card => card.id));
+        const remainingCards = seededShuffle(pool.filter(card => !selectedIds.has(card.id)), seed + 701).shuffled;
+        selected.push(...remainingCards.slice(0, 3 - selected.length));
+    }
+    return selected.slice(0, 3);
+}
+function makeOwnedCard(card, prefix = "owned", existing = []) {
+    const baseUid = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    const used = new Set(existing.map(existingCard => existingCard.uid));
+    let uid = baseUid;
+    let suffix = 1;
+    while (used.has(uid))
+        uid = `${baseUid}_${suffix++}`;
+    return { ...card, uid };
+}
+function getCardUpgradeBonus(card) {
+    if (!card || card.isWhisper || card.upgraded)
+        return null;
+    const bonus = {};
+    if ((card.dmg || 0) > 0)
+        bonus.dmg = Math.max(2, Math.round(card.dmg * 0.12));
+    if ((card.block || 0) > 0)
+        bonus.block = Math.max(2, Math.round(card.block * 0.12));
+    if ((card.jinx || 0) > 0)
+        bonus.jinx = 2;
+    if ((card.shiftMadness || 0) > 0)
+        bonus.shiftMadness = 2;
+    if ((card.furyGain || 0) > 0)
+        bonus.furyGain = 1;
+    if ((card.shatterRatio || 0) > 0)
+        bonus.shatterRatio = Math.min(0.75, card.shatterRatio + 0.10) - card.shatterRatio;
+    if (card.jinxBurst)
+        bonus.jinxBurstMultiplier = 1;
+    return Object.keys(bonus).length ? bonus : null;
+}
+function describeCardUpgrade(bonus) {
+    if (!bonus)
+        return "無可用精煉效果";
+    const labels = [];
+    if (bonus.dmg) labels.push(`傷害 +${bonus.dmg}`);
+    if (bonus.block) labels.push(`護盾 +${bonus.block}`);
+    if (bonus.jinx) labels.push(`厄運 +${bonus.jinx}`);
+    if (bonus.shiftMadness) labels.push(`失控轉嫁上限 +${bonus.shiftMadness}%`);
+    if (bonus.furyGain) labels.push(`怒意 +${bonus.furyGain}`);
+    if (bonus.shatterRatio) labels.push(`破盾比例 +${Math.round(bonus.shatterRatio * 100)}%`);
+    if (bonus.jinxBurstMultiplier) labels.push(`每點厄運引爆傷害 +${bonus.jinxBurstMultiplier}`);
+    return labels.join("｜");
+}
+function upgradeCard(card) {
+    const bonus = getCardUpgradeBonus(card);
+    if (!bonus)
+        return null;
+    const upgraded = { ...card, upgraded: true, upgradeText: describeCardUpgrade(bonus) };
+    ["dmg", "block", "jinx", "shiftMadness", "furyGain", "shatterRatio", "jinxBurstMultiplier"].forEach(key => {
+        if (bonus[key])
+            upgraded[key] = (Number(card[key]) || (key === "jinxBurstMultiplier" ? JINX_BURST_MULTIPLIER : 0)) + bonus[key];
+    });
+    return upgraded;
+}
+
 function distortText(text, madness) {
     if (madness < 65 || !text)
         return text;
@@ -138,32 +227,50 @@ const RELIC_POOL = [
 const PROLOGUE_STEPS = [
     {
         title: "序章一・羅塞爾的筆記",
-        desc: "舊書攤上的泛黃筆記低語著命運的起點，你選擇哪一條途徑？",
+        desc: "泛黃筆記浮現三段難以解讀的記述。你會如何面對未知？",
         choices: [
-            { label: "研讀靈視與紙人（占卜家｜知識 +1）", pathwayId: "seer", knowledge: 1, madness: 2 },
-            { label: "凝視風暴與航道（水手｜金鎊 +10）", pathwayId: "sailor", gold: 10, madness: 4 },
-            { label: "擲出筆記旁的舊骰（怪物｜知識 +2、失控 +6%）", pathwayId: "monster", knowledge: 2, madness: 6 }
+            { label: "仔細研究筆記中反覆出現的符號（知識 +1、失控 +2）", knowledge: 1, madness: 2, affinity: { seer: 2 } },
+            { label: "循著潮濕鹹味尋找海霧盡頭（金鎊 +10、失控 +4）", gold: 10, madness: 4, affinity: { sailor: 2 } },
+            { label: "接受骰子落地前的未知（知識 +2、失控 +6%）", knowledge: 2, madness: 6, affinity: { monster: 2 } }
         ]
     },
     {
         title: "序章二・靈視試探",
-        desc: "石台上出現三件散發微弱波動的封印物：",
+        desc: "石台上出現三件散發微弱波動的封印物。你願意承受哪一種代價？",
         choices: [
-            { label: "取走「渴血的手套」（攻擊 ×1.5｜失控 +8%）", relicId: "r_blood_glove", madness: 8 },
-            { label: "取走「說謊的懷錶」（攻擊 +4｜取得時失控 +15%）", relicId: "r_liar_watch", madness: 0 },
-            { label: "取走「淨化銀鈴」（戰後失控 -8%｜知識 +1）", relicId: "r_silver_bell", knowledge: 1, madness: 0 }
+            { label: "取走「渴血的手套」（攻擊 ×1.5｜失控 +8%）", relicId: "r_blood_glove", madness: 8, affinity: { monster: 2 } },
+            { label: "取走「說謊的懷錶」（攻擊 +4｜取得時失控 +15%）", relicId: "r_liar_watch", madness: 0, affinity: { seer: 2 } },
+            { label: "取走「淨化銀鈴」（戰後失控 -8%｜知識 +1）", relicId: "r_silver_bell", knowledge: 1, madness: 0, affinity: { sailor: 2 } }
         ]
     },
     {
         title: "序章三・灰霧之上",
-        desc: "青銅長桌在灰霧中浮現，你決定如何回應：",
+        desc: "青銅長桌在灰霧中浮現。當命運要求你付出代價，你會如何回應？",
         choices: [
-            { label: "謹慎銘記知識（知識 +2、失控 -4%）", knowledge: 2, madness: -4 },
-            { label: "大膽呼喚回應（消化 +15、失控 +8%）", digestion: 15, madness: 8 },
-            { label: "凝聚金鎊獻禮（金鎊 +25）", gold: 25, madness: 0 }
+            { label: "謹慎銘記每一項知識（知識 +2、失控 -4%）", knowledge: 2, madness: -4, affinity: { seer: 2 } },
+            { label: "大膽呼喚未知的回應（消化 +15、失控 +8%）", digestion: 15, madness: 8, affinity: { monster: 2 } },
+            { label: "凝聚金鎊，為自己保留餘地（金鎊 +25）", gold: 25, madness: 0, affinity: { sailor: 2 } }
         ]
     }
 ];
+const PATHWAY_PROFILES = {
+    seer: {
+        title: "占卜家途徑", role: "靈視・替身・絲線操縱",
+        desc: "擅長預判局勢、運用占卜掌握節奏，並以紙人替身與秘偶絲線建立攻防連動。",
+        affinityText: "你的回答較常傾向觀察、知識與謹慎推演。"
+    },
+    sailor: {
+        title: "水手途徑", role: "雷霆・連擊・正面壓制",
+        desc: "擅長以連續攻勢累積力量，透過雷霆與潮汐節奏壓制敵人，兼顧直接進攻與防守。",
+        affinityText: "你的回答較常傾向行動、資源掌控與穩健應對。"
+    },
+    monster: {
+        title: "怪物途徑", role: "厄運・風險・命運爆發",
+        desc: "擅長累積厄運、改變局勢並將風險轉化為爆發傷害，越能掌握不確定性就越危險。",
+        affinityText: "你的回答較常傾向直覺、未知與接受代價。"
+    }
+};
+
 const EVENTS = [
     {
         id: "ev_diary", title: "羅塞爾的殘頁", desc: "夾層裡記載著某條途徑的扮演線索。",
@@ -236,7 +343,12 @@ const PATHWAYS = {
     },
     sailor: {
         id: "sailor", shortName: "水手", role: "進攻・怒意連擊",
-        actRule: "單回合打出至少 2 張攻擊牌",
+        actRule: "依選定守則完成指定操作",
+        rules: [
+            { id: "sailor_storm", name: "風暴連擊", keyword: "風暴", target: 2, desc: "單場打出至少 2 張風暴牌，獲得消化度。" },
+            { id: "sailor_thunder", name: "雷霆制裁", keyword: "雷霆", target: 2, desc: "單場打出至少 2 張雷霆牌，獲得消化度。" },
+            { id: "sailor_rage", name: "怒意奔流", keyword: "狂暴", target: 2, desc: "單場打出至少 2 張狂暴牌，獲得消化度。" }
+        ],
         seqNames: { 9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者", 4: "災難主祭" },
         ascendCard: { id: "w_ascend", name: "災難雷暴", cost: 2, dmg: 22, block: 6, furyGain: 2, kw: "雷霆", desc: "晉升贈禮：22 傷、6 盾與 +2 怒意。" },
         starter: [
@@ -254,19 +366,47 @@ const PATHWAYS = {
         pool: [
             { id: "w_roar", name: "暴風咆哮", cost: 1, dmg: 10, block: 3, furyGain: 1, kw: "風暴", desc: "10 傷、3 盾與 +1 怒意。" },
             { id: "w_thunder", name: "狂雷天降", cost: 2, dmg: 20, block: 0, furyGain: 2, kw: "雷霆", desc: "20 傷與 +2 怒意。" },
-            { id: "w_shatter", name: "破浪巨錨", cost: 2, dmg: 13, block: 8, shatterRatio: 0.4, kw: "雷霆", desc: "13 傷、8 盾並破 40% 敵盾。" }
+            { id: "w_shatter", name: "破浪巨錨", cost: 2, dmg: 13, block: 8, shatterRatio: 0.4, kw: "雷霆", desc: "13 傷、8 盾並破 40% 敵盾。" },
+            { id: "w_squall", name: "驟雨連拳", cost: 1, dmg: 8, block: 0, furyGain: 2, kw: "風暴", desc: "8 傷害，獲得 2 怒意。" },
+            { id: "w_breaker", name: "碎浪斬", cost: 1, dmg: 11, block: 2, kw: "風暴", desc: "造成 11 傷害並獲得 2 護盾。" },
+            { id: "w_thunderclap", name: "雷鳴震懾", cost: 2, dmg: 16, block: 4, furyGain: 1, kw: "雷霆", desc: "16 傷害、4 護盾與 1 怒意。" },
+            { id: "w_tidewall", name: "潮牆", cost: 1, dmg: 0, block: 12, kw: "狂暴", desc: "獲得 12 護盾。" },
+            { id: "w_surge", name: "海嘯突進", cost: 2, dmg: 18, block: 0, furyGain: 2, kw: "風暴", desc: "18 傷害並獲得 2 怒意。" },
+            { id: "w_static", name: "靜電纏身", cost: 0, dmg: 4, block: 3, draw: 1, kw: "雷霆", desc: "4 傷害、3 護盾並抽 1 張。" },
+            { id: "w_anchor", name: "沉錨防線", cost: 2, dmg: 0, block: 18, kw: "狂暴", desc: "獲得 18 護盾。" },
+            { id: "w_crosswind", name: "交錯風刃", cost: 1, dmg: 9, block: 5, kw: "風暴", desc: "9 傷害並獲得 5 護盾。" },
+            { id: "w_chainlight", name: "連鎖閃電", cost: 2, dmg: 19, block: 0, furyGain: 1, kw: "雷霆", desc: "19 傷害並獲得 1 怒意。" },
+            { id: "w_backwash", name: "回潮卸力", cost: 1, dmg: 5, block: 9, kw: "狂暴", desc: "5 傷害並獲得 9 護盾。" },
+            { id: "w_tempest", name: "風暴眼", cost: 3, dmg: 27, block: 5, kw: "風暴", desc: "27 傷害並獲得 5 護盾。" },
+            { id: "w_surgeguard", name: "浪湧護體", cost: 0, dmg: 0, block: 5, draw: 1, kw: "狂暴", desc: "獲得 5 護盾並抽 1 張。" },
+            { id: "w_arc", name: "弧光斬", cost: 1, dmg: 12, block: 0, kw: "雷霆", desc: "造成 12 傷害。" },
+            { id: "w_whitecap", name: "白沫奔流", cost: 1, dmg: 7, block: 7, kw: "風暴", desc: "7 傷害並獲得 7 護盾。" },
+            { id: "w_deepcurrent", name: "深海暗流", cost: 2, dmg: 14, block: 10, kw: "狂暴", desc: "14 傷害並獲得 10 護盾。" },
+            { id: "w_overload", name: "雷能過載", cost: 1, dmg: 15, block: 0, furyGain: 2, kw: "雷霆", desc: "15 傷害並獲得 2 怒意。" },
+            { id: "w_spray", name: "鹽霧屏障", cost: 1, dmg: 0, block: 9, draw: 1, kw: "狂暴", desc: "獲得 9 護盾並抽 1 張。" },
+            { id: "w_torrent", name: "奔流重擊", cost: 2, dmg: 21, block: 3, kw: "風暴", desc: "21 傷害並獲得 3 護盾。" },
+            { id: "w_thunderhead", name: "雷雲壓境", cost: 2, dmg: 17, block: 7, kw: "雷霆", desc: "17 傷害並獲得 7 護盾。" },
+            { id: "w_seawall", name: "海堤壁壘", cost: 2, dmg: 0, block: 21, kw: "狂暴", desc: "獲得 21 護盾。" },
+            { id: "w_galehook", name: "風鉤斷浪", cost: 1, dmg: 10, block: 4, kw: "風暴", desc: "10 傷害並獲得 4 護盾。" },
+            { id: "w_stormcall", name: "召雷號角", cost: 0, dmg: 6, block: 0, draw: 1, kw: "雷霆", desc: "6 傷害並抽 1 張。" },
+            { id: "w_redline", name: "怒意紅線", cost: 1, dmg: 8, block: 8, furyGain: 1, kw: "狂暴", desc: "8 傷害、8 護盾與 1 怒意。" },
         ]
     },
     monster: {
         id: "monster", shortName: "怪物", role: "運氣・厄運轉嫁",
-        actRule: "單場施加厄運 ≥ 6",
+        actRule: "依選定守則完成指定操作",
+        rules: [
+            { id: "monster_fate", name: "命運戲弄", keyword: "命運", target: 2, desc: "單場打出至少 2 張命運牌，獲得消化度。" },
+            { id: "monster_jinx", name: "厄運纏身", keyword: "厄運", target: 2, desc: "單場打出至少 2 張厄運牌，獲得消化度。" },
+            { id: "monster_misfortune", name: "災厄預兆", keyword: "災厄", target: 2, desc: "單場打出至少 2 張災厄牌，獲得消化度。" }
+        ],
         seqNames: { 9: "怪物", 8: "機器", 7: "幸運兒", 6: "災禍教士", 5: "贏家", 4: "厄運法師" },
         ascendCard: { id: "m_ascend", name: "命運逆轉", cost: 1, dmg: 14, block: 10, jinx: 8, kw: "命運", desc: "晉升贈禮：14 傷、10 盾與 8 厄運。" },
         starter: [
-            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 6, block: 0, jinx: 3, kw: "命運", desc: "6 傷並施加 3 厄運。" },
-            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 6, block: 0, jinx: 3, kw: "命運", desc: "6 傷並施加 3 厄運。" },
-            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 6, block: 0, jinx: 3, kw: "命運", desc: "6 傷並施加 3 厄運。" },
-            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 6, block: 0, jinx: 3, kw: "命運", desc: "6 傷並施加 3 厄運。" },
+            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
+            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
+            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
+            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
             { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
             { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
             { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
@@ -276,15 +416,38 @@ const PATHWAYS = {
         ],
         pool: [
             { id: "m_luck", name: "橫財眷顧", cost: 1, dmg: 8, block: 5, jinx: 6, kw: "命運", desc: "8 傷、5 盾與 6 厄運。" },
-            { id: "m_burst", name: "厄運引爆", cost: 2, dmg: 12, jinxBurst: true, kw: "厄運", desc: "12 傷並引爆全部厄運。" },
-            { id: "m_dice", name: "雙骰試煉", cost: 0, dmg: 5, block: 5, draw: 1, kw: "命運", desc: "5 傷、5 盾並抽 1 張。" }
+            { id: "m_burst", name: "厄運引爆", cost: 2, dmg: 12, jinxBurst: true, kw: "厄運", desc: "12 傷；引爆剩餘厄運，每點額外造成 4 傷。" },
+            { id: "m_dice", name: "雙骰試煉", cost: 0, dmg: 3, block: 4, draw: 1, kw: "命運", desc: "3 傷、4 盾並抽 1 張。" },
+            { id: "m_bad_omen", name: "不祥預兆", cost: 1, dmg: 5, block: 3, jinx: 4, kw: "災厄", desc: "5 傷、3 盾並施加 4 厄運。" },
+            { id: "m_loaded_die", name: "灌鉛骰子", cost: 1, dmg: 11, block: 0, jinx: 2, kw: "命運", desc: "11 傷害並施加 2 厄運。" },
+            { id: "m_black_cat", name: "黑貓掠影", cost: 0, dmg: 3, block: 5, jinx: 2, kw: "厄運", desc: "3 傷、5 盾與 2 厄運。" },
+            { id: "m_cursed_coin", name: "詛咒銅幣", cost: 1, dmg: 7, block: 4, jinx: 5, kw: "命運", desc: "7 傷、4 盾並施加 5 厄運。" },
+            { id: "m_fate_thread", name: "命運細線", cost: 1, dmg: 6, block: 7, kw: "命運", desc: "6 傷害並獲得 7 護盾。" },
+            { id: "m_ill_star", name: "災星臨門", cost: 2, dmg: 14, block: 0, jinx: 7, kw: "災厄", desc: "14 傷害並施加 7 厄運。" },
+            { id: "m_turning", name: "轉運時刻", cost: 1, dmg: 4, block: 8, draw: 1, kw: "命運", desc: "4 傷、8 盾並抽 1 張。" },
+            { id: "m_omens", name: "厄兆低語", cost: 1, dmg: 0, block: 10, jinx: 4, kw: "災厄", desc: "10 護盾並施加 4 厄運。" },
+            { id: "m_rigged", name: "命運作弊", cost: 2, dmg: 16, block: 4, jinx: 4, kw: "命運", desc: "16 傷、4 盾與 4 厄運。" },
+            { id: "m_unlucky", name: "厄運纏身", cost: 1, dmg: 8, block: 5, jinx: 3, kw: "厄運", desc: "8 傷、5 盾與 3 厄運。" },
+            { id: "m_fallout", name: "災厄回響", cost: 2, dmg: 12, block: 8, jinx: 5, kw: "災厄", desc: "12 傷、8 盾與 5 厄運。" },
+            { id: "m_lucky_break", name: "僥倖脫身", cost: 0, dmg: 0, block: 5, draw: 1, kw: "命運", desc: "獲得 5 護盾並抽 1 張。" },
+            { id: "m_black_moon", name: "黑月將至", cost: 3, dmg: 21, block: 0, jinx: 8, kw: "災厄", desc: "21 傷害並施加 8 厄運。" },
+            { id: "m_fork", name: "命運岔路", cost: 1, dmg: 9, block: 6, kw: "命運", desc: "9 傷害並獲得 6 護盾。" },
+            { id: "m_bad_luck", name: "厄運轉輪", cost: 2, dmg: 10, block: 5, jinx: 8, kw: "厄運", desc: "10 傷、5 盾與 8 厄運。" },
+            { id: "m_calamity", name: "小型災變", cost: 1, dmg: 10, block: 0, jinx: 3, kw: "災厄", desc: "10 傷害並施加 3 厄運。" },
+            { id: "m_second_chance", name: "第二次機會", cost: 1, dmg: 3, block: 10, draw: 1, kw: "命運", desc: "3 傷、10 盾並抽 1 張。" },
+            { id: "m_fate_debt", name: "命運負債", cost: 2, dmg: 14, block: 0, jinx: 6, kw: "厄運", desc: "14 傷害並施加 6 厄運。" },
+            { id: "m_crow_call", name: "烏鴉報喪", cost: 1, dmg: 7, block: 5, jinx: 4, kw: "災厄", desc: "7 傷、5 盾與 4 厄運。" },
+            { id: "m_coin_flip", name: "硬幣兩面", cost: 0, dmg: 6, block: 2, jinx: 2, kw: "命運", desc: "6 傷、2 盾與 2 厄運。" },
+            { id: "m_black_thread", name: "黑線纏足", cost: 1, dmg: 4, block: 8, jinx: 5, kw: "厄運", desc: "4 傷、8 盾與 5 厄運。" },
+            { id: "m_falling_star", name: "墜落星辰", cost: 2, dmg: 20, block: 0, jinx: 4, kw: "災厄", desc: "20 傷害並施加 4 厄運。" },
+            { id: "m_wheelhouse", name: "輪盤庇護", cost: 1, dmg: 0, block: 13, kw: "命運", desc: "獲得 13 護盾。" },
         ]
     }
 };
 const ACT_BOSS_POOLS = {
-    1: [{ id: "b1_gate", title: "霧港守門人", hp: 105, gold: 45, digest: 45, intents: [{ type: "attack", dmg: 13, label: "門衛揮擊" }, { type: "curse", dmg: 9, madness: 8, label: "霧氣侵蝕" }, { type: "heavy", dmg: 20, label: "封港重斬" }] }],
-    2: [{ id: "b2_bishop", title: "暗影主教", hp: 175, gold: 60, digest: 55, intents: [{ type: "guard", block: 16, label: "黑曜聖盾" }, { type: "curse", dmg: 14, madness: 10, label: "異端宣告" }, { type: "heavy", dmg: 28, label: "永夜降臨" }] }],
-    3: [{ id: "b3_door", title: "神棄之門", hp: 270, gold: 85, digest: 75, intents: [{ type: "curse", dmg: 20, madness: 14, label: "門扉侵蝕" }, { type: "heavy", dmg: 36, label: "神棄之怒" }] }]
+    1: [{ id: "b1_gate", title: "霧港守門人", hp: 105, gold: 45, digest: 45, mechanic: "封港壁壘：在霧氣侵蝕後建立 12 點護盾，接著施展重斬。", intents: [{ type: "attack", dmg: 13, label: "門衛揮擊" }, { type: "curse", dmg: 9, madness: 8, label: "霧氣侵蝕" }, { type: "guard", block: 12, label: "封港壁壘" }, { type: "heavy", dmg: 20, label: "封港重斬" }] }],
+    2: [{ id: "b2_bishop", title: "暗影主教", hp: 175, gold: 60, digest: 55, mechanic: "黑曜聖盾：開場先築起 16 點護盾，再以詛咒與重擊交替施壓。", intents: [{ type: "guard", block: 16, label: "黑曜聖盾" }, { type: "curse", dmg: 14, madness: 10, label: "異端宣告" }, { type: "heavy", dmg: 28, label: "永夜降臨" }] }],
+    3: [{ id: "b3_door", title: "神棄之門", hp: 270, gold: 85, digest: 75, mechanic: "神性屏障：每輪在門扉侵蝕後建立 26 點護盾，之後施展終焉重擊。", intents: [{ type: "curse", dmg: 20, madness: 14, label: "門扉侵蝕" }, { type: "guard", block: 26, label: "神性屏障" }, { type: "heavy", dmg: 36, label: "神棄之怒" }] }]
 };
 function buildActMap(act) {
     const boss = (ACT_BOSS_POOLS[act] || ACT_BOSS_POOLS[1])[0];
@@ -299,7 +462,7 @@ function buildActMap(act) {
             : [{ type: "attack", dmg: Math.round(8 * scale), label: "侵蝕攻擊" }, { type: "curse", dmg: Math.round(6 * scale), madness: 6, label: "低語干擾" }]
     });
     return {
-        bossTitle: boss.title, bossIntents: boss.intents,
+        bossTitle: boss.title, bossIntents: boss.intents, bossMechanic: boss.mechanic,
         floors: [
             { floor: 1, nodes: [mkCombat(`a${act}_f1_a`, "霧港暗哨"), mkCombat(`a${act}_f1_b`, "舊街游靈")] },
             { floor: 2, nodes: [{ id: `a${act}_f2_ev`, title: "靈界奇遇", type: "event" }, mkCombat(`a${act}_f2_c`, "瘋狂信徒")] },
@@ -312,7 +475,8 @@ function buildActMap(act) {
 function App() {
     const [meta, setMeta] = useState(() => readMeta());
     const [prologueIdx, setPrologueIdx] = useState(0);
-    const [prologueDraft, setPrologueDraft] = useState({ pathwayId: "seer", relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0 });
+    const [prologueDraft, setPrologueDraft] = useState({ relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0, affinity: { seer: 0, sailor: 0, monster: 0 } });
+    const [prologuePathwaySelection, setProloguePathwaySelection] = useState(false);
     const [inGame, setInGame] = useState(false);
     const [hasSave, setHasSave] = useState(() => canResumeGame());
     const [soundEnabled, setSoundEnabled] = useState(true);
@@ -347,8 +511,8 @@ function App() {
     const [showDeck, setShowDeck] = useState(false);
     const [victory, setVictory] = useState(false);
     const [gameOver, setGameOver] = useState(false);
-    const [logs, setLogs] = useState(["[系統] v16.3.1 啟動：本機依賴載入與核心修復完成。"]);
-    const activeSeerRule = PATHWAYS.seer.rules.find(r => r.id === seerRuleId) || PATHWAYS.seer.rules[0];
+    const [logs, setLogs] = useState(["[系統] v16.8 啟動：卡牌精煉、首領機制與牌組精簡服務。"]);
+    const activeSeerRule = (PATHWAYS[pathwayId]?.rules || PATHWAYS.seer.rules).find(r => r.id === seerRuleId) || (PATHWAYS[pathwayId]?.rules || PATHWAYS.seer.rules)[0];
     const currentBossNodeId = actMap.floors.find(f => f.floor === 5)?.nodes.find(n => n.type === "boss")?.id;
     const bossDefeated = Boolean(currentBossNodeId && clearedIds.includes(currentBossNodeId));
     const canAdvanceAct = currentFloor >= 5 && bossDefeated && activeAct < 3;
@@ -362,9 +526,11 @@ function App() {
             if (Number(save.version) < 16.1 || !Array.isArray(save.activeDeck) || !save.activeDeck.length)
                 throw new Error("存檔版本不相容或牌組資料不完整");
             const act = Math.max(1, Math.min(3, Number(save.activeAct) || 1));
-            setPathwayId(PATHWAYS[save.pathwayId] ? save.pathwayId : "seer");
+            const savedPathwayId = PATHWAYS[save.pathwayId] ? save.pathwayId : "seer";
+            const savedPathwayRules = PATHWAYS[savedPathwayId]?.rules || PATHWAYS.seer.rules;
+            setPathwayId(savedPathwayId);
             setResonanceId(RESONANCE_DEFS[save.resonanceId] ? save.resonanceId : "none");
-            setSeerRuleId(PATHWAYS.seer.rules.some(r => r.id === save.seerRuleId) ? save.seerRuleId : "seer_vision");
+            setSeerRuleId(savedPathwayRules.some(r => r.id === save.seerRuleId) ? save.seerRuleId : savedPathwayRules[0].id);
             setPromotionsThisAct(Math.max(0, Number(save.promotionsThisAct) || 0));
             setSeq(Math.max(4, Math.min(9, Number(save.seq) || 9)));
             setHp(Number(save.hp) || 1);
@@ -379,7 +545,18 @@ function App() {
             setRngSeed(Number(save.rngSeed) || 20270116);
             setRelics(Array.isArray(save.relics) ? save.relics : []);
             setVaultRelics(Array.isArray(save.vaultRelics) ? save.vaultRelics : []);
-            setActiveDeck(save.activeDeck);
+            const usedDeckUids = new Set();
+            const restoredDeck = save.activeDeck.map((card, index) => {
+                const baseUid = String(card.uid || card.id || "card");
+                let uid = baseUid;
+                if (usedDeckUids.has(uid))
+                    uid = `${baseUid}_restored_${index}`;
+                while (usedDeckUids.has(uid))
+                    uid += "_";
+                usedDeckUids.add(uid);
+                return { ...card, uid };
+            });
+            setActiveDeck(restoredDeck);
             setActiveAct(act);
             setCurrentFloor(Math.max(1, Math.min(5, Number(save.currentFloor) || 1)));
             setClearedIds(Array.isArray(save.clearedIds) ? save.clearedIds : []);
@@ -466,26 +643,38 @@ function App() {
         }
     };
     const choosePrologue = (choice) => {
+        const nextAffinity = { ...(prologueDraft.affinity || { seer: 0, sailor: 0, monster: 0 }) };
+        Object.keys(nextAffinity).forEach(id => {
+            nextAffinity[id] += Number((choice.affinity || {})[id] || 0);
+        });
         const nextDraft = {
-            pathwayId: choice.pathwayId || prologueDraft.pathwayId,
             relicId: choice.relicId || prologueDraft.relicId,
             gold: prologueDraft.gold + (choice.gold || 0),
             knowledge: prologueDraft.knowledge + (choice.knowledge || 0),
             madness: Math.max(0, prologueDraft.madness + (choice.madness || 0)),
-            digestion: prologueDraft.digestion + (choice.digestion || 0)
+            digestion: prologueDraft.digestion + (choice.digestion || 0),
+            affinity: nextAffinity
         };
+        setPrologueDraft(nextDraft);
         if (prologueIdx < PROLOGUE_STEPS.length - 1) {
-            setPrologueDraft(nextDraft);
             setPrologueIdx(i => i + 1);
             return;
         }
+        // Complete every question first. Only then reveal the three eligible pathways.
+        setProloguePathwaySelection(true);
+    };
+    const startAdventure = (selectedPathwayId) => {
+        const nextDraft = prologueDraft;
+        const p = PATHWAYS[selectedPathwayId];
+        if (!p)
+            return;
         const seed = ((Date.now() ^ 0x9e3779b9) >>> 0) || 20270116;
-        const p = PATHWAYS[nextDraft.pathwayId];
         const relic = RELIC_POOL.find(r => r.id === nextDraft.relicId) || RELIC_POOL[0];
         const hpPenalty = relic.id === "r_bone_prism" ? 5 : relic.id === "r_ink_quill" ? 4 : 0;
         const startMaxHp = 80 - hpPenalty;
         const relicMadnessCost = relic.id === "r_liar_watch" ? 15 : 0;
-        setPathwayId(nextDraft.pathwayId);
+        setPathwayId(selectedPathwayId);
+        setProloguePathwaySelection(false);
         setResonanceId("none");
         setSeerRuleId("seer_vision");
         setSeq(9);
@@ -518,6 +707,7 @@ function App() {
         setInGame(true);
         updateMeta(prev => ({ ...prev, runs: prev.runs + 1 }));
         addLog("序章", `成為序列 9・${p.seqNames[9]}，攜帶封印物「${relic.name}」。`);
+        addLog("占卜", `三題回答完成，依契合度選擇了「${p.shortName}」途徑。`);
     };
     const swapRelic = (idx, dir) => {
         const target = idx + dir;
@@ -590,6 +780,62 @@ function App() {
         });
         return dmg;
     };
+    const estimateCardImpact = (card, cState) => {
+        if (card.isWhisper)
+            return { hpDamage: 0, enemyShieldDamage: 0, playerBlock: 0, jinxAdded: 0, jinxTriggered: 0, madnessShift: 0, burstBonus: 0 };
+        const jinxFromCard = (card.jinx || 0) + (resonanceId === "monster" && card.dmg && !cState.resUsedTurn ? 3 : 0);
+        let nextJinx = (cState.jinx || 0) + jinxFromCard;
+        const madnessShift = card.shiftMadness && madness > 0 ? Math.min(madness, card.shiftMadness) : 0;
+        nextJinx += madnessShift;
+        let jinxTriggered = 0;
+        let passiveJinxDamage = 0;
+        if (!card.jinxBurst && nextJinx >= JINX_TRIGGER_SIZE) {
+            jinxTriggered = Math.floor(nextJinx / JINX_TRIGGER_SIZE);
+            passiveJinxDamage = jinxTriggered * JINX_TRIGGER_DAMAGE;
+        }
+        const burstBonus = !cState.isMadnessTrial && card.jinxBurst ? (cState.jinx || 0) * (card.jinxBurstMultiplier || JINX_BURST_MULTIPLIER) : 0;
+        const totalDamage = calcDamageByRelics(card.dmg || 0, cState) + passiveJinxDamage + burstBonus;
+        let enemyShieldAfterShatter = cState.enemyBlock || 0;
+        if (card.shatterRatio && enemyShieldAfterShatter > 0)
+            enemyShieldAfterShatter = Math.max(0, enemyShieldAfterShatter - Math.floor(enemyShieldAfterShatter * card.shatterRatio));
+        const absorbed = Math.min(enemyShieldAfterShatter, totalDamage);
+        const hpDamage = cState.isMadnessTrial ? 0 : Math.max(0, totalDamage - absorbed);
+        const enemyShieldDamage = (cState.enemyBlock || 0) - (enemyShieldAfterShatter - absorbed);
+        let playerBlock = card.block || 0;
+        if (playerBlock > 0 && relics.some(r => r.mode === "block"))
+            playerBlock += 2;
+        if (playerBlock > 0 && resonanceId === "seer" && !cState.resUsedTurn)
+            playerBlock += 3;
+        return { hpDamage, enemyShieldDamage, playerBlock, jinxAdded: jinxFromCard + madnessShift, jinxTriggered, madnessShift, burstBonus };
+    };
+    const acquireCard = (card, source = "reward") => {
+        setActiveDeck(prev => [...prev, makeOwnedCard(card, source, prev)]);
+        addLog("構築", `收錄「${card.name}」${card.kw ? `（${card.kw}）` : ""}。`);
+    };
+    const removeMarketCard = (index) => {
+        if (!market || market.removalUsed || gold < MARKET_REMOVE_COST || activeDeck.length <= MIN_DECK_SIZE)
+            return;
+        const removed = activeDeck[index];
+        if (!removed)
+            return;
+        setGold(value => value - MARKET_REMOVE_COST);
+        setActiveDeck(prev => prev.filter((_, cardIndex) => cardIndex !== index));
+        setMarket(prev => ({ ...prev, mode: "shop", removalUsed: true }));
+        addLog("黑市", `支付 ${MARKET_REMOVE_COST} 金鎊，將「${removed.name}」移出牌組。`);
+    };
+    const upgradeSanctuaryCard = (index) => {
+        if (!sanctuaryOpen)
+            return;
+        const nodeId = typeof sanctuaryOpen === "string" ? sanctuaryOpen : sanctuaryOpen.nodeId;
+        const card = activeDeck[index];
+        const upgraded = upgradeCard(card);
+        if (!upgraded)
+            return;
+        setActiveDeck(prev => prev.map((item, cardIndex) => cardIndex === index ? upgraded : item));
+        addLog("灰霧庇護所", `精煉「${card.name}」：${upgraded.upgradeText}。`);
+        advanceFloor(nodeId);
+        setSanctuaryOpen(null);
+    };
     const currentHandSize = () => relics.some(r => r.id === "r_rust_anchor") ? 6 : HAND_SIZE;
     const enterNode = (node) => {
         if (combat || eventModal || market || sanctuaryOpen || draftChoices || tarotOpen || gameOver)
@@ -600,11 +846,11 @@ function App() {
         }
         if (node.type === "market") {
             const { shuffled } = seededShuffle(PATHWAYS[pathwayId].pool, rngSeed + currentFloor * 17);
-            setMarket({ nodeId: node.id, items: shuffled.slice(0, 3).map((c, i) => ({ ...c, uid: `m_${c.id}_${i}`, price: Math.round((24 + i * 6) * discountMult) })) });
+            setMarket({ nodeId: node.id, mode: "shop", removalUsed: false, items: shuffled.slice(0, 3).map((c, i) => ({ ...c, uid: `shop_${Date.now()}_${i}_${c.id}`, price: Math.round((24 + i * 6) * discountMult) })) });
             return;
         }
         if (node.type === "sanctuary") {
-            setSanctuaryOpen(node.id);
+            setSanctuaryOpen({ nodeId: node.id, mode: "choose" });
             return;
         }
         const deckForCombat = [...activeDeck];
@@ -615,7 +861,7 @@ function App() {
         if (relics.some(r => r.id === "r_nameless_coin"))
             setMadness(m => Math.min(100, m + 3));
         setCombat({
-            nodeId: node.id, title: node.title, type: node.type, isMadnessTrial: false, enraged: false,
+            nodeId: node.id, title: node.title, type: node.type, bossMechanic: node.mechanic || null, isMadnessTrial: false, enraged: false,
             intents: node.intents, turn: 1, spirit: BASE_SPIRIT, block: 0,
             enemyHp: node.hp, enemyMaxHp: node.hp, enemyBlock: 0,
             jinx: 0, jinxApplied: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
@@ -679,15 +925,15 @@ function App() {
         }
         let passiveJinxDamage = 0;
         let jinxTriggers = 0;
-        if (!card.jinxBurst && nextJinx >= 3) {
-            jinxTriggers = Math.floor(nextJinx / 3);
-            passiveJinxDamage = jinxTriggers * 4;
-            nextJinx -= jinxTriggers * 3;
-            addLog("厄運", `${jinxTriggers * 3} 點厄運聚合，造成 ${passiveJinxDamage} 點額外傷害。`);
+        if (!card.jinxBurst && nextJinx >= JINX_TRIGGER_SIZE) {
+            jinxTriggers = Math.floor(nextJinx / JINX_TRIGGER_SIZE);
+            passiveJinxDamage = jinxTriggers * JINX_TRIGGER_DAMAGE;
+            nextJinx -= jinxTriggers * JINX_TRIGGER_SIZE;
+            addLog("厄運", `${jinxTriggers * JINX_TRIGGER_SIZE} 點厄運聚合，造成 ${passiveJinxDamage} 點額外傷害。`);
         }
         let dmg = calcDamageByRelics(card.dmg || 0, combat);
         if (card.jinxBurst && combat.jinx > 0)
-            dmg += combat.jinx * 2;
+            dmg += combat.jinx * (card.jinxBurstMultiplier || JINX_BURST_MULTIPLIER);
         dmg += passiveJinxDamage;
         let enemyBlock = combat.enemyBlock || 0;
         if (card.shatterRatio && enemyBlock > 0)
@@ -705,12 +951,8 @@ function App() {
         const nextGuardPlays = combat.guardPlays + (blockGain > 0 ? 1 : 0);
         const nextAttacks = combat.attacksThisTurn + (card.dmg ? 1 : 0);
         let actedRule = combat.actedRule;
-        const nextRuleProgress = (combat.ruleProgress || 0) + (pathwayId === "seer" && card.kw === activeSeerRule.keyword ? 1 : 0);
-        if (pathwayId === "seer" && nextRuleProgress >= activeSeerRule.target)
-            actedRule = true;
-        if (pathwayId === "sailor" && nextAttacks >= 2)
-            actedRule = true;
-        if (pathwayId === "monster" && totalJinxApplied >= 6)
+        const nextRuleProgress = (combat.ruleProgress || 0) + (card.kw === activeSeerRule.keyword ? 1 : 0);
+        if (nextRuleProgress >= activeSeerRule.target)
             actedRule = true;
         const enraged = !combat.isMadnessTrial && combat.type === "boss" && nextEnemyHp > 0 && nextEnemyHp <= combat.enemyMaxHp * 0.5;
         if (enraged && !combat.enraged)
@@ -731,8 +973,8 @@ function App() {
             }
             if (relics.some(r => r.mode === "calm"))
                 setMadness(m => Math.max(0, m - 8));
-            const { shuffled } = seededShuffle(PATHWAYS[pathwayId].pool, rngSeed + combat.turn * 37);
-            setDraftChoices(shuffled.slice(0, 3).map((c, i) => ({ ...c, uid: `dr_${c.id}_${i}` })));
+            const offer = buildDraftOffer(PATHWAYS[pathwayId].pool, rngSeed + combat.turn * 37, activeSeerRule.keyword);
+            setDraftChoices(offer.map((c, i) => ({ ...c, uid: `offer_${c.id}_${i}` })));
             playGameSound("reward", soundEnabled);
             advanceFloor(combat.nodeId);
             setCombat(null);
@@ -816,7 +1058,8 @@ function App() {
     const beginNewPrologue = () => {
         setInGame(false);
         setPrologueIdx(0);
-        setPrologueDraft({ pathwayId: "seer", relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0 });
+        setPrologueDraft({ relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0, affinity: { seer: 0, sailor: 0, monster: 0 } });
+        setProloguePathwaySelection(false);
     };
     const promoteSeq = () => {
         if (seq <= 4 || digestion < 40 || promotionsThisAct >= 2)
@@ -834,12 +1077,48 @@ function App() {
     };
     if (!inGame) {
         const step = PROLOGUE_STEPS[prologueIdx];
+        const rankedPathways = Object.keys(PATHWAYS)
+            .map(id => ({ id, score: Number((prologueDraft.affinity || {})[id] || 0), profile: PATHWAY_PROFILES[id] }))
+            .sort((a, b) => b.score - a.score || ["seer", "sailor", "monster"].indexOf(a.id) - ["seer", "sailor", "monster"].indexOf(b.id));
+        const topAffinityScore = rankedPathways[0] ? rankedPathways[0].score : 0;
+        const topAffinityTie = rankedPathways.filter(path => path.score === topAffinityScore).length > 1;
+        if (prologuePathwaySelection) {
+            return (React.createElement("div", { className: "app" },
+                React.createElement("div", { className: "panel gold", style: { marginBottom: 14 } },
+                    React.createElement("div", { className: "row" },
+                        React.createElement("div", null,
+                            React.createElement("h1", { style: { margin: "0 0 4px", color: "var(--brass-bright)" } }, "灰霧之上 v16.8｜占卜結果"),
+                            React.createElement("p", { style: { margin: 0, color: "var(--muted)", fontSize: 13 } }, "三題占卜已完成。命運的回音已整理出三條與你回答最相應的途徑。")),
+                        React.createElement("span", { className: "tag gold" }, "占卜完成・可選途徑 3"))),
+                React.createElement("div", { className: "panel fog", style: { marginBottom: 14 } },
+                    React.createElement("h2", { style: { margin: "0 0 6px", color: "var(--brass-bright)" } }, "命運回應：選擇你的途徑"),
+                    React.createElement("p", { style: { color: "var(--muted)", margin: "0 0 14px", lineHeight: 1.6 } }, "以下途徑依照三題回答的契合度排序。最上方是與你的回答最相應的方向，但最後的選擇權仍在你手中。每條途徑都能正常遊玩，並有各自的卡牌與戰鬥機制。"),
+                    React.createElement("div", { className: "pathway-choice-grid" }, rankedPathways.map((path, index) => React.createElement("button", {
+                        key: path.id,
+                        className: `pathway-choice-card ${path.score === topAffinityScore ? "recommended" : ""}`,
+                        onClick: () => startAdventure(path.id)
+                    },
+                        React.createElement("div", { className: "pathway-choice-head" },
+                            React.createElement("img", { className: "pathway-choice-art", src: `assets/pathways/${path.id}.webp`, alt: `${path.profile.title}插畫` }),
+                            React.createElement("div", { style: { minWidth: 0, flex: 1 } },
+                                React.createElement("div", { className: "row", style: { justifyContent: "space-between", alignItems: "center", marginBottom: 4 } },
+                                    React.createElement("strong", { style: { color: "var(--brass-bright)", fontSize: 17 } }, path.profile.title),
+                                    React.createElement("span", { className: `tag ${path.score === topAffinityScore ? "gold" : ""}` }, path.score === topAffinityScore ? (topAffinityTie ? "並列最契合" : "最契合") : `第 ${index + 1} 順位`)),
+                                React.createElement("span", { style: { color: "var(--muted)", fontSize: 12 } }, path.profile.role))),
+                        React.createElement("p", { style: { margin: "2px 0 0", fontSize: 13, lineHeight: 1.6, color: "var(--text)" } }, path.profile.desc),
+                        React.createElement("p", { style: { margin: "0", fontSize: 12, lineHeight: 1.5, color: "var(--muted)" } }, path.profile.affinityText),
+                        React.createElement("span", { className: "btn primary", style: { marginTop: 2, pointerEvents: "none" } }, `選擇${path.profile.title}`)
+                    ))),
+                    React.createElement("div", { className: "row", style: { marginTop: 14, justifyContent: "space-between" } },
+                        React.createElement("span", { style: { color: "var(--muted)", fontSize: 11 } }, "目前版本已實作占卜家、水手與怪物三條可遊玩途徑；其他途徑將在後續內容更新中開放。"),
+                        React.createElement("button", { className: "btn fog", onClick: () => { setProloguePathwaySelection(false); setPrologueIdx(0); setPrologueDraft({ relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0, affinity: { seer: 0, sailor: 0, monster: 0 } }); } }, "重新占卜")))));
+        }
         return (React.createElement("div", { className: "app" },
             React.createElement("div", { className: "panel gold", style: { marginBottom: 14 } },
                 React.createElement("div", { className: "row" },
                     React.createElement("div", null,
-                        React.createElement("h1", { style: { margin: "0 0 4px", color: "var(--brass-bright)" } }, "\u7070\u9727\u4E4B\u4E0A v16.3.1\uFF5C\u555F\u52D5\u4FEE\u5FA9\u7248"),
-                        React.createElement("p", { style: { margin: 0, color: "var(--muted)", fontSize: 13 } }, "\u6838\u5FC3\u4FEE\u5FA9\u3001\u624B\u6A5F\u7248\u512A\u5316\u3001\u5360\u535C\u5BB6 30 \u7A2E\u5361\u724C\u8207\u4E09\u689D\u626E\u6F14\u5B88\u5247\u3002")),
+                        React.createElement("h1", { style: { margin: "0 0 4px", color: "var(--brass-bright)" } }, "灰霧之上 v16.8｜占卜流程"),
+                        React.createElement("p", { style: { margin: 0, color: "var(--muted)", fontSize: 13 } }, "三題占卜後篩選途徑；目前三條途徑皆有獨立卡牌與扮演守則。")),
                     React.createElement("div", { className: "game-tools" },
                         React.createElement("span", { className: "tag gold" },
                             "\u8F2A\u8FF4\u77E5\u8B58\uFF1A",
@@ -866,7 +1145,13 @@ function App() {
     }
     const p = PATHWAYS[pathwayId];
     const res = RESONANCE_DEFS[resonanceId] || RESONANCE_DEFS.none;
+    const sanctuaryNodeId = sanctuaryOpen ? (typeof sanctuaryOpen === "string" ? sanctuaryOpen : sanctuaryOpen.nodeId) : null;
+    const sanctuaryMode = sanctuaryOpen && typeof sanctuaryOpen === "object" ? (sanctuaryOpen.mode || "choose") : "choose";
     const curIntent = combat ? combat.intents[(combat.turn - 1) % combat.intents.length] : null;
+    const intentHidden = Boolean(combat && madness >= 65 && combat.turn % 2 === 0);
+    const intentRawDamage = combat && curIntent && curIntent.dmg ? Math.round(curIntent.dmg * (combat.enraged ? 1.25 : 1)) : 0;
+    const intentBlockedDamage = combat ? Math.min(combat.block || 0, intentRawDamage) : 0;
+    const intentHealthLoss = Math.max(0, intentRawDamage - intentBlockedDamage);
     const madStage = madness >= 100 ? "100% 失控戰" : madness >= 65 ? "65–99% 扭曲爆發" : madness >= 35 ? "35–64% 低語干擾" : "0–34% 平穩";
     return (React.createElement("div", { className: "app" },
         victory && React.createElement("div", { className: "panel gold", style: { marginBottom: 14, textAlign: "center" } },
@@ -958,9 +1243,9 @@ function App() {
                     " / 5 \u5C64\uFF09"),
                 React.createElement("span", { className: "tag blue" },
                     "\u626E\u6F14\u5B88\u5247\uFF1A",
-                    pathwayId === "seer" ? activeSeerRule.name : p.actRule)),
-            pathwayId === "seer" && React.createElement("div", { className: "bar-card", style: { marginTop: 8 } },
-                React.createElement("strong", null, "\u5360\u535C\u5BB6\u626E\u6F14\u5B88\u5247\uFF08\u6BCF\u5834\u6230\u9B25\u5B8C\u6210 2 \u6B21\u5C0D\u61C9\u64CD\u4F5C\uFF09"),
+                    activeSeerRule.name)),
+            React.createElement("div", { className: "bar-card", style: { marginTop: 8 } },
+                React.createElement("strong", null, "當前途徑扮演守則（每場戰鬥完成 2 次對應操作）"),
                 React.createElement("div", { className: "rule-select" }, p.rules.map(rule => React.createElement("button", { key: rule.id, className: `btn sm ${seerRuleId === rule.id ? "active" : ""}`, onClick: () => setSeerRuleId(rule.id) }, rule.name))),
                 React.createElement("div", { style: { fontSize: 11, color: "var(--muted)", marginTop: 5 } },
                     activeSeerRule.desc,
@@ -988,6 +1273,7 @@ function App() {
                             combat.title,
                             " ",
                             combat.enraged ? "【狂暴】" : ""),
+                        combat.type === "boss" && combat.bossMechanic && React.createElement("div", { className: "boss-mechanic", style: { fontSize: 11, color: "#e5c98f", marginTop: 4, lineHeight: 1.5 } }, `首領機制：${combat.bossMechanic}`),
                         React.createElement("div", { style: { fontSize: 12, color: "var(--muted)" } },
                             "\u7B2C ",
                             combat.turn,
@@ -997,20 +1283,25 @@ function App() {
                             combat.jinx,
                             "\uFF5C\u6012\u610F ",
                             combat.fury),
-                        pathwayId === "monster" && React.createElement("div", { style: { fontSize: 11, color: "#8be8c2" } }, "\u5384\u904B\u898F\u5247\uFF1A\u6BCF\u7D2F\u7A4D 3 \u9EDE\uFF0C\u81EA\u52D5\u9020\u6210 4 \u9EDE\u50B7\u5BB3\u4E26\u6D88\u8017 3 \u9EDE\u3002"),
+                        pathwayId === "monster" && React.createElement("div", { style: { fontSize: 11, color: "#8be8c2" } }, `厄運規則：每累積 ${JINX_TRIGGER_SIZE} 點，自動造成 ${JINX_TRIGGER_DAMAGE} 點傷害並消耗 ${JINX_TRIGGER_SIZE} 點；引爆牌每點剩餘厄運額外造成 ${JINX_BURST_MULTIPLIER} 傷。`),
                         React.createElement("div", { style: { fontSize: 12, color: "var(--muted)" } },
                             "\u626E\u6F14\uFF1A",
                             combat.actedRule ? "已達成" : "未達成",
                             "\uFF08",
                             combat.ruleProgress || 0,
                             "/",
-                            pathwayId === "seer" ? activeSeerRule.target : 2,
+                            activeSeerRule.target,
                             "\uFF09"))),
                 React.createElement("div", { className: "row" },
                     React.createElement("span", { className: "tag warn" },
-                        "\u610F\u5716\uFF1A",
-                        madness >= 65 && combat.turn % 2 === 0 ? "？？？" : `${curIntent.label} (${curIntent.type === "guard" ? `護盾 +${curIntent.block}` : `${Math.round((curIntent.dmg || 0) * (combat.enraged ? 1.25 : 1))} 傷害`})`),
-                    React.createElement("button", { className: "btn primary", onClick: endTurn }, "\u7D50\u675F\u56DE\u5408"))),
+                        "意圖：",
+                        intentHidden ? "？？？" : `${curIntent.label} (${curIntent.type === "guard" ? `護盾 +${curIntent.block}` : `${intentRawDamage} 傷害`})`),
+                    React.createElement("button", { className: "btn primary", onClick: endTurn }, "結束回合"))),
+            React.createElement("div", { className: "intent-detail" }, intentHidden
+                ? "失控干擾了你的判斷，這回合的敵方意圖無法辨識。"
+                : curIntent.type === "guard"
+                    ? `敵方預計建立 ${curIntent.block || 0} 點護盾。`
+                    : `預估承受 ${intentRawDamage} 傷害｜現有護盾可抵擋 ${intentBlockedDamage}｜預估生命損失 ${intentHealthLoss}${curIntent.madness ? `｜失控 +${curIntent.madness}%` : ""}${combat.enraged ? "｜首領狂暴傷害倍率 ×1.25" : ""}`),
             !combat.isMadnessTrial && React.createElement("div", { className: "combat-protection-group" },
                 React.createElement("div", { className: "enemy-status" },
                     React.createElement("div", { className: "enemy-stat" },
@@ -1027,14 +1318,38 @@ function App() {
                         React.createElement("strong", null, combat.block))),
                 React.createElement("div", { className: "bar-track", style: { marginBottom: 10 } },
                     React.createElement("div", { className: "bar-fill enemy", style: { width: `${Math.max(0, Math.min(100, (combat.enemyHp / combat.enemyMaxHp) * 100))}%` } }))),
+            React.createElement("div", { className: "pile-counts" },
+                React.createElement("span", null, `手牌 ${combat.hand.length}`),
+                React.createElement("span", null, `抽牌堆 ${combat.drawPile.length}`),
+                React.createElement("span", null, `棄牌堆 ${combat.discard.length}`)),
             React.createElement("div", { className: "hand" }, combat.hand.map(card => (React.createElement("button", { key: card.uid, className: `card ${card.isWhisper ? "whisper" : ""}`, disabled: combat.spirit < card.cost, onClick: () => playCard(card) },
                 React.createElement("img", { className: "card-art", src: cardArtPath(card, pathwayId), alt: "", loading: "lazy" }),
                 React.createElement("div", null,
                     React.createElement("div", { className: "row" },
                         React.createElement("strong", null, distortText(card.name, madness)),
+                        card.upgraded && React.createElement("span", { className: "tag gold" }, "已精煉"),
                         React.createElement("span", { className: "tag gold" }, card.cost)),
-                    React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: "6px 0" } }, distortText(card.desc, madness))),
-                React.createElement("div", { style: { fontSize: 11.5, color: "#9ad8ff" } }, card.dmg ? `預估 ${calcDamageByRelics(card.dmg, combat)} 傷` : "戰術"))))))),
+                    React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: "6px 0" } }, distortText(card.desc, madness)),
+                    card.upgraded && React.createElement("p", { style: { fontSize: 11, color: "#e5c98f", margin: "0 0 4px" } }, `精煉效果：${card.upgradeText || "已強化"}`)),
+                React.createElement("div", { className: "card-impact" }, (() => {
+                    const impact = estimateCardImpact(card, combat);
+                    const parts = [];
+                    if (combat.isMadnessTrial && card.dmg)
+                        parts.push("失控試煉中攻擊不造成敵方生命傷害");
+                    else if (card.dmg || impact.hpDamage || impact.enemyShieldDamage)
+                        parts.push(`敵方生命 -${impact.hpDamage}`);
+                    if (impact.enemyShieldDamage > 0)
+                        parts.push(`敵方護盾 -${impact.enemyShieldDamage}`);
+                    if (impact.playerBlock > 0)
+                        parts.push(`我方護盾 +${impact.playerBlock}`);
+                    if (impact.jinxAdded > 0)
+                        parts.push(`厄運 +${impact.jinxAdded}${impact.jinxTriggered ? `（觸發 ${impact.jinxTriggered} 次）` : ""}`);
+                    if (impact.burstBonus > 0)
+                        parts.push(`引爆加傷 +${impact.burstBonus}`);
+                    if (impact.madnessShift > 0)
+                        parts.push(`失控 -${impact.madnessShift}%`);
+                    return parts.length ? parts.join("｜") : "清除手牌";
+                })()))))))),
         tarotOpen && (React.createElement("div", { className: "panel fog", style: { marginBottom: 14 } },
             React.createElement("div", { className: "row" },
                 React.createElement("h2", { style: { margin: 0, color: "var(--brass-bright)" } }, "\u7070\u9727\u4E4B\u4E0A\u30FB\u5854\u7F85\u6703\u64DA\u9EDE"),
@@ -1100,38 +1415,78 @@ function App() {
                     gainRandomRelic(rngSeed + currentFloor * 13); advanceFloor(eventModal.nodeId); setEventModal(null); } }, ch.label))))),
         draftChoices && (React.createElement("div", { className: "panel gold", style: { marginBottom: 14 } },
             React.createElement("div", { className: "row" },
-                React.createElement("h2", { style: { margin: 0, color: "var(--brass-bright)" } }, "\u6230\u5229\u54C1\u4E09\u9078\u4E00"),
-                React.createElement("button", { className: "btn", onClick: () => setDraftChoices(null) }, "\u8DF3\u904E")),
-            React.createElement("div", { className: "grid-3", style: { marginTop: 10 } }, draftChoices.map(c => React.createElement("div", { key: c.uid, className: "card", onClick: () => { setActiveDeck(prev => [...prev, { ...c, uid: `d_${Date.now()}` }]); setDraftChoices(null); } },
-                React.createElement("img", { className: "card-art", src: cardArtPath(c, pathwayId), alt: "", loading: "lazy" }),
-                React.createElement("strong", null, c.name),
-                React.createElement("span", { className: "tag gold" },
-                    c.cost,
-                    " \u9748\u6027"),
-                React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, c.desc)))))),
+                React.createElement("h2", { style: { margin: 0, color: "var(--brass-bright)" } }, "戰利品三選一"),
+                React.createElement("button", { className: "btn", onClick: () => setDraftChoices(null) }, "跳過")),
+            React.createElement("p", { style: { color: "var(--muted)", margin: "8px 0 0", fontSize: 12 } },
+                `第一張牌符合目前扮演守則「${activeSeerRule.name}」；另外兩張來自不同關鍵字方向。選牌前可查看牌組已有的同類卡牌數。`),
+            React.createElement("div", { className: "grid-3", style: { marginTop: 10 } }, draftChoices.map(c => {
+                const keywordCount = activeDeck.filter(existing => existing.kw === c.kw).length;
+                const sameCardCount = activeDeck.filter(existing => existing.id === c.id).length;
+                return React.createElement("div", { key: c.uid, className: "card", role: "button", tabIndex: 0, onClick: () => { acquireCard(c, "reward"); setDraftChoices(null); } },
+                    React.createElement("img", { className: "card-art", src: cardArtPath(c, pathwayId), alt: "", loading: "lazy" }),
+                    React.createElement("strong", null, c.name),
+                    React.createElement("span", { className: "tag gold" }, c.cost, " 靈性"),
+                    React.createElement("span", { className: "tag purple" }, c.kw || "一般"),
+                    React.createElement("span", { className: "tag" }, `同標籤 ${keywordCount} 張`),
+                    React.createElement("span", { className: "tag" }, sameCardCount ? `同名已有 ${sameCardCount} 張` : "首次收錄"),
+                    React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: "6px 0 0" } }, c.desc));
+            })))),
         market && (React.createElement("div", { className: "panel", style: { marginBottom: 14 } },
             React.createElement("div", { className: "row" },
-                React.createElement("h2", { style: { margin: 0 } }, "\u6697\u5DF7\u9ED1\u5E02"),
-                React.createElement("button", { className: "btn", onClick: () => { advanceFloor(market.nodeId); setMarket(null); } }, "\u96E2\u958B")),
-            React.createElement("div", { className: "grid-3", style: { marginTop: 10 } }, market.items.map(item => React.createElement("div", { key: item.uid, className: "card" },
-                React.createElement("strong", null, item.name),
-                React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, item.desc),
-                React.createElement("button", { className: "btn primary", disabled: gold < item.price, onClick: () => { setGold(g => g - item.price); setActiveDeck(prev => [...prev, { ...item, uid: `m_${Date.now()}` }]); setMarket(prev => ({ ...prev, items: prev.items.filter(x => x.uid !== item.uid) })); } },
-                    "\u8CFC\u5165\uFF08",
-                    item.price,
-                    " \u938A\uFF09")))))),
+                React.createElement("h2", { style: { margin: 0 } }, "暗巷黑市"),
+                React.createElement("button", { className: "btn", onClick: () => { advanceFloor(market.nodeId); setMarket(null); } }, "離開")),
+            React.createElement("p", { style: { color: "var(--muted)", fontSize: 12, margin: "6px 0 10px" } }, "購卡會擴充選擇；牌組精簡則能換取更穩定的抽牌循環。每次造訪僅能精簡一次，且至少保留 10 張牌。"),
+            market.mode === "remove"
+                ? React.createElement("div", { className: "market-remove-flow" },
+                    React.createElement("div", { className: "row" },
+                        React.createElement("strong", null, `選擇要移除的卡牌（目前 ${activeDeck.length} 張）`),
+                        React.createElement("button", { className: "btn sm", onClick: () => setMarket(prev => ({ ...prev, mode: "shop" })) }, "取消")),
+                    React.createElement("div", { className: "grid-3", style: { marginTop: 10 } }, activeDeck.map((card, index) => React.createElement("button", { key: `${card.uid}_${index}`, className: "card", onClick: () => removeMarketCard(index) },
+                        React.createElement("strong", null, card.name),
+                        React.createElement("span", { className: "tag gold" }, card.cost, " 靈性"),
+                        React.createElement("span", { className: "tag purple" }, card.kw || "一般"),
+                        React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, card.desc)))))
+                : React.createElement("div", { className: "market-shop-flow" },
+                    React.createElement("div", { className: "row", style: { marginBottom: 8 } },
+                        React.createElement("strong", null, `牌組 ${activeDeck.length} 張`),
+                        React.createElement("button", { className: "btn danger", disabled: Boolean(market.removalUsed) || gold < MARKET_REMOVE_COST || activeDeck.length <= MIN_DECK_SIZE, onClick: () => setMarket(prev => ({ ...prev, mode: "remove" })) },
+                            market.removalUsed ? "本次已精簡" : `牌組精簡（${MARKET_REMOVE_COST} 金鎊）`)),
+                    React.createElement("div", { className: "grid-3", style: { marginTop: 10 } }, market.items.map(item => React.createElement("div", { key: item.uid, className: "card" },
+                        React.createElement("strong", null, item.name),
+                        React.createElement("span", { className: "tag purple" }, item.kw || "一般"),
+                        React.createElement("span", { className: "tag" }, `同標籤 ${activeDeck.filter(existing => existing.kw === item.kw).length} 張`),
+                        React.createElement("span", { className: "tag" }, activeDeck.some(existing => existing.id === item.id) ? `同名已有 ${activeDeck.filter(existing => existing.id === item.id).length} 張` : "首次收錄"),
+                        React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, item.desc),
+                        React.createElement("button", { className: "btn primary", disabled: gold < item.price, onClick: () => { setGold(g => g - item.price); acquireCard(item, "market"); setMarket(prev => ({ ...prev, items: prev.items.filter(x => x.uid !== item.uid) })); } },
+                            "購買（", item.price, " 鎊）"))))))),
         sanctuaryOpen && (React.createElement("div", { className: "panel", style: { marginBottom: 14 } },
-            React.createElement("h2", { style: { margin: "0 0 10px" } }, "\u7070\u9727\u5E87\u8B77\u6240\uFF08\u4E00\u6B21\u6027\u4E09\u9078\u4E00\uFF09"),
-            React.createElement("div", { className: "grid-3" },
-                React.createElement("button", { className: "btn ok", onClick: () => { setHp(h => Math.min(maxHp, h + Math.round(maxHp * 0.45))); advanceFloor(sanctuaryOpen); setSanctuaryOpen(null); } }, "\u4F11\u606F\uFF08\u56DE 45% \u751F\u547D\uFF09"),
-                React.createElement("button", { className: "btn primary", onClick: () => { setMadness(m => Math.max(0, m - 35)); advanceFloor(sanctuaryOpen); setSanctuaryOpen(null); } }, "\u51A5\u60F3\uFF08\u5931\u63A7 -35%\uFF09"),
-                React.createElement("button", { className: "btn danger", disabled: seq <= 4 || digestion < 40 || promotionsThisAct >= 2, onClick: () => { if (promoteSeq()) {
-                        advanceFloor(sanctuaryOpen);
+            React.createElement("div", { className: "row", style: { marginBottom: 10 } },
+                React.createElement("h2", { style: { margin: 0 } }, sanctuaryMode === "upgrade" ? "灰霧庇護所・卡牌精煉" : "灰霧庇護所（四選一）"),
+                sanctuaryMode === "upgrade" && React.createElement("button", { className: "btn sm", onClick: () => setSanctuaryOpen({ nodeId: sanctuaryNodeId, mode: "choose" }) }, "返回選項")),
+            sanctuaryMode === "upgrade"
+                ? React.createElement(React.Fragment, null,
+                    React.createElement("p", { style: { color: "var(--muted)", fontSize: 12, margin: "0 0 10px" } }, "免費精煉一張尚未強化的牌。強化會依卡牌原本的定位提升既有能力；每次庇護所只能使用一項服務。"),
+                    React.createElement("div", { className: "grid-3" }, activeDeck.map((card, index) => {
+                        const bonus = getCardUpgradeBonus(card);
+                        if (!bonus) return null;
+                        return React.createElement("button", { key: `${card.uid}_${index}`, className: "card", onClick: () => upgradeSanctuaryCard(index) },
+                            React.createElement("img", { className: "card-art", src: cardArtPath(card, pathwayId), alt: "", loading: "lazy" }),
+                            React.createElement("strong", null, card.name),
+                            React.createElement("span", { className: "tag purple" }, card.kw || "一般"),
+                            React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, card.desc),
+                            React.createElement("span", { className: "tag gold" }, `精煉預覽：${describeCardUpgrade(bonus)}`),
+                            React.createElement("span", { className: "btn primary" }, "選擇精煉"));
+                    })),
+                    activeDeck.every(card => !getCardUpgradeBonus(card)) && React.createElement("p", { className: "tag warn" }, "目前牌組沒有可精煉的卡牌。請返回並選擇其他庇護服務。"))
+                : React.createElement("div", { className: "grid-2" },
+                    React.createElement("button", { className: "btn ok", onClick: () => { setHp(h => Math.min(maxHp, h + Math.round(maxHp * 0.45))); advanceFloor(sanctuaryNodeId); setSanctuaryOpen(null); } }, "休息（回復 45% 生命）"),
+                    React.createElement("button", { className: "btn primary", onClick: () => { setMadness(m => Math.max(0, m - 35)); advanceFloor(sanctuaryNodeId); setSanctuaryOpen(null); } }, "冥想（失控 -35%）"),
+                    React.createElement("button", { className: "btn gold", disabled: activeDeck.every(card => !getCardUpgradeBonus(card)), onClick: () => setSanctuaryOpen({ nodeId: sanctuaryNodeId, mode: "upgrade" }) }, "精煉卡牌（免費強化一張）"),
+                    React.createElement("button", { className: "btn danger", disabled: seq <= 4 || digestion < 40 || promotionsThisAct >= 2, onClick: () => { if (promoteSeq()) {
+                        advanceFloor(sanctuaryNodeId);
                         setSanctuaryOpen(null);
                     } } },
-                    "\u6649\u5347\u5100\u5F0F\uFF08\u6D88\u5316 40\uFF5C\u672C\u5E55 ",
-                    promotionsThisAct,
-                    "/2\uFF09")))),
+                        "晉升儀式（消化 40｜本幕 ", promotionsThisAct, "/2）")))),
         React.createElement("div", { className: "panel" },
             React.createElement("strong", { style: { display: "block", marginBottom: 6 } }, "\u547D\u904B\u7D00\u9304"),
             React.createElement("div", { className: "log" }, logs.map((l, i) => React.createElement("div", { key: i }, l)))),
@@ -1146,9 +1501,11 @@ function App() {
                 React.createElement("div", { className: "hand" }, activeDeck.map(c => React.createElement("div", { key: c.uid, className: "card" },
                     React.createElement("img", { className: "card-art", src: cardArtPath(c, pathwayId), alt: "", loading: "lazy" }),
                     React.createElement("strong", null, c.name),
+                    c.upgraded && React.createElement("span", { className: "tag gold" }, "已精煉"),
                     React.createElement("span", { className: "tag gold" },
                         c.cost,
                         " \u9748\u6027"),
-                    React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, c.desc)))))))));
+                    React.createElement("p", { style: { fontSize: 12, color: "var(--muted)", margin: 0 } }, c.desc),
+                    c.upgraded && React.createElement("p", { style: { fontSize: 11, color: "#e5c98f", margin: "4px 0 0" } }, `精煉效果：${c.upgradeText || "已強化"}`)))))))));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
