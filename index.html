@@ -136,6 +136,38 @@
     .step-dot { width: 26px; height: 6px; border-radius: 3px; background: #2a3448; }
     .step-dot.active { background: var(--brass-bright); }
     .step-dot.done { background: var(--emerald); }
+    .pathway-art { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid var(--brass); box-shadow: 0 5px 16px #0008; flex: 0 0 auto; }
+    .enemy-art { width: 104px; height: 104px; object-fit: cover; border-radius: 6px; border: 1px solid #86505b; background: #100d15; flex: 0 0 auto; }
+    .card-art { width: 100%; aspect-ratio: 2.25 / 1; object-fit: cover; border-radius: 4px; border: 1px solid #3b465b; background: #0d1119; display: block; }
+    .enemy-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .enemy-stat { background: #0b0e15; border: 1px solid #384257; border-radius: 4px; padding: 7px 9px; font-size: 12px; color: var(--muted); }
+    .enemy-stat strong { color: var(--text); display: block; font-size: 14px; margin-top: 2px; }
+    .rule-select { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .rule-select .btn.active { border-color: var(--brass-bright); color: #ffe7ad; background: #463518; }
+    .game-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    @media (max-width: 680px) {
+      .app { padding: 9px; }
+      .panel { padding: 12px; }
+      .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+      .hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .card { min-width: 0; padding: 9px; gap: 6px; }
+      .card-art { aspect-ratio: 2 / 1; }
+      .row { gap: 7px; }
+      .branch-floor { align-items: flex-start; flex-direction: column; }
+      .floor-nodes { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .node-btn { min-width: 0; width: 100%; padding: 8px; }
+      .relic-slot { min-width: 0; max-width: none; flex: 1 1 145px; }
+      .enemy-art { width: 78px; height: 78px; }
+      .enemy-status { gap: 5px; }
+      .enemy-stat { padding: 6px; font-size: 11px; }
+      .enemy-stat strong { font-size: 13px; }
+      .modal { padding: 12px; }
+    }
+    @media (max-width: 360px) {
+      .hand, .floor-nodes { grid-template-columns: minmax(0, 1fr); }
+      .enemy-status { grid-template-columns: minmax(0, 1fr); }
+      .pathway-art { width: 46px; height: 46px; }
+    }
   </style>
 </head>
 <body>
@@ -186,6 +218,54 @@
         const save = JSON.parse(raw);
         return Number(save.version) >= 16.1 && Array.isArray(save.activeDeck) && save.activeDeck.length > 0;
       } catch (_e) { return false; }
+    }
+
+    const CARD_ARTS = {
+      s_paper: "s_paper", s_divine: "s_divine", s_thread: "s_paper",
+      w_bolt: "w_bolt", w_gale: "w_gale", w_tide: "w_tide",
+      m_shift: "m_shift", m_wheel: "m_wheel", m_burst: "m_wheel",
+      whisper_junk: "n_whisper"
+    };
+    function cardArtPath(card, pathwayId) {
+      const keywordArt = pathwayId === "seer"
+        ? (card.kw === "占卜" ? "s_divine" : "s_paper")
+        : pathwayId === "sailor" ? (card.kw === "雷霆" ? "w_bolt" : "w_gale")
+        : pathwayId === "monster" ? (card.kw === "厄運" ? "m_shift" : "m_wheel")
+        : null;
+      const art = CARD_ARTS[card.id] || keywordArt;
+      return art ? `assets/cards/${art}.webp` : `assets/pathways/${pathwayId}.webp`;
+    }
+
+    function playGameSound(kind, enabled = true) {
+      if (!enabled || typeof window === "undefined") return;
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      try {
+        const ctx = new AudioCtor();
+        const patterns = {
+          attack: [[150, 0.09, "sawtooth"], [85, 0.12, "triangle"]],
+          guard: [[520, 0.08, "sine"], [760, 0.12, "sine"]],
+          draw: [[420, 0.07, "triangle"], [620, 0.08, "triangle"]],
+          turn: [[220, 0.08, "triangle"]],
+          reward: [[440, 0.10, "sine"], [660, 0.12, "sine"], [880, 0.16, "sine"]],
+          damage: [[110, 0.14, "sawtooth"]]
+        };
+        const notes = patterns[kind] || patterns.draw;
+        notes.forEach((note, index) => {
+          const [frequency, duration, type] = note;
+          const start = ctx.currentTime + index * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(frequency, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.075, start + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(start); osc.stop(start + duration + 0.02);
+        });
+        window.setTimeout(() => ctx.close().catch(() => {}), 550);
+      } catch (_e) { /* 音效失敗不影響遊戲流程 */ }
     }
 
     function nextSeed(seed) {
@@ -413,6 +493,7 @@
       const [prologueDraft, setPrologueDraft] = useState({ pathwayId: "seer", relicId: "r_blood_glove", gold: 50, knowledge: 0, madness: 10, digestion: 0 });
       const [inGame, setInGame] = useState(false);
       const [hasSave, setHasSave] = useState(() => canResumeGame());
+      const [soundEnabled, setSoundEnabled] = useState(true);
 
       const [pathwayId, setPathwayId] = useState("seer");
       const [resonanceId, setResonanceId] = useState("none");
@@ -869,20 +950,25 @@
 
       return (
         <div className="app">
-          {victory && <div className="panel gold" style={{ marginBottom: 14, textAlign: "center" }}><h2 style={{ color: "var(--brass-bright)", margin: "0 0 6px" }}>三幕通關・輪迴知識 +4！</h2><button className="btn primary" onClick={() => { setInGame(false); setPrologueIdx(0); }}>返回灰霧開啟新輪迴</button></div>}
-          {gameOver && <div className="panel danger-box" style={{ marginBottom: 14, textAlign: "center" }}><h2 style={{ color: "#ff9aa8", margin: "0 0 8px" }}>靈性潰散</h2><button className="btn primary" onClick={() => { setInGame(false); setPrologueIdx(0); }}>返回序章</button></div>}
+          {victory && <div className="panel gold" style={{ marginBottom: 14, textAlign: "center" }}><h2 style={{ color: "var(--brass-bright)", margin: "0 0 6px" }}>三幕通關・輪迴知識 +4！</h2><button className="btn primary" onClick={beginNewPrologue}>返回灰霧開啟新輪迴</button></div>}
+          {gameOver && <div className="panel danger-box" style={{ marginBottom: 14, textAlign: "center" }}><h2 style={{ color: "#ff9aa8", margin: "0 0 8px" }}>靈性潰散</h2><button className="btn primary" onClick={beginNewPrologue}>返回序章</button></div>}
 
           <div className="panel" style={{ marginBottom: 14 }}>
             <div className="row">
-              <div>
-                <strong>{p.shortName}｜序列 {seq}・{p.seqNames[seq]}</strong> <span className="tag purple">{res.name}</span>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>金鎊 {gold}｜消化 {digestion}｜知識 {knowledge}｜變異 +{mutation}｜首領：{actMap.bossTitle}</div>
+              <div className="row" style={{ justifyContent: "flex-start", flexWrap: "nowrap" }}>
+                <img className="pathway-art" src={`assets/pathways/${pathwayId}.webp`} alt={`${p.shortName}途徑插畫`} />
+                <div>
+                  <strong>{p.shortName}｜序列 {seq}・{p.seqNames[seq]}</strong> <span className="tag purple">{res.name}</span>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>金鎊 {gold}｜消化 {digestion}｜知識 {knowledge}｜變異 +{mutation}｜首領：{actMap.bossTitle}</div>
+                </div>
               </div>
               <div className="row">
                 <div className="spirit-pips">{[0, 1, 2].map(i => <span key={i} className={`pip ${i < (combat ? combat.spirit : BASE_SPIRIT) ? "" : "empty"}`} />)}</div>
                 <button className="btn fog" disabled={!!combat} onClick={() => setTarotOpen(true)}>召集塔羅會</button>
                 <button className="btn" onClick={() => setShowDeck(true)}>牌組 ({activeDeck.length})</button>
-                <button className="btn danger" onClick={() => { setInGame(false); setPrologueIdx(0); }}>新輪迴</button>
+                <button className="btn" onClick={() => setSoundEnabled(v => !v)}>{soundEnabled ? "音效：開" : "音效：關"}</button>
+                <span className="tag ok">自動存檔</span>
+                <button className="btn danger" onClick={beginNewPrologue}>新輪迴</button>
               </div>
             </div>
             <div className="bars-grid">
@@ -1026,7 +1112,7 @@
           {draftChoices && (
             <div className="panel gold" style={{ marginBottom: 14 }}>
               <div className="row"><h2 style={{ margin: 0, color: "var(--brass-bright)" }}>戰利品三選一</h2><button className="btn" onClick={() => setDraftChoices(null)}>跳過</button></div>
-              <div className="grid-3" style={{ marginTop: 10 }}>{draftChoices.map(c => <div key={c.uid} className="card" onClick={() => { setActiveDeck(prev => [...prev, { ...c, uid: `d_${Date.now()}` }]); setDraftChoices(null); }}><strong>{c.name}</strong><span className="tag gold">{c.cost} 靈性</span><p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{c.desc}</p></div>)}</div>
+              <div className="grid-3" style={{ marginTop: 10 }}>{draftChoices.map(c => <div key={c.uid} className="card" onClick={() => { setActiveDeck(prev => [...prev, { ...c, uid: `d_${Date.now()}` }]); setDraftChoices(null); }}><img className="card-art" src={cardArtPath(c, pathwayId)} alt="" loading="lazy"/><strong>{c.name}</strong><span className="tag gold">{c.cost} 靈性</span><p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{c.desc}</p></div>)}</div>
             </div>
           )}
 
@@ -1054,7 +1140,7 @@
             <div className="modal-backdrop" onClick={() => setShowDeck(false)}>
               <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="row"><h2 style={{ margin: 0 }}>出戰牌組（{activeDeck.length}）</h2><button className="btn" onClick={() => setShowDeck(false)}>關閉</button></div>
-                <div className="hand">{activeDeck.map(c => <div key={c.uid} className="card"><strong>{c.name}</strong><span className="tag gold">{c.cost} 靈性</span><p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{c.desc}</p></div>)}</div>
+                <div className="hand">{activeDeck.map(c => <div key={c.uid} className="card"><img className="card-art" src={cardArtPath(c, pathwayId)} alt="" loading="lazy"/><strong>{c.name}</strong><span className="tag gold">{c.cost} 靈性</span><p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{c.desc}</p></div>)}</div>
               </div>
             </div>
           )}
