@@ -112,8 +112,7 @@ function seededShuffle(arr, seed) {
     let s = (seed >>> 0) || 20270116;
     for (let i = copy.length - 1; i > 0; i--) {
         s = nextSeed(s);
-        const j = s % (i + 1);
-        [copy[i], copy[j]] = [copy[j], copy[i]];
+        const j = Math.floor(((s >>> 16) / 65536) * (i + 1));        [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return { shuffled: copy, seed: s };
 }
