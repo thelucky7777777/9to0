@@ -882,12 +882,12 @@ function App() {
             hand: shuffled.slice(0, currentHandSize()), drawPile: shuffled.slice(currentHandSize()), discard: []
         });
     };
-    const startMadnessTrial = () => {
+    const startMadnessTrial = (resume = null) => {
         const deckForCombat = [...activeDeck, { ...WHISPER_CARD, uid: "w_t1" }, { ...WHISPER_CARD, uid: "w_t2" }];
         const { shuffled, seed: s1 } = seededShuffle(deckForCombat, rngSeed + 777);
         setRngSeed(s1);
         setCombat({
-            nodeId: "madness_trial", title: "失控的自己（撐過 3 回合）", type: "boss", isMadnessTrial: true, enraged: false,
+            nodeId: "madness_trial", title: "失控的自己（撐過 3 回合）", type: "boss", isMadnessTrial: true, enraged: false, resume,
             intents: [{ type: "attack", dmg: 10, label: "畸變撕裂" }, { type: "attack", dmg: 13, label: "理智崩解" }, { type: "heavy", dmg: 15, label: "終焉低語" }],
             turn: 1, spirit: BASE_SPIRIT, block: 0, enemyHp: 999, enemyMaxHp: 999, enemyBlock: 0,
             jinx: 0, jinxApplied: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
@@ -1054,18 +1054,25 @@ function App() {
             playGameSound("damage", soundEnabled);
         if (combat.isMadnessTrial) {
             if (combat.turn >= 3) {
-                setMutation(mu => mu + 1);
-                setMadness(45);
-                setCombat(null);
-                addLog("失控戰", "存活！永久變異 +1，失控回落至 45%。");
+                if (mutation < 1) {
+                    setMutation(1);
+                    addLog("失控戰", "存活！永久變異 +1，失控回落至 60%。");
+                }
+                else {
+                    setMaxHp(value => Math.max(1, value - 8));
+                    setHp(Math.max(1, Math.min(nextHp, maxHp - 8)));
+                    addLog("失控戰", "勉強存活：最大生命 -8，失控回落至 60%。");
+                }
+                setMadness(60);
+                setCombat(combat.resume || null);
                 playGameSound("reward", soundEnabled);
                 return;
             }
         }
         else if (nextMad >= 100) {
             setMadness(100);
-            setCombat(null);
-            startMadnessTrial();
+            const next = drawCards(combat.drawPile, [...combat.discard, ...combat.hand], currentHandSize(), rngSeed + combat.turn * 53);
+            startMadnessTrial({ ...combat, turn: combat.turn + 1, spirit: BASE_SPIRIT, block: 0, enemyBlock, fury: 0, guardPlays: 0, attacksThisTurn: 0, resUsedTurn: false, hand: next.drawn, drawPile: next.drawPile, discard: next.discard });
             return;
         }
         else
