@@ -180,6 +180,81 @@
       .enemy-status { grid-template-columns: minmax(0, 1fr); }
       .pathway-art { width: 46px; height: 46px; }
     }
+    @media (max-width: 680px) {
+  .app:has(.enemy-status) {
+    overflow-x: hidden;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .app:has(.enemy-status) > .panel {
+    padding: 10px;
+  }
+
+  .app:has(.enemy-status) .bars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app:has(.enemy-status) .bar-card {
+    padding: 8px;
+  }
+
+  .app:has(.enemy-status) .relic-bar {
+    gap: 6px;
+  }
+
+  .app:has(.enemy-status) .relic-slot.empty {
+    display: none;
+    min-height: 0;
+  }
+
+  .app:has(.enemy-status) .relic-slot {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+    padding: 6px 8px;
+  }
+
+  .app:has(.enemy-status) .relic-slot > div:not(.relic-title),
+  .app:has(.enemy-status) .relic-slot > .btn {
+    display: none;
+  }
+
+  .app:has(.enemy-status) .relic-title {
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app:has(.enemy-status) .enemy-art {
+    width: 60px;
+    height: 60px;
+  }
+
+  .app:has(.enemy-status) .enemy-status {
+    gap: 6px;
+  }
+
+  .app:has(.enemy-status) .hand {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .app:has(.enemy-status) .card {
+    min-width: 0;
+    padding: 7px;
+    gap: 4px;
+  }
+
+  .app:has(.enemy-status) .card-art {
+    height: clamp(64px, 18vw, 84px);
+    object-fit: contain;
+  }
+}
   </style>
 </head>
 <body>
