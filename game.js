@@ -8,6 +8,7 @@ const MAX_RELICS = 5;
 const JINX_TRIGGER_SIZE = 3;
 const JINX_TRIGGER_DAMAGE = 3;
 const JINX_BURST_MULTIPLIER = 4;
+const JINX_SPENT_CAP = 12;
 const MARKET_REMOVE_COST = 35;
 const MIN_DECK_SIZE = 10;
 const GLITCH_CHARS = ["̷", "̴", "▒", "▓", "※", "§", "‽"];
@@ -425,7 +426,7 @@ const PATHWAYS = {
         ],
         pool: [
             { id: "m_luck", name: "橫財眷顧", cost: 1, dmg: 8, block: 5, jinx: 6, kw: "命運", desc: "8 傷、5 盾與 6 厄運。" },
-            { id: "m_burst", name: "厄運引爆", cost: 2, dmg: 12, jinxBurst: true, kw: "厄運", desc: "12 傷；引爆剩餘厄運，每點額外造成 4 傷。" },
+            { id: "m_burst", name: "厄運引爆", cost: 2, dmg: 12, jinxBurst: true, kw: "厄運", desc: "12 傷；引爆剩餘厄運，每點額外造成 4 傷。再加本場已自動消耗的厄運，每點 1 傷（上限 12）。" },
             { id: "m_dice", name: "雙骰試煉", cost: 0, dmg: 3, block: 4, draw: 1, kw: "命運", desc: "3 傷、4 盾並抽 1 張。" },
             { id: "m_bad_omen", name: "不祥預兆", cost: 1, dmg: 5, block: 3, jinx: 4, kw: "災厄", desc: "5 傷、3 盾並施加 4 厄運。" },
             { id: "m_loaded_die", name: "灌鉛骰子", cost: 1, dmg: 11, block: 0, jinx: 2, kw: "命運", desc: "11 傷害並施加 2 厄運。" },
@@ -802,7 +803,7 @@ function App() {
             jinxTriggered = Math.floor(nextJinx / JINX_TRIGGER_SIZE);
             passiveJinxDamage = jinxTriggered * JINX_TRIGGER_DAMAGE;
         }
-        const burstBonus = !cState.isMadnessTrial && card.jinxBurst ? (cState.jinx || 0) * (card.jinxBurstMultiplier || JINX_BURST_MULTIPLIER) : 0;
+        const burstBonus = !cState.isMadnessTrial && card.jinxBurst ? (cState.jinx || 0) * (card.jinxBurstMultiplier || JINX_BURST_MULTIPLIER) + Math.min(JINX_SPENT_CAP, cState.jinxSpent || 0) : 0;
         const totalDamage = calcDamageByRelics(card.dmg || 0, cState) + passiveJinxDamage + burstBonus;
         let enemyShieldAfterShatter = cState.enemyBlock || 0;
         if (card.shatterRatio && enemyShieldAfterShatter > 0)
@@ -944,6 +945,8 @@ function App() {
             addLog("厄運", `${jinxTriggers * JINX_TRIGGER_SIZE} 點厄運聚合，造成 ${passiveJinxDamage} 點額外傷害。`);
         }
         let dmg = calcDamageByRelics(card.dmg || 0, combat);
+        if (card.jinxBurst && !combat.isMadnessTrial)
+            dmg += Math.min(JINX_SPENT_CAP, combat.jinxSpent || 0);
         if (card.jinxBurst && combat.jinx > 0)
             dmg += combat.jinx * (card.jinxBurstMultiplier || JINX_BURST_MULTIPLIER);
         dmg += passiveJinxDamage;
@@ -994,7 +997,7 @@ function App() {
         }
         setCombat({
             ...combat, spirit: combat.spirit - card.cost, enemyHp: nextEnemyHp, enemyBlock, enraged,
-            block: nextBlock, jinx: card.jinxBurst ? 0 : nextJinx, jinxApplied: totalJinxApplied, fury: nextFury,
+            block: nextBlock, jinx: card.jinxBurst ? 0 : nextJinx, jinxApplied: totalJinxApplied, jinxSpent: card.jinxBurst ? 0 : Math.min(JINX_SPENT_CAP, (combat.jinxSpent || 0) + (passiveJinxDamage ? jinxTriggers * JINX_TRIGGER_SIZE : 0)), fury: nextFury,
             guardPlays: nextGuardPlays, attacksThisTurn: nextAttacks, actedRule, ruleProgress: nextRuleProgress,
             resUsedTurn: combat.resUsedTurn || Boolean(resonanceId === "seer" ? blockGain > 0 : card.dmg),            hand: [...handAfter, ...drawRes.drawn], drawPile: drawRes.drawPile, discard: drawRes.discard
         });
