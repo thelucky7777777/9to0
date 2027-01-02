@@ -145,7 +145,7 @@ assert(actualCombat.enemyHp === 95 && actualCombat.enemyBlock === 0 && actualCom
 // Jinx Burst must cash out the two-point remainder at four damage per point.
 actualCombat.enemyHp = 100;
 actualCombat.enemyBlock = 0;
-actualCombat.jinx = 2;
+actualCombat.jinx = 2; actualCombat.jinxSpent = 0;
 actualCombat.spirit = 3;
 actualCombat.hand = [{id:'actual_burst',uid:'actual_burst_uid',name:'實戰厄運引爆',cost:2,dmg:12,block:0,jinxBurst:true,kw:'厄運',desc:'測試'}];
 actualMonster.rerender();
