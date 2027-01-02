@@ -38,7 +38,7 @@ const smallCalamity = monster.pool.find(c => c.id === 'm_calamity');
 const fateDebt = monster.pool.find(c => c.id === 'm_fate_debt');
 const blackMoon = monster.pool.find(c => c.id === 'm_black_moon');
 const burst = monster.pool.find(c => c.id === 'm_burst');
-assert(strike.dmg === 5 && strike.jinx === 3, 'Monster starter strike is tuned to five damage and three Jinx');
+assert(strike.dmg === 4 && strike.jinx === 3, 'Monster starter strike is tuned to four damage and three Jinx');
 assert(dice.cost === 0 && dice.dmg === 3 && dice.block === 4 && dice.draw === 1, 'free draw card has moderate attack and block');
 assert(luckyBreak.cost === 0 && luckyBreak.block === 5 && luckyBreak.draw === 1, 'free defensive draw is tuned to five block');
 assert(smallCalamity.dmg === 10, 'Small Calamity is tuned to ten base damage');
