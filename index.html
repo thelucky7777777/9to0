@@ -255,6 +255,32 @@
     object-fit: contain;
   }
 }
+    .relic-name {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (max-width: 680px) {
+  .relic-name {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .app:has(.enemy-status) .relic-slot.open {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .app:has(.enemy-status) .relic-slot.open > div:not(.relic-title),
+  .app:has(.enemy-status) .relic-slot.open > .btn {
+    display: block;
+  }
+}
   </style>
 </head>
 <body>
