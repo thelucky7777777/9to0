@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const src = fs.readFileSync(path.join(root, 'scripts', 'game.js'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 function assert(ok, message) { if (!ok) throw new Error(message); }
 
 // Extract and evaluate the actual pathway data without changing production source.
@@ -53,7 +53,7 @@ assert(src.includes('const SAVE_VERSION = 16.8;'), 'save version is advanced to 
 
 // Check that docs and the entrypoint use the v16.6 change description.
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-const changelog = fs.readFileSync(path.join(root, 'CHANGELOG_v16.3.md'), 'utf8');
+const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
 assert(readme.includes('v16.6 三途徑構築平衡'), 'README contains v16.6 section');
 assert(changelog.includes('v16.6｜三途徑構築平衡'), 'changelog contains v16.6 section');
 console.log(JSON.stringify({
