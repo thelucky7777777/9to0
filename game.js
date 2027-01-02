@@ -521,6 +521,7 @@ function App() {
     const [victory, setVictory] = useState(false);
     const [gameOver, setGameOver] = useState(false);
     const [logs, setLogs] = useState(["[系統] v16.8 啟動：卡牌精煉、首領機制與牌組精簡服務。"]);
+    const [openRelicId, setOpenRelicId] = useState(null);
     const activeSeerRule = (PATHWAYS[pathwayId]?.rules || PATHWAYS.seer.rules).find(r => r.id === seerRuleId) || (PATHWAYS[pathwayId]?.rules || PATHWAYS.seer.rules)[0];
     const currentBossNodeId = actMap.floors.find(f => f.floor === 5)?.nodes.find(n => n.type === "boss")?.id;
     const bossDefeated = Boolean(currentBossNodeId && clearedIds.includes(currentBossNodeId));
@@ -1242,12 +1243,17 @@ function App() {
                     return React.createElement("div", { key: idx, className: "relic-slot empty" },
                         "\u5C01\u5370\u7269\u69FD ",
                         idx + 1);
-                return (React.createElement("div", { key: r.id, className: "relic-slot" },
-                    React.createElement("div", { className: "relic-title" },
-                        React.createElement("span", null,
-                            idx + 1,
-                            ". ",
-                            r.name),
+                return (React.createElement("div", { key: r.id, className: `relic-slot${openRelicId === r.id ? " open" : ""}` },
+    React.createElement("div", { className: "relic-title" },
+        React.createElement("button", {
+            type: "button",
+            className: "relic-name",
+            "aria-expanded": openRelicId === r.id,
+            onClick: () => setOpenRelicId(prev => prev === r.id ? null : r.id)
+        },
+            idx + 1,
+            ". ",
+            r.name),
                         React.createElement("span", null,
                             React.createElement("button", { className: "btn sm", disabled: idx === 0, onClick: () => swapRelic(idx, -1) }, "\u2190"),
                             React.createElement("button", { className: "btn sm", disabled: idx === relics.length - 1, onClick: () => swapRelic(idx, 1) }, "\u2192"))),
