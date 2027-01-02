@@ -60,7 +60,7 @@
 - `assets/cards/`：卡牌插畫。
 - `assets/pathways/`：途徑插畫。
 - `assets/enemies/`：敵人與首領插畫。
-- `scripts/game.js`：遊戲程式的預編譯版本。
+- `game.js`：遊戲程式的預編譯版本。
 - `scripts/react-compat.js`：本機 React 狀態相容層。
 - `vendor/`：本機 React／ReactDOM 程式與授權資訊；目前入口已內嵌對應版本，保留這些檔案供維護與追溯。
 - `scripts/build_assets.py`：原始專案的資產產生腳本；它會重建資產，不要在想保留目前美術時隨意執行。
@@ -92,11 +92,11 @@
 在已安裝 Node.js 的環境中，於專案根目錄執行：
 
 ```bash
-node --check scripts/game.js
+node --check game.js
 node tests/test_v165_harness.js
 ```
 
-測試會以隔離的 React 元件樹執行三條途徑的開局與戰鬥互動，檢查敵方意圖預估、敵方護盾吸收、我方護盾減傷、怪物厄運觸發、高失控意圖遮蔽、失控試煉傷害提示，以及 `index.html` 內嵌程式和 `scripts/game.js` 是否同步。v16.6 另驗證實際打出厄運牌／引爆牌時，傷害結果與出牌前預覽一致，並測試水手與怪物選定的扮演守則能否在讀檔後保留。這是邏輯／元件互動回歸測試，不等同於實際瀏覽器的完整視覺與手感驗收。
+測試會以隔離的 React 元件樹執行三條途徑的開局與戰鬥互動，檢查敵方意圖預估、敵方護盾吸收、我方護盾減傷、怪物厄運觸發、高失控意圖遮蔽、失控試煉傷害提示，以及 `index.html` 內嵌程式和 `game.js` 是否同步。v16.6 另驗證實際打出厄運牌／引爆牌時，傷害結果與出牌前預覽一致，並測試水手與怪物選定的扮演守則能否在讀檔後保留。這是邏輯／元件互動回歸測試，不等同於實際瀏覽器的完整視覺與手感驗收。
 
 
 ## v16.6 三途徑構築平衡
@@ -112,7 +112,7 @@ node tests/test_v165_harness.js
 在專案根目錄執行：
 
 ```bash
-node --check scripts/game.js
+node --check game.js
 node tests/test_v165_harness.js
 node tests/test_v166_balance.js
 ```
@@ -134,7 +134,7 @@ node tests/test_v166_balance.js
 在專案根目錄執行：
 
 ```bash
-node --check scripts/game.js
+node --check game.js
 node tests/test_v165_harness.js
 node tests/test_v166_balance.js
 node tests/test_v167_drafting.js
@@ -156,7 +156,7 @@ node tests/test_v167_drafting.js
 在專案根目錄執行：
 
 ```bash
-node --check scripts/game.js
+node --check game.js
 node tests/test_v165_harness.js
 node tests/test_v166_balance.js
 node tests/test_v167_drafting.js
