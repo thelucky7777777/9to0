@@ -311,7 +311,7 @@ const PATHWAYS = {
         seqNames: { 9: "占卜家", 8: "小丑", 7: "魔術師", 6: "無面人", 5: "秘偶大師", 4: "詭法師" },
         ascendCard: { id: "s_ascend", name: "詭秘替身", cost: 1, dmg: 12, block: 12, draw: 1, kw: "替身", desc: "晉升贈禮：12 傷、12 盾並抽 1 張。" },
         starter: [
-            { id: "s_strike", name: "靈擺敲擊", cost: 1, dmg: 6, block: 0, kw: "占卜", desc: "造成 6 傷害。" },
+            { id: "s_thread_bind", name: "絲線束縛", cost: 1, dmg: 7, block: 3, kw: "絲線", desc: "造成 7 傷害並獲得 3 盾。" },
             { id: "s_strike", name: "靈擺敲擊", cost: 1, dmg: 6, block: 0, kw: "占卜", desc: "造成 6 傷害。" },
             { id: "s_strike", name: "靈擺敲擊", cost: 1, dmg: 6, block: 0, kw: "占卜", desc: "造成 6 傷害。" },
             { id: "s_strike", name: "靈擺敲擊", cost: 1, dmg: 6, block: 0, kw: "占卜", desc: "造成 6 傷害。" },
@@ -362,7 +362,7 @@ const PATHWAYS = {
         seqNames: { 9: "水手", 8: "暴怒之民", 7: "航海家", 6: "風眷者", 5: "海洋歌者", 4: "災難主祭" },
         ascendCard: { id: "w_ascend", name: "災難雷暴", cost: 2, dmg: 22, block: 6, furyGain: 2, kw: "雷霆", desc: "晉升贈禮：22 傷、6 盾與 +2 怒意。" },
         starter: [
-            { id: "w_strike", name: "怒濤拳擊", cost: 1, dmg: 7, block: 0, furyGain: 1, kw: "風暴", desc: "7 傷害，+1 怒意。" },
+            { id: "w_arc", name: "弧光斬", cost: 1, dmg: 12, block: 0, kw: "雷霆", desc: "造成 12 傷害。" },
             { id: "w_strike", name: "怒濤拳擊", cost: 1, dmg: 7, block: 0, furyGain: 1, kw: "風暴", desc: "7 傷害，+1 怒意。" },
             { id: "w_strike", name: "怒濤拳擊", cost: 1, dmg: 7, block: 0, furyGain: 1, kw: "風暴", desc: "7 傷害，+1 怒意。" },
             { id: "w_strike", name: "怒濤拳擊", cost: 1, dmg: 7, block: 0, furyGain: 1, kw: "風暴", desc: "7 傷害，+1 怒意。" },
@@ -413,11 +413,11 @@ const PATHWAYS = {
         seqNames: { 9: "怪物", 8: "機器", 7: "幸運兒", 6: "災禍教士", 5: "贏家", 4: "厄運法師" },
         ascendCard: { id: "m_ascend", name: "命運逆轉", cost: 1, dmg: 14, block: 10, jinx: 8, kw: "命運", desc: "晉升贈禮：14 傷、10 盾與 8 厄運。" },
         starter: [
+            { id: "m_bad_omen", name: "不祥預兆", cost: 1, dmg: 5, block: 3, jinx: 4, kw: "災厄", desc: "5 傷、3 盾並施加 4 厄運。" },
             { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
             { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
             { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
-            { id: "m_strike", name: "命運擲擊", cost: 1, dmg: 5, block: 0, jinx: 3, kw: "命運", desc: "5 傷並施加 3 厄運。" },
-            { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
+            { id: "m_bad_omen", name: "不祥預兆", cost: 1, dmg: 5, block: 3, jinx: 4, kw: "災厄", desc: "5 傷、3 盾並施加 4 厄運。" },
             { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
             { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
             { id: "m_guard", name: "逢凶化盾", cost: 1, dmg: 0, block: 6, kw: "厄運", desc: "6 護盾。" },
@@ -908,7 +908,7 @@ function App() {
             }
             updateMeta(prev => ({
                 ...prev,
-                knowledge: prev.knowledge + Math.max(2, knowledge) + (activeAct >= 3 ? 4 : 0),
+                knowledge: prev.knowledge + 3 + (activeAct >= 3 ? 4 : 0),
                 wins: prev.wins + (activeAct >= 3 ? 1 : 0)
             }));
             if (activeAct >= 3) {
