@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const src = fs.readFileSync(path.join(root, 'scripts', 'game.js'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 function assert(ok, message) { if (!ok) throw new Error(message); }
 
 // Test card upgrade calculation using production helpers.
@@ -173,10 +173,7 @@ assert(legacySanctuary.text(legacySanctuary.tree).includes('灰霧庇護所（�
 // Entrypoint and save version.
 assert(src.includes('const SAVE_VERSION = 16.8;'), 'save version is 16.8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const marker='const { useState, useMemo, useEffect } = React;';
-const inlineStart=html.indexOf(marker);const inlineEnd=html.indexOf('</script>',inlineStart);
-assert(inlineStart>=0&&inlineEnd>inlineStart,'inline game script exists');
-assert(html.slice(inlineStart,inlineEnd).trim()===src.trim(),'inline entrypoint matches scripts/game.js');
+assert(/<script src="game\.js"><\/script>/.test(html), 'index.html loads game.js');
 
 console.log(JSON.stringify({status:'PASS',checks:[
   'card refinement raises only existing card capabilities and is limited to once per card',
