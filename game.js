@@ -454,9 +454,9 @@ const PATHWAYS = {
     }
 };
 const ACT_BOSS_POOLS = {
-    1: [{ id: "b1_gate", title: "霧港守門人", hp: 105, gold: 45, digest: 45, mechanic: "封港壁壘：在霧氣侵蝕後建立 12 點護盾，接著施展重斬。", intents: [{ type: "attack", dmg: 13, label: "門衛揮擊" }, { type: "curse", dmg: 9, madness: 8, label: "霧氣侵蝕" }, { type: "guard", block: 12, label: "封港壁壘" }, { type: "heavy", dmg: 20, label: "封港重斬" }] }],
-    2: [{ id: "b2_bishop", title: "暗影主教", hp: 175, gold: 60, digest: 55, mechanic: "黑曜聖盾：開場先築起 16 點護盾，再以詛咒與重擊交替施壓。", intents: [{ type: "guard", block: 16, label: "黑曜聖盾" }, { type: "curse", dmg: 14, madness: 10, label: "異端宣告" }, { type: "heavy", dmg: 28, label: "永夜降臨" }] }],
-    3: [{ id: "b3_door", title: "神棄之門", hp: 270, gold: 85, digest: 75, mechanic: "神性屏障：每輪在門扉侵蝕後建立 26 點護盾，之後施展終焉重擊。", intents: [{ type: "curse", dmg: 20, madness: 14, label: "門扉侵蝕" }, { type: "guard", block: 26, label: "神性屏障" }, { type: "heavy", dmg: 36, label: "神棄之怒" }] }]
+    1: [{ id: "b1_gate", title: "霧港守門人", curseShield: 12, hp: 105, gold: 45, digest: 45, mechanic: "封港壁壘：在霧氣侵蝕後建立 12 點護盾，接著施展重斬。", intents: [{ type: "attack", dmg: 13, label: "門衛揮擊" }, { type: "curse", dmg: 9, madness: 8, label: "霧氣侵蝕" }, { type: "guard", block: 12, label: "封港壁壘" }, { type: "heavy", dmg: 20, label: "封港重斬" }] }],
+    2: [{ id: "b2_bishop", title: "暗影主教", openShield: 16, hp: 175, gold: 60, digest: 55, mechanic: "黑曜聖盾：開場先築起 16 點護盾，再以詛咒與重擊交替施壓。", intents: [{ type: "guard", block: 16, label: "黑曜聖盾" }, { type: "curse", dmg: 14, madness: 10, label: "異端宣告" }, { type: "heavy", dmg: 28, label: "永夜降臨" }] }],
+    3: [{ id: "b3_door", title: "神棄之門", curseShield: 26, hp: 270, gold: 85, digest: 75, mechanic: "神性屏障：每輪在門扉侵蝕後建立 26 點護盾，之後施展終焉重擊。", intents: [{ type: "curse", dmg: 20, madness: 14, label: "門扉侵蝕" }, { type: "guard", block: 26, label: "神性屏障" }, { type: "heavy", dmg: 36, label: "神棄之怒" }] }]
 };
 function buildActMap(act) {
     const boss = (ACT_BOSS_POOLS[act] || ACT_BOSS_POOLS[1])[0];
@@ -471,7 +471,7 @@ function buildActMap(act) {
             : [{ type: "attack", dmg: Math.round(8 * scale), label: "侵蝕攻擊" }, { type: "curse", dmg: Math.round(6 * scale), madness: 6, label: "低語干擾" }]
     });
     return {
-        bossTitle: boss.title, bossIntents: boss.intents, bossMechanic: boss.mechanic,
+        bossTitle: boss.title, bossIntents: boss.intents, bossMechanic: boss.mechanic, openShield: boss.openShield, curseShield: boss.curseShield,
         floors: [
             { floor: 1, nodes: [mkCombat(`a${act}_f1_a`, "霧港暗哨"), mkCombat(`a${act}_f1_b`, "舊街游靈")] },
             { floor: 2, nodes: [{ id: `a${act}_f2_ev`, title: "靈界奇遇", type: "event" }, mkCombat(`a${act}_f2_c`, "瘋狂信徒")] },
@@ -868,11 +868,11 @@ function App() {
         setRngSeed(s1);
         if (relics.some(r => r.id === "r_nameless_coin"))
             setMadness(m => Math.min(100, m + 3));
-        const openingEnemyBlock = (node.type === "boss" && node.mechanic && node.mechanic.includes("開場先築起 16 點護盾")) ? 16 : 0;
+        const openingEnemyBlock = node.openShield || 0;
         if (openingEnemyBlock > 0)
             addLog("首領機制", `${node.title} 觸發開場機制「黑曜聖盾」，獲得 ${openingEnemyBlock} 點護盾。`);
         setCombat({
-            nodeId: node.id, title: node.title, type: node.type, bossMechanic: node.mechanic || null, isMadnessTrial: false, enraged: false,
+            nodeId: node.id, title: node.title, type: node.type, bossMechanic: node.mechanic || null, curseShield: node.curseShield || 0, isMadnessTrial: false, enraged: false,
             intents: node.intents, turn: 1, spirit: BASE_SPIRIT, block: 0,
             enemyHp: node.hp, enemyMaxHp: node.hp, enemyBlock: openingEnemyBlock,
             jinx: 0, jinxApplied: 0, fury: 0, guardPlays: 0, attacksThisTurn: 0, actedRule: false, resUsedTurn: false,
@@ -1021,7 +1021,7 @@ function App() {
             addLog("敵方", `「${intent.label}」建立 ${intent.block} 點護盾，敵方護盾累積至 ${enemyBlock}。`);
         }
         if (combat.type === "boss" && combat.bossMechanic && intent.type === "curse") {
-            const extraShield = combat.bossMechanic.includes("26 點護盾") ? 26 : combat.bossMechanic.includes("12 點護盾") ? 12 : 0;
+            const extraShield = combat.curseShield || 0;
             if (extraShield > 0) {
                 enemyBlock += extraShield;
                 addLog("首領機制", `${combat.title} 在侵蝕後啟動屏障，額外獲得 ${extraShield} 點護盾（累積 ${enemyBlock}）。`);
