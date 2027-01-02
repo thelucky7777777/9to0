@@ -996,8 +996,7 @@ function App() {
             ...combat, spirit: combat.spirit - card.cost, enemyHp: nextEnemyHp, enemyBlock, enraged,
             block: nextBlock, jinx: card.jinxBurst ? 0 : nextJinx, jinxApplied: totalJinxApplied, fury: nextFury,
             guardPlays: nextGuardPlays, attacksThisTurn: nextAttacks, actedRule, ruleProgress: nextRuleProgress,
-            resUsedTurn: combat.resUsedTurn || Boolean(card.dmg || blockGain > 0),
-            hand: [...handAfter, ...drawRes.drawn], drawPile: drawRes.drawPile, discard: drawRes.discard
+            resUsedTurn: combat.resUsedTurn || Boolean(resonanceId === "seer" ? blockGain > 0 : card.dmg),            hand: [...handAfter, ...drawRes.drawn], drawPile: drawRes.drawPile, discard: drawRes.discard
         });
         playGameSound(card.dmg ? "attack" : "guard", soundEnabled);
     };
