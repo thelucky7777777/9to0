@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const projectRoot = path.resolve(__dirname, '..');
-const src = fs.readFileSync(path.join(projectRoot, 'scripts', 'game.js'), 'utf8');
+const src = fs.readFileSync(path.join(projectRoot, 'game.js'), 'utf8');
 function makeGame(initialStorage = []) {
   let hookSlots = [], hookIndex = 0, App = null, tree = null;
   const React = {
@@ -180,10 +180,6 @@ for (const [pathId, ruleId, ruleName, firstRuleName] of [
 }
 
 const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
-const marker = 'const { useState, useMemo, useEffect } = React;';
-const inlineStart = html.indexOf(marker);
-const inlineEnd = html.indexOf('</script>', inlineStart);
-assert(inlineStart >= 0 && inlineEnd > inlineStart, 'inline game script is present');
-assert(html.slice(inlineStart, inlineEnd).trim() === src.trim(), 'index.html inline game script matches scripts/game.js');
+assert(/<script src="game\.js"><\/script>/.test(html), 'index.html loads game.js');
 assert(html.includes('.intent-detail') && html.includes('.pile-counts') && html.includes('.card-impact'), 'battle UX styles are present');
 console.log(JSON.stringify({status:'PASS',paths:['seer','sailor','monster'],checks:['generic rule heading','pile counts','enemy intent health-loss estimate','card effective damage vs enemy shield','pathway and relic damage bonuses','enemy forecast after player block','high-madness intent concealment','monster Jinx passive trigger preview','madness trial damage warning','live monster Jinx math matches preview','Jinx Burst consumes remainder and matches preview','Sailor and Monster roleplay rule selections survive restore','inline script synchronization','battle UX CSS']},null,2));
